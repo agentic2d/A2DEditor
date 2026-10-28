@@ -1,0 +1,225 @@
+import { tr } from './i18n';
+import { InfoTip } from './InfoTip';
+import { SdkPlayback, type PlaybackCommand } from '../../../packages/render-webgl/src/sdk-playback';
+import { capturePreviewPage } from '../../../packages/render-webgl/src/page-capture';
+import { useEffect, useRef, useState } from 'react';
+import { connectRenderer, type RendererConnection } from './vendor/renderer.js';
+import { renderSdkPreview } from '../../../packages/render-webgl/src/sdk-preview';
+import { renderPreview } from '../../../packages/render-webgl/src/preview';
+import { createMcpHandler } from '../../../packages/edit/src/mcp';
+import type { EditorKernel, EditorSession } from '../../../packages/edit/src/index';
+export function McpConnection({ workspace, session, }: {
+    workspace: EditorKernel;
+    session?: EditorSession;
+}) {
+    const [wsPath, setWsPath] = useState('/rpc'), [forwardPath, setForwardPath] = useState('/api'), [manual, setManual] = useState(false);
+    const [url, setUrl] = useState(() => window.location.origin), [status, setStatus] = useState(tr('Disconnected')), [endpoint, setEndpoint] = useState(''), [token, setToken] = useState(''), [busy, setBusy] = useState(false);
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const playback = useRef<SdkPlayback | null>(null);
+    const [playState, setPlayState] = useState({
+        phase: 'stopped',
+        motionId: '',
+        time: 0,
+        duration: 0,
+        loop: false,
+        error: '',
+    });
+    const [motionId, setMotionId] = useState('');
+    const [playError, setPlayError] = useState('');
+    useEffect(() => {
+        const player = new SdkPlayback(workspace, canvas.current!);
+        playback.current = player;
+        const unsubscribe = player.subscribe(() => setPlayState(player.status()));
+        return () => {
+            unsubscribe();
+            player.dispose();
+            playback.current = null;
+        };
+    }, [workspace]);
+    const control = (command: PlaybackCommand) => {
+        setPlayError('');
+        void playback.current?.control(command).catch((error) => setPlayError(String(error)));
+    };
+    const connection = useRef<RendererConnection | null>(null), generation = useRef(0);
+    useEffect(() => () => {
+        generation.current++;
+        connection.current?.close();
+    }, []);
+    const disconnect = () => {
+        generation.current++;
+        connection.current?.close();
+        connection.current = null;
+        setBusy(false);
+        setStatus(tr('Connection closed'));
+        setEndpoint('');
+        setToken('');
+    };
+    const connect = async () => {
+        disconnect();
+        const gen = generation.current;
+        setBusy(true);
+        setStatus(tr('Connecting'));
+        try {
+            const base = new URL(url);
+            if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password)
+                throw new Error(tr('Server address required'));
+            let resolvedWs = wsPath, resolvedForward = forwardPath;
+            if (!manual) {
+                const response = await fetch(new URL('/relay-config.json', base), {
+                    signal: AbortSignal.timeout(5000),
+                    cache: 'no-store',
+                });
+                if (!response.ok)
+                    throw new Error(tr('Relay configuration unavailable'));
+                const config: unknown = await response.json();
+                if (typeof config !== 'object' ||
+                    !config ||
+                    !('wsEndpoint' in config) ||
+                    !('forwardPrefix' in config) ||
+                    typeof config.wsEndpoint !== 'string' ||
+                    typeof config.forwardPrefix !== 'string')
+                    throw new Error(tr('Invalid relay configuration'));
+                resolvedWs = config.wsEndpoint;
+                resolvedForward = config.forwardPrefix;
+                if (gen !== generation.current)
+                    return;
+                setWsPath(resolvedWs);
+                setForwardPath(resolvedForward);
+            }
+            const ws = new URL(resolvedWs, base), forward = new URL(resolvedForward, base);
+            if (ws.origin !== base.origin || forward.origin !== base.origin)
+                throw new Error(tr('Relay origin mismatch'));
+            ws.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+            const storageKey = `browser-editor-relay:${ws.href}`, handler = createMcpHandler(workspace, (snapshot, parameters, signal, options) => snapshot.document.authoring?.nativeCascade?.runtimeCanvas
+                ? renderSdkPreview(snapshot, parameters, signal, options)
+                : renderPreview(snapshot, parameters, signal, options), capturePreviewPage, session, async (args) => {
+                if (!playback.current)
+                    throw new Error('Playback not mounted');
+                return playback.current.control(args as PlaybackCommand);
+            });
+            if (gen !== generation.current)
+                return;
+            const result = await connectRenderer({
+                url: ws.href,
+                authorization: localStorage.getItem(storageKey) ?? undefined,
+                onCredentials: (credentials) => {
+                    if (gen === generation.current) {
+                        localStorage.setItem(storageKey, credentials.authorization);
+                        setToken(credentials.authorization);
+                    }
+                },
+                onClose: () => {
+                    if (gen === generation.current) {
+                        connection.current = null;
+                        setStatus(tr('Connection lost'));
+                        setBusy(false);
+                    }
+                },
+                handler: async ({ metadata, body, signal }) => {
+                    const method = metadata.method;
+                    const init: RequestInit & {
+                        duplex?: string;
+                    } = {
+                        method,
+                        headers: metadata.headers,
+                        signal,
+                    };
+                    if (method !== 'GET' && method !== 'HEAD') {
+                        init.body = body;
+                        init.duplex = 'half';
+                    }
+                    return handler(new Request(new URL(metadata.relativePath + (metadata.rawQuery ? '?' + metadata.rawQuery : ''), 'https://browser.invalid'), init));
+                },
+            });
+            if (gen !== generation.current) {
+                result.close();
+                return;
+            }
+            connection.current = result;
+            setToken(result.authorization);
+            setEndpoint(forward.href.replace(/\/$/, '') + '/mcp');
+            setStatus(tr('Connected'));
+        }
+        catch (error) {
+            if (gen === generation.current)
+                setStatus(String(error));
+        }
+        finally {
+            if (gen === generation.current)
+                setBusy(false);
+        }
+    };
+    return (<section className="playback-workspace">
+      <div className="playback-heading">
+        <span>{tr('Animation preview')}</span>
+        <InfoTip text={tr('Playback help')}/>
+      </div>
+      <fieldset className="playback-stage">
+        <legend className="visually-hidden">{tr('Continuous preview')}</legend>
+        <canvas ref={canvas} width={512} height={512} aria-label={tr('SDK motion preview')} style={{ width: '100%', maxWidth: 512 }}/>
+        <div className="playback-transport">
+          <label>
+            {tr('Motion')}
+            <input aria-label={tr('Motion ID')} value={motionId} onChange={(e) => setMotionId(e.target.value)} list="saved-motions"/>
+          </label>
+          <datalist id="saved-motions">
+            {workspace.inspect().document.authoring?.motions?.map((m) => (<option key={m.id} value={m.id}>
+                {m.name}
+              </option>))}
+          </datalist>
+          <button onClick={() => control({ mode: 'play', motionId })}>{tr('Play')}</button>
+          <button onClick={() => control({ mode: 'pause' })}>{tr('Pause')}</button>
+          <button onClick={() => control({ mode: 'resume' })}>{tr('Resume')}</button>
+          <button onClick={() => control({ mode: 'stop' })}>{tr('Stop')}</button>
+          <label>
+            {tr('Loop')}
+            <input type="checkbox" checked={playState.loop} onChange={(e) => control({ mode: 'loop', loop: e.target.checked })}/>
+          </label>
+          <label>
+            {tr('Playback position')}
+            <input aria-label={tr('Playback seek')} type="range" min={0} max={playState.duration} step={0.01} value={playState.time} onChange={(e) => control({ mode: 'seek', time: Number(e.target.value) })}/>
+          </label>
+          <output aria-label={tr('Playback status')}>
+            {playState.phase} {playState.time.toFixed(2)} / {playState.duration.toFixed(2)}
+          </output>
+        </div>
+        {(playError || playState.error) && <p role="alert">{playError || playState.error}</p>}
+      </fieldset>
+      <div className="connection-note">
+        <InfoTip text={tr('Relay security help')}/>
+      </div>
+      <details open className="playback-connection">
+        <summary>{tr('MCP connection settings')}</summary>
+        <label>
+          {tr('Relay address')}{' '}
+          <input aria-label={tr('Relay address')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://relay.example"/>
+        </label>
+        <label>
+          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)}/>
+          {tr('Manual paths')}
+        </label>
+        <label>
+          {tr('WebSocket path')}{' '}
+          <input disabled={!manual} aria-label={tr('WebSocket path')} value={wsPath} onChange={(e) => setWsPath(e.target.value)}/>
+        </label>
+        <label>
+          {tr('Forward prefix')}{' '}
+          <input disabled={!manual} aria-label={tr('Forward prefix')} value={forwardPath} onChange={(e) => setForwardPath(e.target.value)}/>
+        </label>
+        <button disabled={busy} onClick={() => void connect()}>
+          {tr('Connect MCP')}
+        </button>
+        <button onClick={disconnect}>{tr('Disconnect MCP')}</button>
+        <p role="status" aria-label={tr('MCP status')}>
+          {status}
+        </p>
+        {endpoint && (<>
+            <output aria-label="MCP endpoint">{endpoint}</output>
+            <details>
+              <summary>{tr('Show credentials')}</summary>
+              <code aria-label="MCP authorization">{token}</code>
+            </details>
+          </>)}
+      </details>
+    </section>);
+}

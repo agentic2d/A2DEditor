@@ -1,0 +1,77 @@
+{
+  "source": "A2DWebFramework/dist",
+  "revision": "31d92d19bdbddffdfe4021f6ab9a6161131bfe52",
+  "dirty": true,
+  "files": [
+    {
+      "path": "a2d-core.wasm",
+      "bytes": 150377,
+      "sha256": "6509b2565dfac1e80683684065b2343e03493b94495b02b4031e7f7d7d10aa47"
+    },
+    {
+      "path": "a2d-framework.min.js",
+      "bytes": 647442,
+      "sha256": "a0a6cba337417c57708ab627aac6594ceaa6672941a7362cc9abfd2300dcc73c"
+    },
+    {
+      "path": "a2darrayutils-CwBGtPUZ.js",
+      "bytes": 315,
+      "sha256": "18481be160bfa4668459a585c03ae5cf87f27a1e1081d1a002991d12b3a2f8b8"
+    },
+    {
+      "path": "a2dexpressionmotion-CuC9Z3o4.js",
+      "bytes": 5558,
+      "sha256": "a3cda60e1e271c5747572c52953519c8e90d8f5268ef3e0f58eb7a25836a365d"
+    },
+    {
+      "path": "a2dframework-DRVXTDy6.js",
+      "bytes": 35087,
+      "sha256": "cb5070bd385efda5d97ee41c9fe958040e7e26e51d883d9f0652eb9f9f39ed80"
+    },
+    {
+      "path": "a2dmatrix44-81yCKhwz.js",
+      "bytes": 15614,
+      "sha256": "8ee522f7689ba501a03ac504d86db8fccf9c2a351100df0e88ad52d5ee6cd432"
+    },
+    {
+      "path": "a2dmodel-AXtrNOIG.js",
+      "bytes": 59299,
+      "sha256": "ab331e7b890849a954e7eea3df1c9e3c10b460cd566b36ad9ea2b00b18cb2fa8"
+    },
+    {
+      "path": "a2dmotion-Bi8Wr2Vc.js",
+      "bytes": 27540,
+      "sha256": "04e596c8d7c75767b797694a5aa7ab6f906349cfa6b03dcf1747ff570d63bddd"
+    },
+    {
+      "path": "a2dmotionmanager-BjoMS-a3.js",
+      "bytes": 11223,
+      "sha256": "62bbc720177b9285180819dbc77fc66e88aed5bd0cc2dc51054389c6567c6d8a"
+    },
+    {
+      "path": "a2dphysics-Jd9BxmIS.js",
+      "bytes": 33367,
+      "sha256": "5eb6b79ce7ddc5e5fe2fac1f397eaf46269ccd483ccfdbd3bb93cafc517e0519"
+    },
+    {
+      "path": "a2dpose-DiffefiS.js",
+      "bytes": 5759,
+      "sha256": "fae7c3d4c1eb07080ea62fa5bf003b57f8d39029c2c8622efbd9e9002e4ca5c0"
+    },
+    {
+      "path": "a2drenderer_webgl-DF3mjrKH.js",
+      "bytes": 65882,
+      "sha256": "e61823babcd8edef5616d54227b4a8fe16216f209f40cf3a3468ccbb9b2427e4"
+    },
+    {
+      "path": "a2dshader_webgl-BGJ3--Rm.js",
+      "bytes": 45097,
+      "sha256": "bb351d18c072a5255d318111f4ff28b4bf53d6ea81a830f3ade5c29cc674a29c"
+    },
+    {
+      "path": "aa2dmotion-DCvqBIr6.js",
+      "bytes": 6522,
+      "sha256": "8739c64cecb23b634d919858110047f2ef9fc8807d591733582e8f338b21441a"
+    }
+  ]
+}

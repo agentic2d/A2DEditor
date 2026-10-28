@@ -1,0 +1,36 @@
+{
+  "name": "http-ws-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "dev:cloudflare": "wrangler dev --local --ip 127.0.0.1 --port 8799",
+    "dev:node": "tsx src/node.ts",
+    "test": "vitest run",
+    "test:integration": "tsx tests/integration.ts",
+    "test:browser": "tsx tests/browser.ts",
+    "test:cloudflare": "tsx tests/local-cloudflare.ts",
+    "test:node": "tsx tests/local-node.ts",
+    "test:soak": "node --expose-gc --import tsx tests/soak.ts",
+    "test:all": "npm run typecheck && npm run build && npm test && npm run test:node && npm run test:cloudflare && npm run test:soak",
+    "build:worker": "wrangler deploy --dry-run --outdir dist-worker"
+  },
+  "dependencies": {
+    "ws": "8.21.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "latest",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "22.19.15",
+    "@types/ws": "8.18.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11",
+    "wrangler": "4.147.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

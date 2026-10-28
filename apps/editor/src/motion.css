@@ -1,0 +1,48 @@
+/* Complete Motion.kt duration contract. No springs; canvas feedback is immediate.
+ * Compose standard easing curves: LinearOutSlowIn, FastOutSlowIn, FastOutLinearIn.
+ * Unused durations remain available to their corresponding future UI surfaces.
+ */
+:root {
+  --motion-instant: 80ms;
+  --motion-quick: 100ms;
+  --motion-fade: 120ms;
+  --motion-fold: 160ms;
+  --motion-expand: 200ms;
+  --motion-row-arrival: 90ms;
+  --motion-row-stagger: 5ms;
+  --motion-label-delay: 40ms;
+  --motion-pulse: 900ms;
+  --motion-tooltip-delay: 400ms;
+  --motion-fade-ease: cubic-bezier(0, 0, 0.2, 1);
+  --motion-move-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-exit-ease: cubic-bezier(0.4, 0, 1, 1);
+}
+.editor-menu-popup {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: top left;
+  transition:
+    opacity var(--motion-fade) var(--motion-fade-ease),
+    transform var(--motion-quick) var(--motion-move-ease);
+}
+.editor-menu-popup[data-menu-opens-left='true'] {
+  transform-origin: top right;
+}
+.editor-menu-popup[data-motion-state='entering'],
+.editor-menu-popup[data-motion-state='exiting'] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.editor-menu-popup[data-motion-state='exiting'] {
+  pointer-events: none;
+  transition-duration: var(--motion-instant);
+  transition-timing-function: var(--motion-exit-ease);
+}
+/* Accessibility adaptation, intentionally additional to the upstream contract. */
+@media (prefers-reduced-motion: reduce) {
+  .editor-menu-popup,
+  .editor-menu-popup[data-motion-state='exiting'] {
+    transition: none;
+    transform: none;
+  }
+}
