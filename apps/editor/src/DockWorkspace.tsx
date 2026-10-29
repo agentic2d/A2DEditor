@@ -35,6 +35,7 @@ export function DockWorkspace({ panels, menu, }: {
             add('parameters', tr('Parameters'), 'editor', window.innerWidth < 800 ? undefined : 'right');
             add('expressions', tr('Expressions'), 'parameters');
             add('tools', tr('Validation tools'), 'editor');
+            add('mcp', tr('MCP connection'), 'editor');
             dock.getPanel('preview')?.api.setActive();
             dock.getPanel('parameters')?.api.setActive();
         };
@@ -62,13 +63,41 @@ export function DockWorkspace({ panels, menu, }: {
     }, [containers]);
     return (<>
       <nav aria-label={tr('Workspace navigation')} className="dock-navigation editor-menubar">
+        <details className="edit-menu">
+          <summary>{tr('File')}</summary>
+          <div role="group" aria-label={tr('File')}>
+            <details>
+              <summary>{tr('Settings')}</summary>
+              <button onClick={(event) => {
+            const dock = api.current;
+            if (!dock)
+                return;
+            if (!dock.getPanel('mcp'))
+                dock.addPanel({
+                    id: 'mcp',
+                    component: 'mcp',
+                    title: tr('MCP connection'),
+                    renderer: 'always',
+                });
+            dock.getPanel('mcp')?.api.setActive();
+            event.currentTarget
+                .closest('nav')
+                ?.querySelectorAll('details[open]')
+                .forEach((item) => item.removeAttribute('open'));
+        }}>
+                {tr('MCP connection')}
+              </button>
+            </details>
+          </div>
+        </details>
         {menu}
         {Object.entries({
-            project: tr('File'),
+            project: tr('Project and materials'),
             editor: tr('Mesh and history'),
             preview: tr('Preview and playback'),
             parameters: tr('Parameter inspector'),
             tools: tr('Sampling validation'),
+            mcp: tr('MCP connection'),
         }).map(([id, title]) => (<a href={`#${id}`} key={id} onClick={(event) => {
                 event.preventDefault();
                 api.current?.getPanel(id)?.api.setActive();

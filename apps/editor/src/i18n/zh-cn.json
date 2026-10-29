@@ -122,5 +122,12 @@
   "Saved locally": "已自动保存到此浏览器",
   "Saving locally": "正在自动保存…",
   "Loading workspace": "正在恢复工程…",
-  "Autosave help": "工程保存在当前浏览器的本地数据库中，供刷新后恢复；不代表已下载工程文件或上传服务器。"
+  "Autosave help": "工程保存在当前浏览器的本地数据库中，供刷新后恢复；不代表已下载工程文件或上传服务器。",
+  "Settings": "设置",
+  "MCP connection": "MCP 连接",
+  "MCP configuration": "MCP 配置（包含访问凭据，请勿分享）",
+  "Copy MCP configuration": "复制 MCP 配置",
+  "Copied": "已复制",
+  "Copy failed; select the configuration manually": "复制失败，请手动选择配置文本",
+  "Reset MCP endpoint": "重置 MCP 端点"
 }

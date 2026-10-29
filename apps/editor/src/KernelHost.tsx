@@ -40,8 +40,13 @@ function KernelHostContent({ workspace }: {
         }
         return () => controller.abort();
     }, [snapshot, interaction.parameters]);
+    const [connectionHost] = useState(() => document.createElement('div'));
     return (<main className="editor-shell">
       <DockWorkspace menu={<EditMenu workspace={workspace}/>} panels={{
+            mcp: (<div ref={(element) => {
+                    if (element)
+                        element.append(connectionHost);
+                }}/>),
             project: (<section id="editor-files" aria-label={tr('File operations')}>
               <h2>{tr('Import and export')}</h2>
               <InfoTip text={tr('Workspace help')}/>
@@ -56,7 +61,7 @@ function KernelHostContent({ workspace }: {
             </section>),
             preview: (<>
               <section id="editor-preview" aria-label={tr('Preview area')}>
-                <McpConnection workspace={workspace} session={session ?? undefined}/>
+                <McpConnection workspace={workspace} session={session ?? undefined} connectionHost={connectionHost}/>
                 <section data-preview-page data-preview-revision={snapshot.revision} style={{ width: 512, padding: 0 }}>
                   <output aria-label={tr('Kernel revision')}>revision {snapshot.revision}</output>
                   {image ? (<img aria-label={tr('Kernel preview')} width={512} height={512} src={image}/>) : (<output role="status">{error}</output>)}

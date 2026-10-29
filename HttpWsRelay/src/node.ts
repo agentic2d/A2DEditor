@@ -1,19 +1,16 @@
+import { launch } from './launch.js';
 import { editorStatic } from './editor-static.js';
 import { createServer } from 'node:http';
 import { WebSocketServer, WebSocket as NodeSocket } from 'ws';
 import { Readable } from 'node:stream';
-import { readFile, realpath } from 'node:fs/promises';
-import { resolve, extname, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Auth } from './auth.js';
 import { Relay } from './relay.js';
 import { settings, originAllowed, prefixMatch, failure, frame, parse, json, Kind, CHUNK, HEADER, type EnvConfig } from './protocol.js';
 const env = process.env as unknown as EnvConfig, config = settings(env), auth = new Auth(env.SIGNING_SECRET);
-const host = process.env.HOST ?? '127.0.0.1', port = Number(process.env.PORT ?? 8798), root = resolve(fileURLToPath(new URL('../public', import.meta.url)));
+const host = process.env.HOST ?? '127.0.0.1', port = Number(process.env.PORT ?? 8798);
 const sessions = new Map<string, {
     ws: NodeSocket;
     relay: Relay;
-    exp: number;
 }>();
 const wss = new WebSocketServer({ noServer: true, maxPayload: CHUNK + HEADER, perMessageDeflate: false });
 const server = createServer(async (req, res) => {
@@ -30,6 +27,8 @@ const server = createServer(async (req, res) => {
         let response: Response;
         if (!originAllowed(request, env))
             response = failure(403, 'ORIGIN_REJECTED');
+        else if (url.pathname === config.prefix + '/launch')
+            response = await launch(request, env);
         else if (prefixMatch(url.pathname, config.prefix)) {
             let claims;
             try {
@@ -45,30 +44,16 @@ const server = createServer(async (req, res) => {
                 return;
             }
             const s = sessions.get(claims.sub);
-            response = s && s.exp * 1000 > Date.now() ? await s.relay.handle(request) : failure(502, 'NO_ROUTE_TO_HOST');
+            response = s ? await s.relay.handle(request) : failure(502, 'NO_ROUTE_TO_HOST');
         }
-        else if (url.pathname === '/editor' || url.pathname.startsWith('/editor/'))
-            response = await editorStatic(request);
+        else if (url.pathname === config.ws)
+            response = failure(426, 'WEBSOCKET_REQUIRED');
         else if (url.pathname === '/relay-config.json')
             response = Response.json({ wsEndpoint: config.ws, forwardPrefix: config.prefix });
         else if (!['GET', 'HEAD'].includes(req.method ?? ''))
             response = failure(405, 'METHOD_NOT_ALLOWED');
-        else {
-            const path = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-            if (!path.startsWith(root + sep))
-                response = failure(403, 'PATH_REJECTED');
-            else
-                try {
-                    const physical = await realpath(path);
-                    if (!physical.startsWith(await realpath(root) + sep))
-                        throw new Error('PATH_REJECTED');
-                    const b = await readFile(physical);
-                    response = new Response(req.method === 'HEAD' ? null : b, { headers: { 'content-type': extname(path) === '.js' ? 'text/javascript' : extname(path) === '.html' ? 'text/html' : 'application/octet-stream', 'content-security-policy': "default-src 'self'; script-src 'self'; connect-src 'self' ws: wss:; object-src 'none'", 'referrer-policy': 'no-referrer' } });
-                }
-                catch {
-                    response = failure(404, 'NOT_FOUND');
-                }
-        }
+        else
+            response = await editorStatic(request);
         await write(response);
         async function write(r: Response) { res.writeHead(r.status, Object.fromEntries(r.headers)); if (!r.body) {
             res.end();
@@ -115,8 +100,6 @@ wss.on('connection', ws => {
                 const s = sessions.get(user);
                 if (s?.ws !== ws)
                     throw new Error('STALE_CONNECTION');
-                if (s.exp * 1000 <= Date.now())
-                    throw new Error('EXPIRED');
                 s.relay.receive(bytes);
                 return;
             }
@@ -129,7 +112,7 @@ wss.on('connection', ws => {
             const m = json(f.payload);
             let claims, authorization;
             if (m.type === 'new_user') {
-                const result = await auth.issue(m.expiresInSeconds);
+                const result = await auth.issue();
                 claims = result.claims;
                 authorization = result.authorization;
             }
@@ -145,9 +128,9 @@ wss.on('connection', ws => {
                 throw new Error('SESSION_LIMIT');
             user = claims.sub;
             const relay = new Relay({ send: b => ws.send(b), close: (c, r) => ws.close(c, r), buffered: () => ws.bufferedAmount }, env);
-            sessions.set(user, { ws, relay, exp: claims.exp });
+            sessions.set(user, { ws, relay });
             clearTimeout(timer);
-            ws.send(frame(0n, Kind.CONTROL, { type: m.type === 'new_user' ? 'user_created' : 'ready', uuid: user, authorization, expiresAt: claims.exp }));
+            ws.send(frame(0n, Kind.CONTROL, { type: m.type === 'new_user' ? 'user_created' : 'ready', uuid: user, authorization }));
         }
         catch (e) {
             ws.send(frame(0n, Kind.CONTROL, { type: 'error', error: e instanceof Error ? e.message : 'BAD_MESSAGE' }));

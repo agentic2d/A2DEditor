@@ -1,3 +1,4 @@
+import { launch } from './launch.js';
 import { DurableObject } from 'cloudflare:workers';
 import { Auth } from './auth.js';
 import { Relay } from './relay.js';
@@ -14,12 +15,12 @@ export class RelaySession extends DurableObject<Env> {
     private handshakeTimers = new Map<WebSocket, ReturnType<typeof setTimeout>>();
     constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.auth = new Auth(env.SIGNING_SECRET); for (const ws of ctx.getWebSockets()) {
         const a = ws.deserializeAttachment();
-        if (a?.authenticated && a.exp * 1000 > Date.now()) {
+        if (a?.authenticated) {
             this.socket = ws;
             this.relay = this.makeRelay(ws);
         }
         else
-            ws.close(1008, 'EXPIRED');
+            ws.close(1008, 'UNAUTHENTICATED');
     } }
     private makeRelay(ws: WebSocket) { return new Relay({ send: b => ws.send(b), close: (c, r) => ws.close(c, r), buffered: () => 0 }, this.env); }
     async fetch(request: Request): Promise<Response> {
@@ -49,8 +50,8 @@ export class RelaySession extends DurableObject<Env> {
         if (!this.socket || !this.relay)
             return failure(502, 'NO_ROUTE_TO_HOST');
         const a = this.socket.deserializeAttachment();
-        if (a.uuid !== claims.sub || a.exp * 1000 <= Date.now()) {
-            this.socket.close(1008, 'EXPIRED');
+        if (a.uuid !== claims.sub) {
+            this.socket.close(1008, 'IDENTITY_MISMATCH');
             this.relay.close();
             this.socket = undefined;
             return failure(502, 'NO_ROUTE_TO_HOST');
@@ -65,10 +66,6 @@ export class RelaySession extends DurableObject<Env> {
             if (a.authenticated) {
                 if (ws !== this.socket)
                     throw new Error('STALE_CONNECTION');
-                if (a.exp * 1000 <= Date.now()) {
-                    this.webSocketClose(ws);
-                    throw new Error('EXPIRED');
-                }
                 this.relay!.receive(data);
                 return;
             }
@@ -82,7 +79,7 @@ export class RelaySession extends DurableObject<Env> {
             const message = json(f.payload);
             let claims, authorization;
             if (message.type === 'new_user' && !a.binding) {
-                const issued = await this.auth.issue(message.expiresInSeconds);
+                const issued = await this.auth.issue();
                 claims = issued.claims;
                 authorization = issued.authorization;
             }
@@ -93,7 +90,7 @@ export class RelaySession extends DurableObject<Env> {
             else
                 throw new Error('BAD_CONTROL');
             if (!a.binding) {
-                ws.send(frame(0n, Kind.CONTROL, { type: message.type === 'new_user' ? 'user_created' : 'redirect', uuid: claims.sub, authorization, expiresAt: claims.exp, session: claims.sub }));
+                ws.send(frame(0n, Kind.CONTROL, { type: message.type === 'new_user' ? 'user_created' : 'redirect', uuid: claims.sub, authorization, session: claims.sub }));
                 ws.close(1000, 'CONNECT_SESSION');
                 return;
             }
@@ -101,12 +98,12 @@ export class RelaySession extends DurableObject<Env> {
                 throw new Error('SESSION_MISMATCH');
             if (this.socket && this.socket !== ws)
                 throw new Error('SESSION_IN_USE');
-            ws.serializeAttachment({ binding: a.binding, uuid: claims.sub, exp: claims.exp, authenticated: true, generation: crypto.randomUUID() });
+            ws.serializeAttachment({ binding: a.binding, uuid: claims.sub, authenticated: true, generation: crypto.randomUUID() });
             clearTimeout(this.handshakeTimers.get(ws));
             this.handshakeTimers.delete(ws);
             this.socket = ws;
             this.relay = this.makeRelay(ws);
-            ws.send(frame(0n, Kind.CONTROL, { type: 'ready', uuid: claims.sub, expiresAt: claims.exp }));
+            ws.send(frame(0n, Kind.CONTROL, { type: 'ready', uuid: claims.sub }));
         }
         catch (e) {
             try {
@@ -144,6 +141,8 @@ export default { async fetch(request: Request, env: Env): Promise<Response> {
                 const target = id ? env.RELAYS.idFromName(id) : env.RELAYS.newUniqueId();
                 return env.RELAYS.get(target).fetch(request);
             }
+            if (u.pathname === c.prefix + '/launch')
+                return launch(request, env);
             if (prefixMatch(u.pathname, c.prefix)) {
                 try {
                     const claims = await new Auth(env.SIGNING_SECRET).verify(request.headers.get('authorization'));

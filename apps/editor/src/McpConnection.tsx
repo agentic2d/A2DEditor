@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { createPortal } from 'react-dom';
 import { InfoTip } from './InfoTip';
 import { SdkPlayback, type PlaybackCommand } from '../../../packages/render-webgl/src/sdk-playback';
 import { capturePreviewPage } from '../../../packages/render-webgl/src/page-capture';
@@ -8,12 +9,28 @@ import { renderSdkPreview } from '../../../packages/render-webgl/src/sdk-preview
 import { renderPreview } from '../../../packages/render-webgl/src/preview';
 import { createMcpHandler } from '../../../packages/edit/src/mcp';
 import type { EditorKernel, EditorSession } from '../../../packages/edit/src/index';
-export function McpConnection({ workspace, session, }: {
+export function McpConnection({ workspace, session, connectionHost, }: {
+    connectionHost?: HTMLElement;
     workspace: EditorKernel;
     session?: EditorSession;
 }) {
+    const [launchIdentity, setLaunchIdentity] = useState(() => {
+        const query = new URLSearchParams(location.search);
+        const hash = new URLSearchParams(location.hash.slice(1));
+        const authorization = hash.get('Authorization') ?? query.get('Authorization');
+        const uuid = hash.get('uuid') ?? query.get('uuid');
+        const relay = hash.get('relay') ?? query.get('relay');
+        if (!authorization && !uuid)
+            return undefined;
+        for (const key of ['Authorization', 'uuid', 'relay']) {
+            query.delete(key);
+            hash.delete(key);
+        }
+        history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + (hash.size ? '#' + hash : ''));
+        return { authorization, uuid, relay };
+    });
     const [wsPath, setWsPath] = useState('/rpc'), [forwardPath, setForwardPath] = useState('/api'), [manual, setManual] = useState(false);
-    const [url, setUrl] = useState(() => window.location.origin), [status, setStatus] = useState(tr('Disconnected')), [endpoint, setEndpoint] = useState(''), [token, setToken] = useState(''), [busy, setBusy] = useState(false);
+    const [url, setUrl] = useState(() => launchIdentity?.relay ?? window.location.origin), [status, setStatus] = useState(tr('Disconnected')), [endpoint, setEndpoint] = useState(''), [token, setToken] = useState(''), [busy, setBusy] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null);
     const playback = useRef<SdkPlayback | null>(null);
     const [playState, setPlayState] = useState({
@@ -24,6 +41,7 @@ export function McpConnection({ workspace, session, }: {
         loop: false,
         error: '',
     });
+    const [copyStatus, setCopyStatus] = useState('');
     const [motionId, setMotionId] = useState('');
     const [playError, setPlayError] = useState('');
     useEffect(() => {
@@ -53,6 +71,14 @@ export function McpConnection({ workspace, session, }: {
         setStatus(tr('Connection closed'));
         setEndpoint('');
         setToken('');
+    };
+    const credentialKey = useRef('');
+    const resetEndpoint = () => {
+        disconnect();
+        if (credentialKey.current)
+            localStorage.removeItem(credentialKey.current);
+        setLaunchIdentity(undefined);
+        setCopyStatus('');
     };
     const connect = async () => {
         disconnect();
@@ -99,9 +125,14 @@ export function McpConnection({ workspace, session, }: {
             });
             if (gen !== generation.current)
                 return;
+            credentialKey.current = storageKey;
+            if (launchIdentity && (!launchIdentity.authorization || !launchIdentity.uuid))
+                throw new Error('Incomplete launch identity');
+            if (launchIdentity)
+                ws.searchParams.set('session', launchIdentity.uuid!);
             const result = await connectRenderer({
                 url: ws.href,
-                authorization: localStorage.getItem(storageKey) ?? undefined,
+                authorization: launchIdentity?.authorization ?? localStorage.getItem(storageKey) ?? undefined,
                 onCredentials: (credentials) => {
                     if (gen === generation.current) {
                         localStorage.setItem(storageKey, credentials.authorization);
@@ -135,6 +166,10 @@ export function McpConnection({ workspace, session, }: {
                 result.close();
                 return;
             }
+            if (launchIdentity && result.uuid !== launchIdentity.uuid) {
+                result.close();
+                throw new Error('Launch identity mismatch');
+            }
             connection.current = result;
             setToken(result.authorization);
             setEndpoint(forward.href.replace(/\/$/, '') + '/mcp');
@@ -149,6 +184,13 @@ export function McpConnection({ workspace, session, }: {
                 setBusy(false);
         }
     };
+    const autoStarted = useRef(false);
+    useEffect(() => {
+        if (launchIdentity && !autoStarted.current) {
+            autoStarted.current = true;
+            void connect();
+        }
+    });
     return (<section className="playback-workspace">
       <div className="playback-heading">
         <span>{tr('Animation preview')}</span>
@@ -188,38 +230,56 @@ export function McpConnection({ workspace, session, }: {
       <div className="connection-note">
         <InfoTip text={tr('Relay security help')}/>
       </div>
-      <details open className="playback-connection">
-        <summary>{tr('MCP connection settings')}</summary>
-        <label>
-          {tr('Relay address')}{' '}
-          <input aria-label={tr('Relay address')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://relay.example"/>
-        </label>
-        <label>
-          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)}/>
-          {tr('Manual paths')}
-        </label>
-        <label>
-          {tr('WebSocket path')}{' '}
-          <input disabled={!manual} aria-label={tr('WebSocket path')} value={wsPath} onChange={(e) => setWsPath(e.target.value)}/>
-        </label>
-        <label>
-          {tr('Forward prefix')}{' '}
-          <input disabled={!manual} aria-label={tr('Forward prefix')} value={forwardPath} onChange={(e) => setForwardPath(e.target.value)}/>
-        </label>
-        <button disabled={busy} onClick={() => void connect()}>
-          {tr('Connect MCP')}
-        </button>
-        <button onClick={disconnect}>{tr('Disconnect MCP')}</button>
-        <p role="status" aria-label={tr('MCP status')}>
-          {status}
-        </p>
-        {endpoint && (<>
-            <output aria-label="MCP endpoint">{endpoint}</output>
-            <details>
-              <summary>{tr('Show credentials')}</summary>
-              <code aria-label="MCP authorization">{token}</code>
-            </details>
-          </>)}
-      </details>
+      {connectionHost &&
+            createPortal(<section className="playback-connection" aria-label={tr('MCP connection')}>
+            <h2>{tr('MCP connection')}</h2>
+            <label>
+              {tr('Relay address')}{' '}
+              <input aria-label={tr('Relay address')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://relay.example"/>
+            </label>
+            <label>
+              <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)}/>
+              {tr('Manual paths')}
+            </label>
+            <label>
+              {tr('WebSocket path')}{' '}
+              <input disabled={!manual} aria-label={tr('WebSocket path')} value={wsPath} onChange={(e) => setWsPath(e.target.value)}/>
+            </label>
+            <label>
+              {tr('Forward prefix')}{' '}
+              <input disabled={!manual} aria-label={tr('Forward prefix')} value={forwardPath} onChange={(e) => setForwardPath(e.target.value)}/>
+            </label>
+            <button disabled={busy} onClick={() => void connect()}>
+              {tr('Connect MCP')}
+            </button>
+            <button onClick={disconnect}>{tr('Disconnect MCP')}</button>
+            <button onClick={resetEndpoint}>{tr('Reset MCP endpoint')}</button>
+            <p role="status" aria-label={tr('MCP status')}>
+              {status}
+            </p>
+            {endpoint && (<>
+                <output aria-label="MCP endpoint">{endpoint}</output>
+                <label>
+                  {tr('MCP configuration')}
+                  <textarea readOnly aria-label={tr('MCP configuration')} rows={7} value={JSON.stringify({ url: endpoint, headers: { Authorization: token } }, null, 2)}/>
+                </label>
+                <button onClick={async () => {
+                        try {
+                            await navigator.clipboard.writeText(JSON.stringify({ url: endpoint, headers: { Authorization: token } }, null, 2));
+                            setCopyStatus(tr('Copied'));
+                        }
+                        catch {
+                            setCopyStatus(tr('Copy failed; select the configuration manually'));
+                        }
+                    }}>
+                  {tr('Copy MCP configuration')}
+                </button>
+                <output role="status">{copyStatus}</output>
+                <details>
+                  <summary>{tr('Show credentials')}</summary>
+                  <code aria-label="MCP authorization">{token}</code>
+                </details>
+              </>)}
+          </section>, connectionHost)}
     </section>);
 }

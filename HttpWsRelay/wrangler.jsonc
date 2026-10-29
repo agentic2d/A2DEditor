@@ -1,6 +1,6 @@
 {
  "name":"http-ws-relay","main":"src/worker.ts","compatibility_date":"2026-03-01","compatibility_flags":["nodejs_compat","enable_request_signal"],
- "assets":{"directory":"public","binding":"ASSETS","run_worker_first":true},
+ "assets":{"directory":"../dist","binding":"ASSETS","run_worker_first":true},
  "durable_objects":{"bindings":[{"name":"RELAYS","class_name":"RelaySession"}]},
  "migrations":[{"tag":"v1","new_sqlite_classes":["RelaySession"]}],
  "vars":{"FORWARD_PREFIX":"/api","WS_ENDPOINT":"/rpc","REQUEST_TIMEOUT_MS":"3600000","IDLE_TIMEOUT_MS":"3600000","TOTAL_TIMEOUT_MS":"86400000","STALL_TIMEOUT_MS":"3600000"},
