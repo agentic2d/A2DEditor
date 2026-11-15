@@ -13,6 +13,7 @@ export interface MotionKey {
     ];
 }
 export interface MotionClip {
+    fps?: number;
     fadeIn?: number;
     fadeOut?: number;
     events?: readonly {
@@ -50,10 +51,13 @@ export function validateMotions(doc: EditorDocument): void {
             'duration',
             'loop',
             'curves',
+            ...(m.fps !== undefined ? ['fps'] : []),
             ...(m.events !== undefined ? ['events'] : []),
             ...(m.fadeIn !== undefined ? ['fadeIn'] : []),
             ...(m.fadeOut !== undefined ? ['fadeOut'] : []),
         ]);
+        if (m.fps !== undefined && (!Number.isFinite(m.fps) || m.fps < 1 || m.fps > 120))
+            throw new RangeError('Invalid motion FPS');
         for (const fade of [m.fadeIn, m.fadeOut])
             if (fade !== undefined && (!Number.isFinite(fade) || fade < 0 || fade > 3600))
                 throw new RangeError('Invalid fade');

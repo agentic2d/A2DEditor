@@ -1,3 +1,4 @@
+import { solveSkeletonTargets } from '../skeleton-targets';
 import { bakeRig } from '../rig-bake';
 import { editSkin } from '../skin-edit';
 import { applySkeleton } from '../skeleton';
@@ -5,6 +6,17 @@ import { type EditorDocument } from '../../../model/src/document';
 import type { EditCommand } from './types';
 import { object, exact, number, text, revision, schema, stringSchema, numberSchema, revisionSchema, nullableId, pointSchema, copy, } from './schema';
 export const rigCommands = [
+    {
+        type: 'skeleton.targets.solve',
+        schema: schema({ type: { const: 'skeleton.targets.solve' } }),
+        parse(v: Record<string, unknown>): EditCommand {
+            exact(v, ['type']);
+            return { type: 'skeleton.targets.solve' };
+        },
+        apply(document: EditorDocument): EditorDocument {
+            return solveSkeletonTargets(document);
+        },
+    },
     {
         type: 'rig.bake',
         schema: schema({
@@ -417,6 +429,24 @@ export const rigCommands = [
         schema: schema({
             type: { const: 'bone.put' },
             bone: schema({
+                deformerId: stringSchema,
+                ikTarget: {
+                    type: 'object',
+                    properties: { x: numberSchema, y: numberSchema, enabled: { type: 'boolean' } },
+                    required: ['x', 'y', 'enabled'],
+                    additionalProperties: false,
+                },
+                ik: {
+                    type: 'object',
+                    properties: {
+                        chainLength: { type: 'integer', minimum: 1, maximum: 32 },
+                        iterations: { type: 'integer', minimum: 1, maximum: 256 },
+                        tolerance: { type: 'number', minimum: 1e-8, maximum: 1 },
+                        bendDirection: { enum: [-1, 0, 1] },
+                    },
+                    required: ['chainLength', 'iterations', 'tolerance', 'bendDirection'],
+                    additionalProperties: false,
+                },
                 id: stringSchema,
                 name: stringSchema,
                 parentId: nullableId,
@@ -427,7 +457,18 @@ export const rigCommands = [
                 minAngle: numberSchema,
                 maxAngle: numberSchema,
                 drawableIds: { type: 'array', maxItems: 256, items: stringSchema },
-            }),
+            }, [
+                'id',
+                'name',
+                'parentId',
+                'head',
+                'tail',
+                'parameterId',
+                'direction',
+                'minAngle',
+                'maxAngle',
+                'drawableIds',
+            ]),
         }),
         parse(v: Record<string, unknown>): EditCommand {
             exact(v, ['type', 'bone']);
@@ -442,6 +483,11 @@ export const rigCommands = [
                 'minAngle',
                 'maxAngle',
                 'drawableIds',
+                'role',
+                'side',
+                'ik',
+                'ikTarget',
+                'deformerId',
             ]);
             const b = v.bone;
             const point = (v: unknown): readonly [
@@ -457,6 +503,15 @@ export const rigCommands = [
             return {
                 type: 'bone.put',
                 bone: {
+                    ...(b.deformerId === undefined ? {} : { deformerId: text(b.deformerId) }),
+                    ...(b.ikTarget === undefined
+                        ? {}
+                        : {
+                            ikTarget: copy(b.ikTarget) as import('../../../model/src/authoring').Bone['ikTarget'],
+                        }),
+                    ...(b.ik === undefined
+                        ? {}
+                        : { ik: copy(b.ik) as import('../../../model/src/authoring').BoneIkSettings }),
                     id: text(b.id),
                     name: text(b.name),
                     parentId: b.parentId === null ? null : text(b.parentId),
@@ -467,6 +522,8 @@ export const rigCommands = [
                     minAngle: number(b.minAngle),
                     maxAngle: number(b.maxAngle),
                     drawableIds: b.drawableIds.map(text),
+                    ...(b.role !== undefined ? { role: text(b.role) } : {}),
+                    ...(b.side !== undefined ? { side: text(b.side) as 'LEFT' | 'RIGHT' | 'NONE' } : {}),
                 },
             };
         },

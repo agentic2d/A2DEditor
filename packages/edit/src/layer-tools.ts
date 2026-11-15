@@ -66,7 +66,7 @@ export const layerMeshTool = {
                     seamPolicy: { const: 'remap' },
                     state: stringSchema,
                     target: stringSchema,
-                    skin_policy: { enum: ['identical', 'average_linear'] },
+                    skin_policy: { enum: ['identical', 'average_linear', 'average_joint_pair'] },
                     merge_target: { enum: ['first', 'last', 'center'] },
                     vertices: {
                         type: 'array',

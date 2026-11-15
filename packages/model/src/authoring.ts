@@ -1,3 +1,4 @@
+import { validateSkeletonCalibration, type SkeletonCalibration } from './skeleton-calibration';
 import { validateSwingAuthors, type SwingAuthorRecord } from './swing-authors';
 import { validateHairPhysics, type HairPhysics } from './hair-physics';
 import { validateClassification, type LayerClassification, type PendingGeneration, validatePendingGeneration, } from './generation';
@@ -33,7 +34,22 @@ export interface SourceLayer {
     textureId?: string;
     meshId?: string;
 }
+export interface BoneIkSettings {
+    chainLength: number;
+    iterations: number;
+    tolerance: number;
+    bendDirection: -1 | 0 | 1;
+}
 export interface Bone {
+    deformerId?: string;
+    ik?: BoneIkSettings;
+    ikTarget?: {
+        x: number;
+        y: number;
+        enabled: boolean;
+    };
+    role?: string;
+    side?: 'LEFT' | 'RIGHT' | 'NONE';
     id: string;
     name: string;
     parentId: string | null;
@@ -52,6 +68,15 @@ export interface Bone {
     drawableIds: readonly string[];
 }
 export interface AuthoringData {
+    bezierWarps?: readonly {
+        id: string;
+        cell: number;
+        blendId?: string;
+        basis?: string;
+        state: import('../../edit/src/bezier-warp').BezierWarpState;
+    }[];
+    skeletonCalibration?: SkeletonCalibration;
+    skeletonEnabled?: boolean;
     hairPhysics?: readonly HairPhysics[];
     generation?: PendingGeneration;
     regeneration?: RegenerationCheckpoint;
@@ -86,7 +111,43 @@ export function validateAuthoring(doc: EditorDocument): void {
     const a = doc.authoring;
     if (!a)
         return;
+    if (a.bezierWarps !== undefined) {
+        if (!Array.isArray(a.bezierWarps) || a.bezierWarps.length > 4096)
+            throw new RangeError('Invalid Bezier records');
+        const seen = new Set<string>();
+        for (const record of a.bezierWarps) {
+            const state = record.state, node = a.nativeCascade?.deformers.find((n) => n.id === record.id), key = `${record.id}:${record.blendId ?? 'base'}:${record.cell}`;
+            if (!node ||
+                node.type !== 'warp' ||
+                !Number.isInteger(record.cell) ||
+                !(record.blendId
+                    ? node.blendShapes?.find((b) => b.id === record.blendId)?.forms[record.cell]
+                    : node.grid.cells[record.cell]) ||
+                seen.has(key) ||
+                !state ||
+                ![state.rows, state.columns].every((v) => Number.isInteger(v) && v >= 1 && v <= 16) ||
+                !Array.isArray(state.anchors) ||
+                state.anchors.length !== (state.rows + 1) * (state.columns + 1) ||
+                !state.handles)
+                throw new RangeError('Invalid Bezier record');
+            if (state.residual && state.residual.some((v: number) => !Number.isFinite(v)))
+                throw new RangeError('Invalid Bezier residual');
+            seen.add(key);
+            for (const point of [...state.anchors, ...Object.values(state.handles)])
+                if (!Array.isArray(point) || point.length !== 2 || point.some((v) => !Number.isFinite(v)))
+                    throw new RangeError('Invalid Bezier point');
+            for (let r = 0; r <= state.rows; r++)
+                for (let c = 0; c <= state.columns; c++)
+                    for (const d of ['left', 'right', 'top', 'bottom'])
+                        if (!state.handles[`${r}:${c}:${d}`])
+                            throw new RangeError('Missing Bezier handle');
+        }
+    }
     validateVertexGroups(doc);
+    if (a.skeletonCalibration)
+        validateSkeletonCalibration(a.skeletonCalibration);
+    if (a.skeletonEnabled !== undefined && typeof a.skeletonEnabled !== 'boolean')
+        throw new RangeError('Invalid skeleton enabled flag');
     const exact = (value: unknown, required: string[], optional: string[] = []) => {
         if (!value ||
             typeof value !== 'object' ||
@@ -101,6 +162,7 @@ export function validateAuthoring(doc: EditorDocument): void {
         'objectBlendShapes',
         'objectChannelOverrides',
         'nativeCascade',
+        'bezierWarps',
         'warps',
         'glues',
         'swings',
@@ -119,6 +181,8 @@ export function validateAuthoring(doc: EditorDocument): void {
         'partForms',
         'expressions',
         'motions',
+        'skeletonEnabled',
+        'skeletonCalibration',
     ]);
     validateRegeneration(a.regeneration);
     if (a.generation !== undefined)
@@ -151,7 +215,15 @@ export function validateAuthoring(doc: EditorDocument): void {
             'minAngle',
             'maxAngle',
             'drawableIds',
-        ]);
+        ], ['role', 'side', 'ik', 'ikTarget', 'deformerId']);
+        if (b.deformerId !== undefined &&
+            (typeof b.deformerId !== 'string' ||
+                !a.nativeCascade?.deformers.some((n) => n.id === b.deformerId)))
+            throw new RangeError('Missing bone native deformer');
+        if (b.role !== undefined && (typeof b.role !== 'string' || !b.role))
+            throw new RangeError('Invalid bone role');
+        if (b.side !== undefined && !['LEFT', 'RIGHT', 'NONE'].includes(b.side))
+            throw new RangeError('Invalid bone side');
         if (!Array.isArray(b.drawableIds) || b.drawableIds.length > 256)
             throw new RangeError('Bone binding budget');
     }
@@ -222,6 +294,25 @@ export function validateAuthoring(doc: EditorDocument): void {
     hierarchy(a.bones);
     const bound = new Set<string>();
     for (const b of a.bones) {
+        if (b.ikTarget &&
+            (Object.keys(b.ikTarget).sort().join() !== 'enabled,x,y' ||
+                !Number.isFinite(b.ikTarget.x) ||
+                !Number.isFinite(b.ikTarget.y) ||
+                typeof b.ikTarget.enabled !== 'boolean'))
+            throw new RangeError('Invalid IK target');
+        if (b.ik &&
+            (Object.keys(b.ik).some((k) => !['chainLength', 'iterations', 'tolerance', 'bendDirection'].includes(k)) ||
+                !Number.isInteger(b.ik.chainLength) ||
+                b.ik.chainLength < 1 ||
+                b.ik.chainLength > 32 ||
+                !Number.isInteger(b.ik.iterations) ||
+                b.ik.iterations < 1 ||
+                b.ik.iterations > 256 ||
+                !Number.isFinite(b.ik.tolerance) ||
+                b.ik.tolerance < 1e-8 ||
+                b.ik.tolerance > 1 ||
+                ![-1, 0, 1].includes(b.ik.bendDirection)))
+            throw new RangeError('Invalid bone IK settings');
         add(b.id);
         const p = doc.parameters.find((p) => p.id === b.parameterId);
         if (!p ||

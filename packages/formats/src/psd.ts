@@ -46,7 +46,6 @@ export function importPsd(bytes: Uint8Array): EditorDocument {
                 layer.placedLayer ||
                 layer.vectorFill ||
                 layer.vectorStroke ||
-                layer.mask ||
                 layer.vectorMask ||
                 layer.effects ||
                 layer.adjustment ||
@@ -74,7 +73,7 @@ export function importPsd(bytes: Uint8Array): EditorDocument {
                     id: textureId,
                     width: image.width,
                     height: image.height,
-                    rgba: new Uint8Array(image.data),
+                    rgba: maskedPixels(layer),
                 });
                 source.textureId = textureId;
             }
@@ -96,4 +95,28 @@ export function importPsd(bytes: Uint8Array): EditorDocument {
     };
     validateDocument(document);
     return document;
+}
+function maskedPixels(layer: Layer): Uint8Array {
+    const image = layer.imageData!;
+    const rgba = new Uint8Array(image.data);
+    const mask = layer.mask;
+    if (!mask || mask.disabled)
+        return rgba;
+    if (!mask.imageData)
+        throw new RangeError('PSD raster mask pixels unavailable');
+    if (mask.userMaskDensity !== undefined || mask.userMaskFeather !== undefined)
+        throw new RangeError('PSD mask density/feather unsupported');
+    const data = mask.imageData;
+    const left = (mask.left ?? 0) + (mask.positionRelativeToLayer ? (layer.left ?? 0) : 0);
+    const top = (mask.top ?? 0) + (mask.positionRelativeToLayer ? (layer.top ?? 0) : 0);
+    for (let y = 0; y < image.height; y++)
+        for (let x = 0; x < image.width; x++) {
+            const mx = x + (layer.left ?? 0) - left, my = y + (layer.top ?? 0) - top;
+            const coverage = mx >= 0 && my >= 0 && mx < data.width && my < data.height
+                ? data.data[(my * data.width + mx) * 4]!
+                : (mask.defaultColor ?? 0);
+            const i = (y * image.width + x) * 4 + 3;
+            rgba[i] = Math.floor((rgba[i]! * coverage) / 255);
+        }
+    return rgba;
 }

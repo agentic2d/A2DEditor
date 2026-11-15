@@ -1,3 +1,4 @@
+import { editMeshObjects } from '../mesh-objects';
 import { remapMeshSources, type VertexSource } from '../mesh-sources';
 import { splitMeshSeam } from '../mesh-seam-split';
 import { mergeMeshVertices } from '../mesh-merge';
@@ -14,6 +15,38 @@ import { moveVertex } from '../vertex';
 import type { EditCommand } from './types';
 import { object, exact, number, text, revision, schema, stringSchema, numberSchema, revisionSchema, nullableId, pointSchema, copy, } from './schema';
 export const geometryCommands = [
+    ...(['mesh.object.split', 'mesh.object.merge'] as const).map((type) => ({
+        type,
+        schema: schema({
+            type: { const: type },
+            meshId: stringSchema,
+            meshIds: { type: 'array', items: stringSchema },
+            newMeshId: stringSchema,
+            triangles: { type: 'array', items: revisionSchema },
+        }),
+        parse(v: Record<string, unknown>): EditCommand {
+            if (type === 'mesh.object.split') {
+                exact(v, ['type', 'meshId', 'newMeshId', 'triangles']);
+                if (!Array.isArray(v.triangles))
+                    throw new RangeError('Expected faces');
+                return {
+                    type,
+                    meshId: text(v.meshId),
+                    newMeshId: text(v.newMeshId),
+                    triangles: v.triangles.map(revision),
+                };
+            }
+            exact(v, ['type', 'meshIds', 'newMeshId']);
+            if (!Array.isArray(v.meshIds))
+                throw new RangeError('Expected meshes');
+            return { type, meshIds: v.meshIds.map(text), newMeshId: text(v.newMeshId) };
+        },
+        apply(doc: EditorDocument, c: EditCommand) {
+            if (c.type !== 'mesh.object.split' && c.type !== 'mesh.object.merge')
+                throw new RangeError('Command mismatch');
+            return editMeshObjects(doc, c);
+        },
+    })),
     {
         type: 'mesh.sources',
         schema: schema({
@@ -149,7 +182,7 @@ export const geometryCommands = [
             seamPolicy: { const: 'remap' },
             meshId: stringSchema,
             target: { enum: ['first', 'last', 'center'] },
-            skinPolicy: { enum: ['identical', 'average_linear'] },
+            skinPolicy: { enum: ['identical', 'average_linear', 'average_joint_pair'] },
             vertices: {
                 type: 'array',
                 minItems: 2,
@@ -163,7 +196,7 @@ export const geometryCommands = [
             if (v.seamPolicy !== undefined && v.seamPolicy !== 'remap')
                 throw new RangeError('Unsupported seam policy');
             if (v.skinPolicy !== undefined &&
-                !['identical', 'average_linear'].includes(v.skinPolicy as string))
+                !['identical', 'average_linear', 'average_joint_pair'].includes(v.skinPolicy as string))
                 throw new RangeError('Invalid skin policy');
             if (!Array.isArray(v.vertices) || !v.vertices.length || v.vertices.length > 65536)
                 throw new RangeError('Invalid vertex selection');
@@ -180,7 +213,7 @@ export const geometryCommands = [
                 target: v.target as 'first' | 'last' | 'center',
                 ...(v.skinPolicy === undefined
                     ? {}
-                    : { skinPolicy: v.skinPolicy as 'identical' | 'average_linear' }),
+                    : { skinPolicy: v.skinPolicy as 'identical' | 'average_linear' | 'average_joint_pair' }),
             };
         },
         apply(document: EditorDocument, command: EditCommand): EditorDocument {

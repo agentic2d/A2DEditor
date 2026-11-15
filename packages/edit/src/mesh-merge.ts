@@ -1,8 +1,8 @@
 import { validateDocument, type EditorDocument } from '../../model/src/document';
 import { computeMeshSources, type VertexSource } from './mesh-sources';
-export function mergeMeshVertices(doc: EditorDocument, meshId: string, vertices: readonly number[], target: 'first' | 'last' | 'center', skinPolicy: 'identical' | 'average_linear' = 'identical', seamPolicy?: 'remap'): EditorDocument {
+export function mergeMeshVertices(doc: EditorDocument, meshId: string, vertices: readonly number[], target: 'first' | 'last' | 'center', skinPolicy: 'identical' | 'average_linear' | 'average_joint_pair' = 'identical', seamPolicy?: 'remap'): EditorDocument {
     validateDocument(doc);
-    if (!['identical', 'average_linear'].includes(skinPolicy) ||
+    if (!['identical', 'average_linear', 'average_joint_pair'].includes(skinPolicy) ||
         (target !== 'center' && skinPolicy !== 'identical'))
         throw new RangeError('Skin averaging requires center merge');
     const mesh = doc.meshes.find((m) => m.id === meshId);
@@ -48,10 +48,22 @@ export function mergeMeshVertices(doc: EditorDocument, meshId: string, vertices:
         const canonical = (i: number) => JSON.stringify([...skin.vertices[i]!].sort((a, b) => a.boneId.localeCompare(b.boneId)));
         const reference = canonical(vertices[0]!);
         if (vertices.some((i) => canonical(i) !== reference)) {
-            if (skinPolicy !== 'average_linear')
+            if (skinPolicy === 'identical')
                 throw new RangeError('Center merge requires identical skin influences');
-            if (skin.mode === 'joint-angle')
-                throw new RangeError('Joint-angle skin averaging is unsupported');
+            if (skin.mode === 'joint-angle') {
+                if (skinPolicy !== 'average_joint_pair')
+                    throw new RangeError('Joint-angle averaging requires explicit pair policy');
+                const pair = skin.vertices[vertices[0]!]!.map((w) => w.boneId).sort();
+                if (pair.length !== 2 ||
+                    vertices.some((i) => JSON.stringify(skin.vertices[i]!.map((w) => w.boneId).sort()) !==
+                        JSON.stringify(pair)))
+                    throw new RangeError('Joint-angle averaging requires the same parent-child pair');
+                const bones = doc.authoring!.bones;
+                if (!pair.some((id, i) => bones.find((b) => b.id === id)?.parentId === pair[1 - i]))
+                    throw new RangeError('Joint-angle pair must be parent-child');
+            }
+            else if (skinPolicy === 'average_joint_pair')
+                throw new RangeError('Joint pair policy requires joint-angle skin');
             if (vertices.some((i) => !skin.vertices[i]!.length))
                 throw new RangeError('Cannot average identity and bone skin');
             const weights = new Map<string, number>();
@@ -64,6 +76,10 @@ export function mergeMeshVertices(doc: EditorDocument, meshId: string, vertices:
             const row = [...weights]
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([boneId, weight]) => ({ boneId, weight: weight / total }));
+            if (skin.mode === 'joint-angle' &&
+                row.length === 2 &&
+                doc.authoring!.bones.find((b) => b.id === row[0]!.boneId)?.parentId === row[1]!.boneId)
+                row.reverse();
             skins = skins!.map((s) => s !== skin
                 ? s
                 : {

@@ -1,3 +1,4 @@
+import { normalizeRuntimePixelUnits } from './runtime-units';
 import { objectChannelOverrides } from '../../model/src/object-channel-overrides';
 import { effectiveMeshMask } from '../../model/src/masking';
 import { attachObjectBlendTables, bakeObjectVisibility } from './object-blend-archive';
@@ -46,10 +47,6 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
     const decode = (name: string) => JSON.parse(new TextDecoder().decode(files.get(name)!));
     const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
     const model = decode('model.json');
-    if (graph.runtimeCanvas)
-        model.canvas = graph.runtimeCanvas;
-    if (graph.renderGroups)
-        model.renderGroups = graph.renderGroups;
     if (graph.ownershipOnlyParts !== undefined)
         model.ownershipOnlyParts = graph.ownershipOnlyParts;
     const reserved = new Set<string>([
@@ -248,7 +245,6 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
         grid: { axes: [], cells: [{ coordinate: [], form: { intensity: g.intensity } }] },
     }));
     attachObjectBlendTables(source, model);
-    files.set('model.json', encode(model));
     const report = decode('lowering.json');
     report.fidelity = { nativeGeometry: true, mode: 'native-kotlin-cascade', reasons: [] };
     report.nativeCascade = {
@@ -263,6 +259,21 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
         projectId: 'runtime-source',
         history: { past: [], present: source, future: [] },
     }));
+    if (graph.runtimeCanvas) {
+        const canvas = graph.runtimeCanvas;
+        model.canvas = {
+            ...canvas,
+            width: canvas.width / canvas.pixelsPerUnit,
+            height: canvas.height / canvas.pixelsPerUnit,
+            originX: canvas.originX / canvas.pixelsPerUnit,
+            originY: canvas.originY / canvas.pixelsPerUnit,
+            pixelsPerUnit: 1,
+        };
+        normalizeRuntimePixelUnits(model, canvas.pixelsPerUnit);
+    }
+    if (graph.renderGroups)
+        model.renderGroups = graph.renderGroups;
+    files.set('model.json', encode(model));
     const manifest = decode('manifest.json');
     manifest.files = await Promise.all([...files]
         .filter(([name]) => name !== 'manifest.json')

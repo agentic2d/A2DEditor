@@ -1,3 +1,4 @@
+import { importPythonWorkspace } from './python-workspace';
 import { LEGACY_ARCHIVE_FORMAT, isArchiveFormat } from './external-protocol';
 import { exportA2d, importA2d, sha256, A2D_FEATURES, STATIC_ROTATION_FEATURE } from './a2d';
 import { decodeZip, encodeZip } from './zip';
@@ -86,6 +87,8 @@ export async function exportWorkspace(workspace: Workspace, thumbnail?: Uint8Arr
             files.set(`${prefix}history/view-assets/${i}.json`, bytes(docs[i]!.viewAssets));
         if (docs[i]!.deformPaths)
             files.set(`${prefix}history/paths/${i}.json`, bytes(docs[i]!.deformPaths));
+        if (docs[i]!.rigPhysics)
+            files.set(`${prefix}history/rig-physics/${i}.json`, bytes(docs[i]!.rigPhysics));
         if (docs[i]!.authoring)
             files.set(`${prefix}history/authoring/${i}.json`, bytes(docs[i]!.authoring));
         files.set(`${prefix}history/snapshots/${i}.a2dr`, await exportA2d(runtimeDocument(docs[i]!)));
@@ -201,6 +204,8 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
             throw new RangeError('Unsupported workspace fields; refuse lossy load');
     };
     const m = parse('manifest.json');
+    if (m.workspaceSchemaVersion === 'python-rig-workspace-1')
+        return importPythonWorkspace(unwrapA2D(input).zip);
     exact(m, [
         'format',
         'kind',
@@ -384,6 +389,12 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
             document.deformPaths = JSON.parse(dec.decode(files.get(pathsPath)!));
             validateDocument(document);
         }
+        const physicsPath = `${prefix}history/rig-physics/${i}.json`;
+        if (files.has(physicsPath)) {
+            allowed.add(physicsPath);
+            document.rigPhysics = JSON.parse(dec.decode(files.get(physicsPath)!));
+            validateDocument(document);
+        }
         const authoringPath = `${prefix}history/authoring/${i}.json`;
         if (files.has(authoringPath)) {
             allowed.add(authoringPath);
@@ -454,6 +465,8 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
         current.viewAssets = docs[state.past]!.viewAssets;
     if (docs[state.past]!.deformPaths)
         current.deformPaths = docs[state.past]!.deformPaths;
+    if (docs[state.past]!.rigPhysics)
+        current.rigPhysics = docs[state.past]!.rigPhysics;
     if (docs[state.past]!.authoring)
         current.authoring = docs[state.past]!.authoring;
     if (docs[state.past]!.materialLibrary)

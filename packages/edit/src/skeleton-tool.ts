@@ -4,6 +4,9 @@ import { definitions } from './commands/builtins';
 import { parseCommand } from './commands/registry';
 import { StateConflict } from './workspace';
 const supported = new Set([
+    'skeleton.enabled',
+    'skeleton.calibration',
+    'rig_physics.put',
     'bone.put',
     'bone.remove',
     'chain.put',
@@ -14,6 +17,7 @@ const supported = new Set([
     'skin.weights',
     'skin.smooth',
     'skeleton.ik',
+    'skeleton.targets.solve',
     'pose.put',
     'pose.remove',
     'pose.apply',

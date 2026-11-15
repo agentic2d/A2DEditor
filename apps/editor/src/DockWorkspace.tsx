@@ -33,13 +33,19 @@ export function DockWorkspace({ panels, menu, }: {
             add('preview', tr('SDK preview'), 'editor');
             add('project', tr('Project and materials'), 'editor', window.innerWidth < 800 ? undefined : 'left');
             add('parameters', tr('Parameters'), 'editor', window.innerWidth < 800 ? undefined : 'right');
+            if (panels.animation)
+                add('animation', '动画', 'parameters');
             add('expressions', tr('Expressions'), 'parameters');
+            if (panels.shortcuts)
+                add('shortcuts', '快捷键设置', 'parameters');
             add('tools', tr('Validation tools'), 'editor');
             add('mcp', tr('MCP connection'), 'editor');
             dock.getPanel('preview')?.api.setActive();
             dock.getPanel('parameters')?.api.setActive();
         };
         populate();
+        const openPanel = (event: Event) => dock.getPanel((event as CustomEvent<string>).detail)?.api.setActive();
+        window.addEventListener('editor-open-panel', openPanel);
         const narrow = window.matchMedia('(max-width: 799px)');
         const adapt = () => {
             dock.clear();
@@ -57,6 +63,7 @@ export function DockWorkspace({ panels, menu, }: {
             host.current?.removeEventListener('reset-layout', reset);
             narrow.removeEventListener('change', adapt);
             resize.disconnect();
+            window.removeEventListener('editor-open-panel', openPanel);
             dock.dispose();
             api.current = null;
         };
@@ -87,6 +94,24 @@ export function DockWorkspace({ panels, menu, }: {
         }}>
                 {tr('MCP connection')}
               </button>
+              {panels.shortcuts && (<button onClick={(event) => {
+                api.current?.getPanel('shortcuts')?.api.setActive();
+                event.currentTarget
+                    .closest('nav')
+                    ?.querySelectorAll('details[open]')
+                    .forEach((item) => item.removeAttribute('open'));
+            }}>
+                  {tr('Shortcut settings')}
+                </button>)}
+              <button onClick={(event) => {
+            host.current?.dispatchEvent(new Event('reset-layout'));
+            event.currentTarget
+                .closest('nav')
+                ?.querySelectorAll('details[open]')
+                .forEach((item) => item.removeAttribute('open'));
+        }}>
+                {tr('Reset layout')}
+              </button>
             </details>
           </div>
         </details>
@@ -104,11 +129,6 @@ export function DockWorkspace({ panels, menu, }: {
             }}>
             {title}
           </a>))}
-        <button onClick={() => {
-            host.current?.dispatchEvent(new Event('reset-layout'));
-        }}>
-          {tr('Reset layout')}
-        </button>
       </nav>
       <div ref={host} className="dock-workspace"/>
       {Object.entries(panels).map(([id, content]) => createPortal(<div className="dock-panel-content">{content}</div>, containers[id]!, id))}

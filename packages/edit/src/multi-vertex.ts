@@ -120,15 +120,14 @@ function solveVertexBlock(doc: EditorDocument, parameters: Readonly<Record<strin
             const mesh = doc.meshes.find((m) => m.id === meshId);
             if (!mesh)
                 throw new RangeError('Missing mesh');
-            if (objectChannelOverrides(doc, { kind: 'mesh', id: meshId })?.positions !== undefined)
-                throw new RangeError('Pending mesh positions hide authored keyform edits');
+            const pending = objectChannelOverrides(doc, { kind: 'mesh', id: meshId })?.positions;
             const corners = gridCorners(mesh.grid, values);
-            if (!corners || corners.length !== 1 || corners[0]!.weight !== 1)
+            if (!pending && (!corners || corners.length !== 1 || corners[0]!.weight !== 1))
                 throw new RangeError('Select an exact keyform before editing');
-            entry = { mesh, index: corners[0]!.linearIndex, seen: new Set<number>() };
+            entry = { mesh, index: pending ? -1 : corners![0]!.linearIndex, seen: new Set<number>() };
             involved.set(meshId, entry);
         }
-        if (vertex >= entry.mesh.forms[entry.index]!.length / 2)
+        if (vertex >= entry.mesh.forms[0]!.length / 2)
             throw new RangeError('Invalid vertex/target');
         if (entry.seen.has(vertex))
             throw new RangeError('Duplicate vertex');
@@ -140,18 +139,42 @@ function solveVertexBlock(doc: EditorDocument, parameters: Readonly<Record<strin
     ]);
     const target = vertices.flatMap((v) => [...v.target]);
     const build = (x: readonly number[]): EditorDocument => {
-        const formsByMesh = new Map([...involved].map(([id, { mesh, index }]) => [id, mesh.forms[index]!.slice()]));
+        const formsByMesh = new Map([...involved].map(([id, { mesh, index }]) => [
+            id,
+            (index < 0
+                ? objectChannelOverrides(doc, { kind: 'mesh', id })!.positions!
+                : mesh.forms[index]!).slice(),
+        ]));
         coords.forEach(({ meshId, coordinate }, i) => {
             formsByMesh.get(meshId)![coordinate] = x[i]!;
         });
         return {
             ...doc,
+            ...(doc.authoring
+                ? {
+                    authoring: {
+                        ...doc.authoring,
+                        objectChannelOverrides: doc.authoring.objectChannelOverrides?.map((override) => {
+                            const entry = override.target.kind === 'mesh' ? involved.get(override.target.id) : undefined;
+                            if (!entry || entry.index >= 0)
+                                return override;
+                            return {
+                                ...override,
+                                channels: {
+                                    ...override.channels,
+                                    positions: Array.from(formsByMesh.get(override.target.id)!),
+                                },
+                            };
+                        }),
+                    },
+                }
+                : {}),
             meshes: doc.meshes.map((mesh) => {
                 const entry = involved.get(mesh.id);
-                if (!entry)
+                if (!entry || entry.index < 0)
                     return mesh;
                 const forms = mesh.forms.slice();
-                forms[entry.index] = formsByMesh.get(mesh.id)!;
+                forms[entry.index] = new Float32Array(formsByMesh.get(mesh.id)!);
                 return { ...mesh, forms };
             }),
         };
@@ -170,7 +193,9 @@ function solveVertexBlock(doc: EditorDocument, parameters: Readonly<Record<strin
     };
     let x = coords.map(({ meshId, coordinate }) => {
         const { mesh, index } = involved.get(meshId)!;
-        return mesh.forms[index]![coordinate]!;
+        return (index < 0
+            ? objectChannelOverrides(doc, { kind: 'mesh', id: meshId })!.positions!
+            : mesh.forms[index]!)[coordinate]!;
     });
     const norm = (a: readonly number[]) => Math.max(...a.map(Math.abs));
     const tolerance = 2e-5;

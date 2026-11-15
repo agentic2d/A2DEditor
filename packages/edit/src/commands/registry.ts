@@ -11,8 +11,11 @@ for (const definition of definitions)
         throw new Error('Command schema/name mismatch');
 if (registry.size !== definitions.length)
     throw new Error('Duplicate built-in command');
-export const commandSchema = { oneOf: definitions.map((d) => d.schema) };
-export const commandTypes = Object.freeze(definitions.map((d) => d.type));
+const publicDefinitions = definitions.filter((d) => d.type !== 'mesh.object.merge');
+export const commandSchema = {
+    oneOf: publicDefinitions.map((d) => d.schema),
+};
+export const commandTypes = Object.freeze(publicDefinitions.map((d) => d.type));
 export function parseCommand(value: unknown): EditCommand {
     if (!value || typeof value !== 'object' || Array.isArray(value))
         throw new RangeError('Expected command');
@@ -24,8 +27,31 @@ export function parseCommand(value: unknown): EditCommand {
 export function applyCommand(document: EditorDocument, command: EditCommand): EditorDocument {
     if (command.type === 'rig.regenerate')
         return applyRegeneration(document, command);
+    const nativeBoneMetadataOnly = command.type === 'bone.put' &&
+        (() => {
+            const previous = document.authoring?.bones.find((b) => b.id === command.bone.id);
+            if (!previous)
+                return false;
+            const geometry = (bone: typeof previous) => JSON.stringify({
+                id: bone.id,
+                name: bone.name,
+                parentId: bone.parentId,
+                head: bone.head,
+                tail: bone.tail,
+                parameterId: bone.parameterId,
+                direction: bone.direction,
+                minAngle: bone.minAngle,
+                maxAngle: bone.maxAngle,
+                drawableIds: bone.drawableIds,
+                role: bone.role,
+                deformerId: bone.deformerId,
+                side: bone.side,
+            });
+            return geometry(previous) === geometry(command.bone);
+        })();
     if (document.authoring?.nativeCascade &&
         command.type !== 'native_cascade.put' &&
+        !nativeBoneMetadataOnly &&
         /^(warp|swing|skin|bone)\./.test(command.type))
         throw new RangeError('Remove native cascade before editing legacy rig geometry');
     const glues = document.authoring?.glues ?? [], warps = document.authoring?.warps ?? [];

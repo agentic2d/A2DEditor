@@ -1,0 +1,32 @@
+.canvas-brush-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #48515d;
+  background: #242930;
+  margin-bottom: 8px;
+}
+.canvas-brush-options > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+}
+.canvas-brush-options input[type='number'] {
+  width: 84px;
+}
+.canvas-brush-options input[type='checkbox'] {
+  width: auto;
+}
+.canvas-brush-options details {
+  flex-basis: 100%;
+}
+.canvas-brush-options details .brush-controls {
+  margin-top: 8px;
+}
+.canvas-brush-options label[hidden] {
+  display: none;
+}

@@ -36,7 +36,8 @@ export function importMotion3(input: unknown, id: string, name: string): MotionC
         'TotalUserDataSize',
     ], ['Duration', 'Fps', 'Loop', 'CurveCount', 'TotalSegmentCount', 'TotalPointCount']);
     if (typeof meta.Loop !== 'boolean' ||
-        num(meta.Fps) <= 0 ||
+        num(meta.Fps) < 1 ||
+        num(meta.Fps) > 120 ||
         (meta.AreBeziersRestricted !== undefined && typeof meta.AreBeziersRestricted !== 'boolean'))
         throw new RangeError('Invalid motion3 metadata');
     const rawEvents = root.UserData ?? [];
@@ -126,6 +127,7 @@ export function importMotion3(input: unknown, id: string, name: string): MotionC
         id,
         name,
         duration: num(meta.Duration),
+        fps: num(meta.Fps),
         loop: meta.Loop,
         curves,
         ...(root.FadeInTime !== undefined ? { fadeIn: fade(root.FadeInTime) } : {}),
@@ -162,7 +164,7 @@ export function exportMotion3(motion: MotionClip): unknown {
         ...(motion.fadeOut !== undefined ? { FadeOutTime: motion.fadeOut } : {}),
         Meta: {
             Duration: motion.duration,
-            Fps: 30,
+            Fps: motion.fps ?? 30,
             Loop: motion.loop,
             AreBeziersRestricted: false,
             CurveCount: curves.length,

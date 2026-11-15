@@ -415,3 +415,207 @@ body,
   color: #aaa;
   font-size: 11px;
 }
+
+/* Property groups remain discoverable and usable in narrow dock panels. */
+.property-group {
+  min-width: 0;
+  margin-block: 0.5rem;
+}
+.property-group > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.35rem;
+}
+.property-group fieldset {
+  min-width: 0;
+}
+.property-group input,
+.property-group select,
+.property-group textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.property-group label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.property-group table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Brush forms must not inherit global inline labels / 55% inputs. */
+.brush-panel {
+  min-width: 0;
+  position: relative;
+}
+.brush-help {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.brush-controls,
+.brush-pose fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.brush-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.brush-panel input:not([type='checkbox']),
+.brush-panel select {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 7px;
+}
+.brush-panel label:has(input[type='checkbox']) {
+  flex-direction: row;
+  align-items: center;
+  grid-column: 1 / -1;
+}
+.brush-panel input[type='checkbox'] {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+.brush-pose {
+  margin-bottom: 12px;
+}
+.brush-pose summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.brush-actions {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 0;
+  background: #242424;
+  z-index: 3;
+  border-top: 1px solid #484848;
+}
+.brush-actions button {
+  margin: 0;
+  padding: 7px 12px;
+}
+.brush-actions button:first-child:not(:disabled) {
+  background: #245c48;
+  border-color: #63b89a;
+}
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.info-tip:focus-visible {
+  outline: 2px solid #77b7ff;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.info-tip [role='tooltip'] {
+  width: min(280px, 65vw);
+  min-width: 160px;
+  line-height: 1.6;
+  white-space: normal;
+  box-shadow: 0 4px 16px #0008;
+}
+@media (max-width: 600px) {
+  .brush-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.file-replace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.file-replace input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+/* No browser-default bullet markers: data stays semantic, presentation is rows. */
+.dock-panel-content ul,
+.dock-panel-content ol {
+  list-style: none;
+  padding-inline-start: 0;
+  margin: 8px 0;
+}
+.dock-panel-content li {
+  padding: 6px 8px;
+  margin: 3px 0;
+  border-inline-start: 2px solid #434b55;
+  background: #ffffff04;
+}
+.object-tree {
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.object-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 4px;
+  min-height: 32px;
+}
+.object-tree-row[aria-selected='true'] {
+  background: #284c63;
+  box-shadow: inset 3px 0 #79c4ee;
+}
+.object-tree-row > button {
+  margin: 0;
+}
+.object-tree-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 8px;
+}
+.object-tree-select:hover {
+  background: #ffffff0c;
+}
+.object-tree-select:focus-visible {
+  outline: 2px solid #79c4ee;
+}
+.object-tree-name {
+  overflow-wrap: anywhere;
+}
+.object-kind-icon {
+  color: #9cd8e6;
+  flex: 0 0 auto;
+}
+.object-type-badge {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: #abb6c4;
+}
+.hierarchy-section > label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.hierarchy-section > label input[type='checkbox'] {
+  width: auto;
+}

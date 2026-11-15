@@ -9,6 +9,7 @@ export function useSession(kernel: EditorKernel) {
         parameters: {} as Readonly<Record<string, number>>,
         time: 0,
         tool: 'select',
+        topology: null as import('../../../packages/edit/src/topology-ui').TopologySelection | null,
         vertex: null as {
             meshId: string;
             index: number;

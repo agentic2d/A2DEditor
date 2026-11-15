@@ -1,3 +1,4 @@
+import { qualityReport } from './quality-report';
 import { identifyA2D } from '../../formats/src/envelope';
 import { importWorkspace, loadPlayable, newWorkspace } from '../../formats/src/workspace';
 import { importPsd } from '../../formats/src/psd';
@@ -79,6 +80,7 @@ export function createImportHandler(workspace: EditorKernel) {
                 projectId: snapshot.projectId,
                 layers: snapshot.document.authoring?.layers.length ?? 0,
                 meshes: snapshot.document.meshes.length,
+                quality: qualityReport(snapshot.document),
             }, 200);
         }
         catch (error) {

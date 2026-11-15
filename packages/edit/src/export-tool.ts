@@ -1,3 +1,5 @@
+import { modelPreflight } from './preflight';
+import { qualityReport } from './quality-report';
 import type { EditorKernel } from './kernel';
 import { exact, object, schema, stringSchema, text } from './commands/schema';
 import { StateConflict } from './workspace';
@@ -55,6 +57,10 @@ export function executeExportTool(kernel: EditorKernel, args: unknown, previewAv
     else
         throw new RangeError('Unsupported export format');
     return {
+        quality: qualityReport(snapshot.document),
+        ...(['workspace', 'a2dw', 'a2dr'].includes(format)
+            ? { preflight: modelPreflight(snapshot.document, format === 'a2dr' ? 'a2dr' : 'a2dw') }
+            : {}),
         state: snapshot.head,
         revision: snapshot.revision,
         format,

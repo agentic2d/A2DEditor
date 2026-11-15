@@ -1,3 +1,6 @@
+import { scanQuality } from './quality-scan';
+import { workflowStatus } from './workflow-status';
+import { qualityReport } from './quality-report';
 import { effectiveClassification } from './commands/layer-classification';
 import { resolveLayerTags } from '../../model/src/layer-tags';
 import { inspectMorphDiscovery } from './inspect-morph-discovery';
@@ -148,6 +151,14 @@ export function inspectWorkspace(snapshot: WorkspaceSnapshot, input: unknown, se
         };
     }
     const scope = args.scope ?? 'project';
+    if (scope === 'workflow')
+        return { ...result, workflow: workflowStatus(d) };
+    if (scope === 'quality_pairs')
+        return { ...result, quality: scanQuality(d, 'pairs') };
+    if (scope === 'quality_scan')
+        return { ...result, quality: scanQuality(d) };
+    if (scope === 'quality')
+        return { ...result, quality: qualityReport(d) };
     if (scope === 'project')
         return {
             ...result,
@@ -182,7 +193,8 @@ export function inspectWorkspace(snapshot: WorkspaceSnapshot, input: unknown, se
             ])),
             time: session.time,
             persistence: 'ephemeral',
-            parameterLocksSupported: false,
+            parameterLocksSupported: true,
+            locks: session.parameterLocks,
         };
     }
     let items: Record<string, unknown>[];

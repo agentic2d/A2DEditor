@@ -827,7 +827,21 @@ async function exportRuntimeArchiveUnscaled(doc: EditorDocument, options: {
     };
     for (const [index, motion] of (doc.authoring?.motions ?? []).entries()) {
         const path = `motions/${index}.motion3.json`;
-        files.set(path, new TextEncoder().encode(JSON.stringify(exportMotion3(motion))));
+        files.set(path, new TextEncoder().encode(JSON.stringify(exportMotion3({
+            ...motion,
+            curves: motion.curves.map((curve) => curve.keys.length === 1
+                ? {
+                    ...curve,
+                    keys: [
+                        curve.keys[0]!,
+                        {
+                            ...curve.keys[0]!,
+                            time: curve.keys[0]!.time < motion.duration ? motion.duration : 0,
+                        },
+                    ].sort((a, b) => a.time - b.time),
+                }
+                : curve),
+        }))));
         model.resources.motions.push({ id: motion.id, path });
     }
     const expressions = doc.authoring?.expressions ?? [];

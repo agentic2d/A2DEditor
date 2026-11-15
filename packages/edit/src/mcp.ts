@@ -1,3 +1,5 @@
+import { skeletonWorkflowTool, executeSkeletonWorkflow } from './skeleton-workflow-tool';
+import { snapshotTool, executeSnapshotTool } from './snapshot-tool';
 import { expressionTool, executeExpressionTool } from './expression-tool';
 import { playbackTool } from './playback-tool';
 import { rigGenerateTool, executeRigGenerateAsync } from './rig-generate-tool';
@@ -64,6 +66,10 @@ export const MCP_TOOLS = [
             scope: {
                 enum: [
                     'project',
+                    'quality',
+                    'quality_scan',
+                    'quality_pairs',
+                    'workflow',
                     'objects',
                     'layers',
                     'parameters',
@@ -150,6 +156,7 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
         materialTool,
         paintTool,
         skeletonTool,
+        skeletonWorkflowTool,
         layerTool,
         layerTagTool,
         rigGenerateTool,
@@ -163,6 +170,7 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
         appearanceTool,
         structureTool,
         previewTool,
+        snapshotTool,
         revisionTool,
         parameterTool,
         vertexGroupTool,
@@ -568,6 +576,9 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                             case 'paint':
                                 snapshot = executePaintTool(workspace, args);
                                 break;
+                            case 'skeleton_workflow':
+                                snapshot = executeSkeletonWorkflow(workspace, args);
+                                break;
                             case 'skeleton':
                                 snapshot = executeSkeletonTool(workspace, args);
                                 break;
@@ -605,6 +616,9 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                             case 'structure':
                                 snapshot = executeStructureTool(workspace, args);
                                 break;
+                            case 'snapshot':
+                                snapshot = executeSnapshotTool(workspace, session, args);
+                                break;
                             case 'preview':
                                 snapshot = executePreviewTool(workspace, session, args);
                                 break;
@@ -628,6 +642,12 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                                     !args.commands.length ||
                                     args.commands.length > 100)
                                     throw new RangeError('Expected 1–100 commands');
+                                if (args.commands.some((c) => c &&
+                                    typeof c === 'object' &&
+                                    (c as {
+                                        type?: string;
+                                    }).type === 'mesh.object.merge'))
+                                    throw new RangeError('Mesh object merge is paused pending Kotlin counterpart');
                                 snapshot = workspace.executeInput(rev, args.commands);
                                 break;
                             }

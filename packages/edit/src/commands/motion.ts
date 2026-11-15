@@ -92,6 +92,7 @@ export const motionCommands = [
                 },
                 id: stringSchema,
                 name: stringSchema,
+                fps: { type: 'number', minimum: 1, maximum: 120 },
                 duration: { type: 'number', exclusiveMinimum: 0, maximum: 3600 },
                 loop: { type: 'boolean' },
                 curves: {
@@ -119,7 +120,17 @@ export const motionCommands = [
         }),
         parse(v: Record<string, unknown>): EditCommand {
             exact(v, ['type', 'motion']);
-            exact(v.motion, ['id', 'name', 'duration', 'loop', 'curves', 'events', 'fadeIn', 'fadeOut']);
+            exact(v.motion, [
+                'id',
+                'name',
+                'duration',
+                'loop',
+                'curves',
+                'events',
+                'fadeIn',
+                'fadeOut',
+                'fps',
+            ]);
             const m = v.motion;
             if (typeof m.loop !== 'boolean' || !Array.isArray(m.curves) || m.curves.length > 256)
                 throw new RangeError('Invalid motion');
@@ -145,6 +156,7 @@ export const motionCommands = [
             return {
                 type: 'motion.put',
                 motion: {
+                    ...(m.fps !== undefined ? { fps: number(m.fps) } : {}),
                     ...(m.fadeIn !== undefined ? { fadeIn: number(m.fadeIn) } : {}),
                     ...(m.fadeOut !== undefined ? { fadeOut: number(m.fadeOut) } : {}),
                     ...(events ? { events } : {}),

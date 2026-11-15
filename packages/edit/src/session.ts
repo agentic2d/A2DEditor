@@ -1,3 +1,4 @@
+import type { TopologySelection } from './topology-ui';
 import type { EditorKernel } from './kernel';
 export interface SessionSnapshot {
     revision: number;
@@ -7,6 +8,7 @@ export interface SessionSnapshot {
     parameterLocks: readonly string[];
     time: number;
     tool: string;
+    topology: TopologySelection | null;
     vertex: {
         meshId: string;
         index: number;
@@ -22,6 +24,39 @@ export interface SessionSnapshot {
 }
 export class EditorSession {
     private state: SessionSnapshot;
+    private autoKey: {
+        motionId: string;
+        time: number;
+    } | null = null;
+    updatePreviewParameters(parameters: Readonly<Record<string, number>>, time: number): SessionSnapshot {
+        const previous = this.autoKey;
+        this.autoKey = null;
+        try {
+            return this.update(this.inspect().revision, { parameters, time });
+        }
+        finally {
+            this.autoKey = previous;
+        }
+    }
+    inspectAutoKey(): {
+        motionId: string;
+        time: number;
+    } | null {
+        return this.autoKey ? { ...this.autoKey } : null;
+    }
+    configureAutoKey(record: {
+        motionId: string;
+        time: number;
+    } | null): void {
+        if (record) {
+            const clip = this.kernel
+                .inspect()
+                .document.authoring?.motions?.find((m) => m.id === record.motionId);
+            if (!clip || !Number.isFinite(record.time) || record.time < 0 || record.time > clip.duration)
+                throw new RangeError('Invalid auto key target');
+        }
+        this.autoKey = record ? { ...record } : null;
+    }
     private listeners = new Set<() => void>();
     private unsubscribe: () => void;
     private disposed = false;
@@ -35,6 +70,7 @@ export class EditorSession {
             parameterLocks: [],
             time: 0,
             tool: 'select',
+            topology: null,
             vertex: null,
             view: { zoom: 1, pan: [0, 0] },
             locked: false,
@@ -45,6 +81,11 @@ export class EditorSession {
                 ...s.document.meshes,
                 ...s.document.rotations,
                 ...(s.document.authoring?.parts ?? []),
+                ...(s.document.authoring?.warps ?? []),
+                ...(s.document.authoring?.bones ?? []),
+                ...(s.document.rigPhysics?.groups ?? []),
+                ...(s.document.authoring?.nativeCascade?.deformers ?? []),
+                ...(s.document.authoring?.layers ?? []),
             ].map((n) => n.id));
             const parameters: Record<string, number> = {};
             for (const p of s.document.parameters) {
@@ -68,6 +109,7 @@ export class EditorSession {
                 revision: this.state.revision + 1,
                 documentRevision: s.revision,
                 selection: this.state.selection.filter((id) => ids.has(id)),
+                topology: null,
                 vertex: stableTopology &&
                     stableVertexIdentity &&
                     this.state.vertex &&
@@ -81,6 +123,35 @@ export class EditorSession {
             this.publish();
         });
     }
+    private poses: Record<string, {
+        values: Record<string, number>;
+        locked: string[];
+    }> = {};
+    authoredPoses() {
+        if (this.disposed)
+            throw new Error('Session disposed');
+        return structuredClone(this.poses);
+    }
+    saveAuthoredPose(expected: number, id: string, pose: {
+        values: Record<string, number>;
+        locked: string[];
+    }) {
+        if (this.disposed)
+            throw new Error('Session disposed');
+        if (expected !== this.state.revision)
+            throw new Error('Stale session revision');
+        const next = this.update(expected, {});
+        this.poses[id] = structuredClone(pose);
+        return next;
+    }
+    restoreAuthoredPoses(poses: Record<string, {
+        values: Record<string, number>;
+        locked: string[];
+    }>) {
+        if (this.disposed)
+            throw new Error('Session disposed');
+        this.poses = structuredClone(poses);
+    }
     inspect(): SessionSnapshot {
         return structuredClone(this.state);
     }
@@ -92,7 +163,7 @@ export class EditorSession {
             this.listeners.delete(listener);
         };
     }
-    update(expected: number, patch: Partial<Pick<SessionSnapshot, 'selection' | 'parameters' | 'parameterLocks' | 'time' | 'tool' | 'vertex' | 'view' | 'locked'>>): SessionSnapshot {
+    update(expected: number, patch: Partial<Pick<SessionSnapshot, 'selection' | 'parameters' | 'parameterLocks' | 'time' | 'tool' | 'topology' | 'vertex' | 'view' | 'locked'>>): SessionSnapshot {
         if (this.notifying)
             throw new Error('Session mutation during notification');
         if (this.disposed)
@@ -107,12 +178,22 @@ export class EditorSession {
                 'parameterLocks',
                 'time',
                 'tool',
+                'topology',
                 'vertex',
                 'view',
                 'locked',
             ].includes(k)))
             throw new RangeError('Unknown session field');
-        const next = { ...this.state, ...structuredClone(patch) }, d = this.kernel.inspect().document, ids = new Set([...d.meshes, ...d.rotations, ...(d.authoring?.parts ?? [])].map((n) => n.id));
+        const next = { ...this.state, ...structuredClone(patch) }, d = this.kernel.inspect().document, ids = new Set([
+            ...d.meshes,
+            ...d.rotations,
+            ...(d.authoring?.parts ?? []),
+            ...(d.authoring?.warps ?? []),
+            ...(d.authoring?.bones ?? []),
+            ...(d.rigPhysics?.groups ?? []),
+            ...(d.authoring?.nativeCascade?.deformers ?? []),
+            ...(d.authoring?.layers ?? []),
+        ].map((n) => n.id));
         if (!Array.isArray(next.selection) ||
             next.selection.length > 256 ||
             new Set(next.selection).size !== next.selection.length ||
@@ -129,6 +210,36 @@ export class EditorSession {
             new Set(next.parameterLocks).size !== next.parameterLocks.length ||
             next.parameterLocks.some((id) => !d.parameters.some((p) => p.id === id)))
             throw new RangeError('Invalid parameter locks');
+        if (patch.selection && next.topology && !next.selection.includes(next.topology.meshId))
+            next.topology = null;
+        if (next.topology) {
+            const mesh = d.meshes.find((m) => m.id === next.topology!.meshId);
+            if (!mesh || !Array.isArray(next.topology.elements) || next.topology.elements.length > 65536)
+                throw new RangeError('Invalid topology selection');
+            const count = mesh.forms[0]!.length / 2;
+            for (const e of next.topology.elements) {
+                if (e.kind === 'Vertex'
+                    ? !Number.isInteger(e.index) || e.index < 0 || e.index >= count
+                    : e.kind === 'Face'
+                        ? !Number.isInteger(e.triangleIndex) ||
+                            e.triangleIndex < 0 ||
+                            e.triangleIndex >= mesh.indices.length / 3
+                        : e.kind === 'Edge'
+                            ? !Number.isInteger(e.endpointLow) ||
+                                !Number.isInteger(e.endpointHigh) ||
+                                e.endpointLow < 0 ||
+                                e.endpointHigh >= count ||
+                                e.endpointLow >= e.endpointHigh ||
+                                !Array.from({ length: mesh.indices.length / 3 }, (_, i) => Array.from(mesh.indices.slice(i * 3, i * 3 + 3))).some((v) => v.includes(e.endpointLow) && v.includes(e.endpointHigh))
+                            : true)
+                    throw new RangeError('Invalid mesh element');
+            }
+            next.selection = [...new Set([...next.selection, next.topology.meshId])];
+        }
+        if (patch.selection && next.vertex && !next.selection.includes(next.vertex.meshId))
+            next.vertex = null;
+        if (patch.vertex)
+            next.selection = [...new Set([...next.selection, patch.vertex.meshId])];
         if (next.vertex !== null) {
             const mesh = d.meshes.find((m) => m.id === next.vertex?.meshId);
             if (!mesh ||
@@ -152,6 +263,28 @@ export class EditorSession {
             !next.tool ||
             next.tool.length > 64)
             throw new RangeError('Invalid session time/tool');
+        if (patch.parameters && this.autoKey) {
+            const values: Record<string, number> = {}, initialValues: Record<string, number> = {};
+            for (const p of d.parameters) {
+                const before = this.state.parameters[p.id] ?? p.defaultValue;
+                const after = next.parameters[p.id] ?? p.defaultValue;
+                if (Math.abs(after - before) >= 1e-5) {
+                    values[p.id] = after;
+                    initialValues[p.id] = before;
+                }
+            }
+            if (Object.keys(values).length) {
+                const current = this.kernel.inspect();
+                this.kernel.execute(current.revision, [
+                    {
+                        type: 'motion.keys',
+                        motionId: this.autoKey.motionId,
+                        edit: { action: 'autoKey', values, initialValues, time: this.autoKey.time },
+                    },
+                ]);
+                next.documentRevision = this.kernel.inspect().revision;
+            }
+        }
         this.state = { ...next, revision: next.revision + 1 };
         this.publish();
         return this.inspect();

@@ -1,3 +1,5 @@
+import { skeletonIkChain } from './skeleton-ik-chain';
+import { skeletonCcd } from './skeleton-ccd';
 import { samplePositions } from '../../eval/src/grid';
 import { computeJointWeights } from './auto-skin';
 import { evaluateDocument } from '../../eval/src/document';
@@ -104,14 +106,21 @@ export function solveIk(doc: EditorDocument, chainId: string, target: readonly [
         tolerance < 1e-8 ||
         tolerance > 1)
         throw new RangeError('Invalid IK request');
-    const bones = c.boneIds.map((id) => a.bones.find((b) => b.id === id)!), values: Record<string, number> = Object.fromEntries(doc.parameters.map((p) => [p.id, p.defaultValue]));
+    const settings = a.bones.find((b) => b.id === c.boneIds.at(-1))?.ik;
+    if (settings) {
+        iterations = settings.iterations;
+        tolerance = settings.tolerance;
+    }
+    const permitted = new Set(skeletonIkChain(a.bones, c.boneIds.at(-1)!, Math.min(c.boneIds.length, settings?.chainLength ?? c.boneIds.length)).map((b) => b.id)), bones = c.boneIds
+        .filter((id) => permitted.has(id))
+        .map((id) => a.bones.find((b) => b.id === id)!), values: Record<string, number> = Object.fromEntries(doc.parameters.map((p) => [p.id, p.defaultValue]));
     const set = (index: number, angle: number) => {
         const b = bones[index]!, p = doc.parameters.find((p) => p.id === b.parameterId)!;
         values[p.id] = Math.min(p.max, Math.max(p.min, angle / b.direction));
     };
     if (bones.length === 2) {
         const root = bones[0]!, tip = bones[1]!, matrix = boneMatrices(doc, values), localTarget = apply(inverse(root.parentId === null ? IDENTITY : matrix.get(root.parentId)!), ...target), [rx, ry] = root.head;
-        const joint = twoBoneJoint(rx, ry, Math.hypot(root.tail[0] - rx, root.tail[1] - ry), Math.hypot(tip.tail[0] - tip.head[0], tip.tail[1] - tip.head[1]), ...localTarget, c.bend);
+        const joint = twoBoneJoint(rx, ry, Math.hypot(root.tail[0] - rx, root.tail[1] - ry), Math.hypot(tip.tail[0] - tip.head[0], tip.tail[1] - tip.head[1]), ...localTarget, settings?.bendDirection ? -settings.bendDirection : c.bend);
         set(0, wrap(heading(joint[0] - rx, joint[1] - ry) - heading(root.tail[0] - rx, root.tail[1] - ry)));
         set(1, wrap(heading(localTarget[0] - joint[0], localTarget[1] - joint[1]) -
             heading(tip.tail[0] - tip.head[0], tip.tail[1] - tip.head[1]) -
@@ -126,21 +135,23 @@ export function solveIk(doc: EditorDocument, chainId: string, target: readonly [
         }
     };
     retain();
-    for (let step = 0; step < iterations; step++) {
-        const geometry = skeletonGeometry(doc, values), end = geometry.find((b) => b.id === bones.at(-1)!.id)!.tail;
-        if (Math.hypot(end[0] - target[0], end[1] - target[1]) <= tolerance)
-            break;
-        for (let i = bones.length - 1; i >= 0; i--) {
-            const g = skeletonGeometry(doc, values), pivot = g.find((b) => b.id === bones[i]!.id)!.head, tip = g.find((b) => b.id === bones.at(-1)!.id)!.tail;
-            if (Math.hypot(tip[0] - pivot[0], tip[1] - pivot[1]) < 1e-9 ||
-                Math.hypot(target[0] - pivot[0], target[1] - pivot[1]) < 1e-9)
-                continue;
-            const delta = wrap(heading(target[0] - pivot[0], target[1] - pivot[1]) -
-                heading(tip[0] - pivot[0], tip[1] - pivot[1]));
-            set(i, values[bones[i]!.parameterId]! * bones[i]!.direction + delta);
-            retain();
-        }
-    }
+    const posed = skeletonGeometry(doc, values);
+    const chain = bones.map((b) => posed.find((p) => p.id === b.id)!);
+    const joints = chain.flatMap((p) => [...p.head]);
+    joints.push(...chain.at(-1)!.tail);
+    const lower = bones.map((b) => {
+        const p = doc.parameters.find((p) => p.id === b.parameterId)!;
+        return Math.min((p.min - values[p.id]!) * b.direction, (p.max - values[p.id]!) * b.direction);
+    });
+    const upper = bones.map((b) => {
+        const p = doc.parameters.find((p) => p.id === b.parameterId)!;
+        return Math.max((p.min - values[p.id]!) * b.direction, (p.max - values[p.id]!) * b.direction);
+    });
+    const turns = skeletonCcd(joints, target, lower, upper, iterations, tolerance);
+    bones.forEach((b, i) => {
+        values[b.parameterId] = values[b.parameterId]! + turns[i]! / b.direction;
+    });
+    retain();
     return { ...doc, parameters: doc.parameters.map((p) => ({ ...p, defaultValue: best[p.id]! })) };
 }
 export function applySkeleton(doc: EditorDocument, command: SkeletonCommand): EditorDocument {

@@ -1,3 +1,5 @@
+import { sampleAnimationComposite } from '../../eval/src/expression-timeline';
+import { standardExpressions } from './expression-presets';
 import type { EditorKernel } from './kernel';
 import { exact, schema, stringSchema, text, number } from './commands/schema';
 import { expressionSchema } from './commands/expression';
@@ -11,6 +13,30 @@ export const expressionTool = {
         request: {
             oneOf: [
                 schema({ mode: { const: 'list' } }),
+                schema({ mode: { const: 'presets' } }),
+                schema({
+                    mode: { const: 'sample' },
+                    time: { type: 'number', minimum: 0 },
+                    layers: {
+                        type: 'array',
+                        maxItems: 64,
+                        items: schema({
+                            expressionId: stringSchema,
+                            start: { type: 'number', minimum: 0 },
+                            stop: { type: 'number', minimum: 0 },
+                        }, ['expressionId', 'start']),
+                    },
+                    motions: {
+                        type: 'array',
+                        maxItems: 16,
+                        items: schema({
+                            motionId: stringSchema,
+                            time: { type: 'number', minimum: 0 },
+                            weight: { type: 'number', minimum: 0, maximum: 1 },
+                            mode: { enum: ['override', 'additive'] },
+                        }),
+                    },
+                }, ['mode', 'time', 'layers']),
                 ...['get', 'export'].map((mode) => schema({ mode: { const: mode }, id: stringSchema })),
                 schema({ mode: { const: 'put' }, state: stringSchema, expression: expressionSchema }),
                 schema({
@@ -40,10 +66,23 @@ export const expressionTool = {
 export function executeExpressionTool(kernel: EditorKernel, args: unknown): unknown {
     exact(args, ['request']);
     const r = args.request;
-    exact(r, ['mode', 'state', 'id', 'name', 'expression', 'json', 'weight']);
+    exact(r, [
+        'mode',
+        'state',
+        'id',
+        'name',
+        'expression',
+        'json',
+        'weight',
+        'time',
+        'layers',
+        'motions',
+    ]);
     const mode = text(r.mode);
     const fields: Record<string, string[]> = {
         list: ['mode'],
+        presets: ['mode'],
+        sample: ['mode', 'time', 'layers', 'motions'],
         get: ['mode', 'id'],
         export: ['mode', 'id'],
         put: ['mode', 'state', 'expression'],
@@ -57,6 +96,37 @@ export function executeExpressionTool(kernel: EditorKernel, args: unknown): unkn
     exact(r, fields[mode]!);
     const snapshot = kernel.inspect();
     const list = snapshot.document.authoring?.expressions ?? [];
+    if (mode === 'sample') {
+        if (!Array.isArray(r.layers) || r.layers.length > 64)
+            throw new RangeError('Invalid expression layers');
+        const layers = r.layers.map((v) => {
+            exact(v, ['expressionId', 'start', 'stop']);
+            return {
+                expressionId: text(v.expressionId),
+                start: number(v.start),
+                ...(v.stop === undefined ? {} : { stop: number(v.stop) }),
+            };
+        });
+        if (r.motions !== undefined && !Array.isArray(r.motions))
+            throw new RangeError('Invalid motion layers');
+        const motions = ((r.motions as unknown[] | undefined) ?? []).map((v) => {
+            exact(v, ['motionId', 'time', 'weight', 'mode']);
+            const mode = text(v.mode);
+            if (mode !== 'override' && mode !== 'additive')
+                throw new RangeError('Invalid motion mode');
+            return {
+                motionId: text(v.motionId),
+                time: number(v.time),
+                weight: number(v.weight),
+                mode: mode as 'override' | 'additive',
+            };
+        });
+        return {
+            parameters: sampleAnimationComposite(snapshot.document, number(r.time), layers, motions),
+        };
+    }
+    if (mode === 'presets')
+        return standardExpressions(snapshot.document.parameters.map((p) => p.id));
     if (mode === 'list')
         return { state: snapshot.head, expressions: list };
     if (mode === 'get' || mode === 'export') {

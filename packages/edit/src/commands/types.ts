@@ -1,3 +1,6 @@
+import type { BezierWarpCommand } from './bezier-warp';
+import type { HierarchyOrderCommand } from './hierarchy-order';
+import type { MotionKeyEdit } from '../motion-key-edits';
 import type { SwingComposeCommand } from './swing-compose';
 import type { SwingPresetCommand, SwingBakeCommand, SwingRegenerateCommand } from './swing-author';
 import type { RigGenerateCommand } from './rig-generate';
@@ -36,7 +39,18 @@ export interface PaintGesture {
     opacity: number;
 }
 import type { ExpressionCommand } from './expression';
-export type EditCommand = ExpressionCommand | SwingComposeCommand | SwingPresetCommand | SwingBakeCommand | SwingRegenerateCommand | {
+export type EditCommand = {
+    type: 'skeleton.targets.solve';
+} | BezierWarpCommand | HierarchyOrderCommand | {
+    type: 'skeleton.calibration';
+    calibration: import('../../../model/src/skeleton-calibration').SkeletonCalibration | null;
+} | {
+    type: 'skeleton.enabled';
+    enabled: boolean;
+} | import('../mesh-objects').MeshObjectCommand | {
+    type: 'rig_physics.put';
+    physics: import('../../../model/src/rig-physics').RigPhysics;
+} | ExpressionCommand | SwingComposeCommand | SwingPresetCommand | SwingBakeCommand | SwingRegenerateCommand | {
     type: 'mesh.sources';
     meshId: string;
     sources: import('../mesh-sources').VertexSource[];
@@ -185,7 +199,7 @@ export type EditCommand = ExpressionCommand | SwingComposeCommand | SwingPresetC
     meshId: string;
     vertices: readonly number[];
     target: 'first' | 'last' | 'center';
-    skinPolicy?: 'identical' | 'average_linear';
+    skinPolicy?: 'identical' | 'average_linear' | 'average_joint_pair';
     seamPolicy?: 'remap';
 } | {
     type: 'mesh.reindex';
@@ -209,6 +223,10 @@ export type EditCommand = ExpressionCommand | SwingComposeCommand | SwingPresetC
 } | {
     type: 'motion.put';
     motion: MotionClip;
+} | {
+    type: 'motion.keys';
+    motionId: string;
+    edit: MotionKeyEdit;
 } | {
     type: 'motion.remove';
     motionId: string;

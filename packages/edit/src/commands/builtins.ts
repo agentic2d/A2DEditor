@@ -1,3 +1,8 @@
+import { bezierWarpCommands } from './bezier-warp';
+import { hierarchyOrderCommands } from './hierarchy-order';
+import { motionKeyCommands } from './motion-keys';
+import { skeletonSettingsCommands } from './skeleton-settings';
+import { rigPhysicsCommands } from './rig-physics';
 import { swingComposeCommands } from './swing-compose';
 import { swingAuthorCommands, swingBakeCommands, swingRegenerateCommands } from './swing-author';
 import { rigGenerateCommands } from './rig-generate';
@@ -23,6 +28,10 @@ import { motionCommands } from './motion';
 import { appearanceCommands } from './appearance';
 import { rigCommands } from './rig';
 export const definitions = [
+    ...bezierWarpCommands,
+    ...hierarchyOrderCommands,
+    ...skeletonSettingsCommands,
+    ...rigPhysicsCommands,
     ...swingComposeCommands,
     ...swingAuthorCommands,
     ...swingBakeCommands,
@@ -47,6 +56,7 @@ export const definitions = [
     ...geometryCommands,
     ...expressionCommands,
     ...motionCommands,
+    ...motionKeyCommands,
     ...appearanceCommands,
     ...rigCommands,
 ];

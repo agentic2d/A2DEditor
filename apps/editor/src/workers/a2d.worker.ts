@@ -1,8 +1,7 @@
-import { importRuntimeArchive } from '../../../../packages/formats/src/runtime-archive';
-import { decodeZip } from '../../../../packages/formats/src/zip';
-import { unwrapA2D, wrapA2D } from '../../../../packages/formats/src/envelope';
-import { exportA2d } from '../../../../packages/formats/src/a2d';
-import { exportWorkspace, importWorkspace, newWorkspace, type Workspace, } from '../../../../packages/formats/src/workspace';
+import { importPsd } from '../../../../packages/formats/src/psd';
+import { newWorkspace } from '../../../../packages/formats/src/workspace';
+import { exportRuntimeArchive } from '../../../../packages/formats/src/runtime-archive';
+import { exportWorkspace, importWorkspace, type Workspace, } from '../../../../packages/formats/src/workspace';
 import type { EditorDocument } from '../../../../packages/model/src/document';
 const scope = self as unknown as {
     postMessage: (message: unknown, transfer?: Transferable[]) => void;
@@ -21,7 +20,7 @@ scope.onmessage = async (e: MessageEvent<{
     try {
         const r = e.data;
         const value = r.op === 'export'
-            ? await exportA2d(r.doc)
+            ? await exportRuntimeArchive(r.doc)
             : r.op === 'save'
                 ? await exportWorkspace(r.workspace)
                 : await importUiWorkspace(r.bytes);
@@ -32,17 +31,7 @@ scope.onmessage = async (e: MessageEvent<{
     }
 };
 async function importUiWorkspace(bytes: Uint8Array): Promise<Workspace> {
-    const envelope = unwrapA2D(bytes);
-    const files = await decodeZip(envelope.zip);
-    const raw = files.get('manifest.json');
-    const manifest = raw ? JSON.parse(new TextDecoder().decode(raw)) : {};
-    if (envelope.kind === 'A2DW' && manifest.workspaceSchemaVersion === 'python-rig-workspace-1') {
-        const { encodeZip } = await import('../../../../packages/formats/src/zip');
-        manifest.kind = 'runtime';
-        manifest.editable = false;
-        delete manifest.workspaceSchemaVersion;
-        files.set('manifest.json', new TextEncoder().encode(JSON.stringify(manifest)));
-        return newWorkspace(await importRuntimeArchive(wrapA2D(encodeZip(files), 'A2DR')));
-    }
+    if (bytes[0] === 56 && bytes[1] === 66 && bytes[2] === 80 && bytes[3] === 83)
+        return newWorkspace(importPsd(bytes));
     return importWorkspace(bytes);
 }

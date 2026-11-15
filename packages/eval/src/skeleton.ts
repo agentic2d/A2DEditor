@@ -22,6 +22,8 @@ export function boneMatrices(doc: EditorDocument, values: Readonly<Record<string
     return result;
 }
 export function skinMatrix(doc: EditorDocument, meshId: string, vertex: number, matrices: Map<string, Affine>, values: Readonly<Record<string, number>> = {}): Affine {
+    if (doc.authoring?.skeletonEnabled === false)
+        return IDENTITY;
     const skin = doc.authoring?.skins?.find((s) => s.meshId === meshId);
     if (skin) {
         const weights = skin.vertices[vertex]!;

@@ -9,9 +9,11 @@ export interface LayerClassifyCommand {
     classification: Partial<LayerClassification>;
 }
 export const classificationFields = {
-    type: { enum: ['PRESET', 'TOGGLE', 'SWITCH'] },
-    role: { enum: [...layerParts, 'UNKNOWN'] },
-    side: { enum: ['NONE', 'LEFT', 'RIGHT'] },
+    type: { enum: ['PRESET', 'TOGGLE', 'SWITCH', 'preset', 'toggle', 'switch'] },
+    role: {
+        enum: [...layerParts, 'UNKNOWN', ...layerParts.map((role) => role.toLowerCase()), 'unknown'],
+    },
+    side: { enum: ['NONE', 'LEFT', 'RIGHT', 'none', 'left', 'right'] },
     parameter: { type: 'string' },
     switch_id: { type: 'integer', minimum: 0 },
 };
@@ -43,7 +45,15 @@ export const layerClassifyCommands = [
             exact(v.classification, Object.keys(classificationFields));
             if (!Object.keys(v.classification).length)
                 throw new RangeError('Provide a classification field');
-            const c = v.classification as Partial<LayerClassification>;
+            const c = { ...v.classification } as Partial<LayerClassification>;
+            for (const key of ['type', 'role', 'side'] as const) {
+                const value = c[key];
+                if (value !== undefined) {
+                    if (typeof value !== 'string')
+                        throw new RangeError('Classification enum must be text');
+                    Object.assign(c, { [key]: value.toUpperCase() });
+                }
+            }
             validateClassification({
                 type: 'PRESET',
                 role: 'UNKNOWN',

@@ -313,7 +313,7 @@ export function validateNativeCascade(doc: EditorDocument): void {
                 !Number.isInteger(b.neutralIndex) ||
                 b.neutralIndex < 0 ||
                 b.neutralIndex >= b.keys.length ||
-                b.keys[b.neutralIndex] !== p.defaultValue ||
+                b.keys[b.neutralIndex] !== 0 ||
                 b.keys.some((v: number, i: number) => !Number.isFinite(v) || (i > 0 && v <= b.keys[i - 1]!)))
                 throw new RangeError('Invalid native blendshape');
             seen.add(b.id);

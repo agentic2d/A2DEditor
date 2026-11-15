@@ -186,7 +186,7 @@ export function McpConnection({ workspace, session, connectionHost, }: {
     };
     const autoStarted = useRef(false);
     useEffect(() => {
-        if (launchIdentity && !autoStarted.current) {
+        if (launchIdentity && session && !autoStarted.current) {
             autoStarted.current = true;
             void connect();
         }

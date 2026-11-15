@@ -1,3 +1,4 @@
+import { normalizeRuntimePixelUnits } from './runtime-units';
 import { importMotion3 } from './motion3';
 import { importExpression3 } from './expression3';
 import { validateRuntimeCapabilities, decodeLegacyGraph, LEGACY_GRAPH } from './legacy-graph';
@@ -15,6 +16,9 @@ export async function importRuntimeModel(files: ReadonlyMap<string, Uint8Array>)
         return decodeLegacyGraph(model.extensions[LEGACY_GRAPH]);
     if (model.runtimeSchemaVersion !== '1.1-rig')
         throw new RangeError('Unsupported runtime model');
+    const runtimeCanvas = structuredClone(model.canvas);
+    const sourceCanvas = { width: model.canvas.width, height: model.canvas.height };
+    normalizeRuntimePixelUnits(model, 1);
     const rgb = (v: number[] | undefined, fallback: RGB): RGB => v ? [v[0]!, v[1]!, v[2]!] : fallback;
     const grid = (g: {
         axes: {
@@ -171,12 +175,12 @@ export async function importRuntimeModel(files: ReadonlyMap<string, Uint8Array>)
             })(),
         })),
         authoring: {
-            canvas: { width: model.canvas.width, height: model.canvas.height },
+            canvas: sourceCanvas,
             layers: [],
             bones: [],
             nativeCascade: {
                 coordinateSpace: 'cubism-y-down',
-                runtimeCanvas: model.canvas,
+                runtimeCanvas,
                 ...(model.renderGroups ? { renderGroups: model.renderGroups } : {}),
                 ...(model.ownershipOnlyParts !== undefined
                     ? { ownershipOnlyParts: model.ownershipOnlyParts }

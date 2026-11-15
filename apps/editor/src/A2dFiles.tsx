@@ -1,3 +1,6 @@
+import { InfoTip } from './InfoTip';
+import { modelPreflight } from '../../../packages/edit/src/preflight';
+import { qualityReport } from '../../../packages/edit/src/quality-report';
 import { tr } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { read as readThumbnail } from '../../../packages/formats/src/project-thumbnail';
@@ -10,6 +13,7 @@ export function A2dFiles({ document, workspace, onImport, }: {
     workspace: Workspace;
     onImport: (workspace: Workspace) => void;
 }) {
+    const quality = qualityReport(document);
     const [status, setStatus] = useState(tr('Local processing')), [preview, setPreview] = useState<string | null>(null), [busy, setBusy] = useState(false), [replace, setReplace] = useState(false);
     const task = useRef<Worker | null>(null), revision = useRef(document), current = useRef(document), url = useRef<string | null>(null), generation = useRef(new FileOperationGeneration());
     current.current = document;
@@ -36,6 +40,13 @@ export function A2dFiles({ document, workspace, onImport, }: {
         op: 'import';
         bytes: Uint8Array;
     }) => {
+        if (request.op !== 'import') {
+            const report = modelPreflight(document, request.op === 'export' ? 'a2dr' : 'a2dw');
+            if (!report.allowed) {
+                setStatus(`预检失败：${report.unsupported.join('；') || '工程结构无效'}`);
+                return;
+            }
+        }
         const ticket = generation.current.begin();
         task.current?.terminate();
         const worker = new Worker(new URL('./workers/a2d.worker.ts', import.meta.url), {
@@ -91,18 +102,65 @@ export function A2dFiles({ document, workspace, onImport, }: {
     };
     return (<div>
       <h3>{tr('Runtime package')}</h3>
-      <p>{tr('Workspace format help')}</p>
-      <button disabled={busy} onClick={() => start({ op: 'save', workspace })}>
-        {tr('Save workspace')}
-      </button>{' '}
-      <button disabled={busy} onClick={() => start({ op: 'export', doc: document })}>
-        {tr('Export runtime')}
-      </button>{' '}
-      <button disabled={!busy} onClick={cancel}>
-        {tr('Cancel file operation')}
-      </button>
+      <label>
+        导入 PSD
+        <input aria-label="PSD 导入" type="file" accept=".psd" disabled={busy} onChange={async (e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (!file)
+                return;
+            if (file.size > 16 * 1024 * 1024) {
+                setStatus(tr('File size exceeded'));
+                return;
+            }
+            const token = generation.current.begin();
+            const before = current.current;
+            setBusy(true);
+            setStatus(tr('Reading file'));
+            try {
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                if (!generation.current.accepts(token))
+                    return;
+                if (before !== current.current) {
+                    setBusy(false);
+                    setStatus(tr('Stale import'));
+                    return;
+                }
+                start({ op: 'import', bytes });
+            }
+            catch (error) {
+                if (generation.current.accepts(token)) {
+                    setBusy(false);
+                    setStatus(String(error));
+                }
+            }
+        }}/>
+      </label>
+      <details>
+        <summary>
+          模型质量预检：{quality.summary.errors} 错误，{quality.summary.warnings} 警告
+        </summary>
+        <p>检查范围：结构、显式骨骼覆盖与已保存网格形态；不代表完整模型验收。</p>
+        <ul>
+          {quality.findings.map((finding, index) => (<li key={index}>
+              {finding.severity} · {finding.code} · {finding.targets.join(', ')}：{finding.message}
+            </li>))}
+        </ul>
+      </details>
+      <InfoTip text={tr('Workspace format help')}/>
+      <div className="file-actions">
+        <button disabled={busy} onClick={() => start({ op: 'save', workspace })}>
+          {tr('Save workspace')}
+        </button>{' '}
+        <button disabled={busy} onClick={() => start({ op: 'export', doc: document })}>
+          {tr('Export runtime')}
+        </button>{' '}
+        <button disabled={!busy} onClick={cancel}>
+          {tr('Cancel file operation')}
+        </button>
+      </div>
       <p>
-        <label>
+        <label className="file-replace">
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)}/>
           {tr('Allow replacement')}
         </label>
@@ -135,7 +193,7 @@ export function A2dFiles({ document, workspace, onImport, }: {
                     setStatus(tr('Stale import'));
                     return;
                 }
-                if (identifyA2D(bytes) === 'A2DR') {
+                if (!(bytes[0] === 80 && bytes[1] === 75) && identifyA2D(bytes) === 'A2DR') {
                     setBusy(false);
                     setStatus(RUNTIME_IMPORT_ERROR);
                     return;

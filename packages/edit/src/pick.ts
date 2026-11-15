@@ -32,3 +32,19 @@ export function pickVertex(positions: Float32Array, rect: ViewRect, x: number, y
     }
     return index;
 }
+export function hitTriangles(positions: Float32Array, indices: ArrayLike<number>, point: readonly [
+    number,
+    number
+]): boolean {
+    for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i]! * 2, b = indices[i + 1]! * 2, c = indices[i + 2]! * 2;
+        const cross = (u: number, v: number, x: number, y: number) => (positions[v]! - positions[u]!) * (y - positions[u + 1]!) -
+            (positions[v + 1]! - positions[u + 1]!) * (x - positions[u]!);
+        if (Math.abs(cross(a, b, positions[c]!, positions[c + 1]!)) < 1e-10)
+            continue;
+        const signs = [cross(a, b, ...point), cross(b, c, ...point), cross(c, a, ...point)];
+        if (signs.every((n) => n >= 0) || signs.every((n) => n <= 0))
+            return true;
+    }
+    return false;
+}
