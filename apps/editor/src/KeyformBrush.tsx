@@ -319,7 +319,13 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
             }}/>
           </label>)}
       </div>
-      <svg role="img" aria-label={tr('Local keyform brush canvas')} tabIndex={0} viewBox={`${left} ${top} ${size} ${size}`} width="240" height="240" style={{ touchAction: 'none', background: '#242424' }} onPointerDown={(e) => {
+      <svg role="img" aria-label={tr('Local keyform brush canvas')} tabIndex={0} viewBox={`${left} ${top} ${size} ${size}`} width="240" height="240" style={{
+            touchAction: 'none',
+            background: '#242424',
+            maxWidth: '100%',
+            height: 'auto',
+            aspectRatio: 1,
+        }} onPointerDown={(e) => {
             if (e.button !== 0)
                 return;
             clear();

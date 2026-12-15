@@ -15,23 +15,24 @@ import { InfoTip } from './InfoTip';
 import { DockWorkspace } from './DockWorkspace';
 import { MeshEditor } from './MeshEditor';
 import { SamplingTools } from './SamplingTools';
-import { A2dFiles } from './A2dFiles';
+import { A2dFiles, type FileCommands } from './A2dFiles';
 import { ParameterControls } from './ParameterControls';
 import { ExpressionControls } from './ExpressionControls';
 import { MaterialFolder } from './MaterialFolder';
 import { PersistentWorkspace } from './PersistentWorkspace';
 import { useSession } from './useSession';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorWorkspace } from '../../../packages/edit/src/index';
 import { renderPreview } from '../../../packages/render-webgl/src/preview';
 import { McpConnection } from './McpConnection';
 export function KernelHost() {
     return (<PersistentWorkspace slot="kernel">
-      {(workspace) => <KernelHostContent workspace={workspace}/>}
+      {(workspace, statusHost) => (<KernelHostContent workspace={workspace} statusHost={statusHost}/>)}
     </PersistentWorkspace>);
 }
-function KernelHostContent({ workspace }: {
+function KernelHostContent({ workspace, statusHost, }: {
     workspace: EditorWorkspace;
+    statusHost: HTMLElement | null;
 }) {
     const { map: shortcuts } = useShortcuts();
     useEffect(() => {
@@ -83,17 +84,26 @@ function KernelHostContent({ workspace }: {
         return () => controller.abort();
     }, [snapshot, interaction.parameters]);
     const [connectionHost] = useState(() => document.createElement('div'));
+    const [propertiesHost] = useState(() => document.createElement('div'));
+    const [historyHost] = useState(() => document.createElement('div'));
+    const [toolHost] = useState(() => document.createElement('div'));
+    const fileCommands = useRef<FileCommands>(null);
+    const [fileBusy, setFileBusy] = useState(false);
     return (<main className="editor-shell">
-      <DockWorkspace menu={<EditMenu workspace={workspace}/>} panels={{
+      <DockWorkspace fileBusy={fileBusy} onFileCommand={(command) => fileCommands.current?.run(command)} hasMotions={Boolean(snapshot.document.authoring?.motions?.length)} menu={<EditMenu workspace={workspace}/>} panels={{
             shortcuts: <ShortcutSettings />,
             mcp: (<div ref={(element) => {
                     if (element)
                         element.append(connectionHost);
                 }}/>),
+            hierarchy: (<ObjectPanels kernel={workspace} document={snapshot.document} interaction={interactionSession} propertiesHost={propertiesHost}/>),
+            properties: <div ref={(node) => node?.append(propertiesHost)}/>,
+            history: <div ref={(node) => node?.append(historyHost)}/>,
+            currentTool: <div ref={(node) => node?.append(toolHost)}/>,
             project: (<section id="editor-files" aria-label={tr('File operations')}>
               <h2>{tr('Import and export')}</h2>
               <InfoTip text={tr('Workspace help')}/>
-              <A2dFiles document={snapshot.document} workspace={{ projectId: snapshot.projectId, history: workspace.linearHistory() }} onImport={(next) => {
+              <A2dFiles commands={fileCommands} onBusyChange={setFileBusy} onChooseFile={() => window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'project' }))} document={snapshot.document} workspace={{ projectId: snapshot.projectId, history: workspace.linearHistory() }} onImport={(next) => {
                     workspace.replace(workspace.inspect().revision, next.projectId, next.history);
                     session?.update(session.inspect().revision, {
                         parameters: {},
@@ -101,9 +111,10 @@ function KernelHostContent({ workspace }: {
                         vertex: null,
                     });
                 }}/>
+              <SourceMeshSetup kernel={workspace} document={snapshot.document}/>
               <details open>
                 <summary>{tr('Material directory')}</summary>
-                <MaterialFolder workspace={workspace}/>
+                <MaterialFolder key={snapshot.projectId} workspace={workspace} model={snapshot.document}/>
               </details>
             </section>),
             preview: (<>
@@ -115,28 +126,24 @@ function KernelHostContent({ workspace }: {
                 </section>
               </section>
             </>),
-            parameters: (<aside id="editor-inspector" aria-label={tr('Inspector region')}>
-              <h2>{tr('Model inspector')}</h2>
-              <ObjectPanels kernel={workspace} document={snapshot.document} interaction={interactionSession}/>
+            parameters: (<aside id="editor-inspector" aria-label={tr('Parameters')}>
               {snapshot.document.parameters.length === 0 && <p>{tr('No parameters')}</p>}
-              <ParameterControls parameters={snapshot.document.parameters} values={interaction.parameters} disabled={interaction.locked || !session} onChange={(id, value) => session?.update(session.inspect().revision, {
+              <ParameterControls document={snapshot.document} values={interaction.parameters} disabled={interaction.locked || !session} onChange={(id, value) => session?.update(session.inspect().revision, {
                     parameters: { ...session.inspect().parameters, [id]: value },
                 })}/>
+              <ParameterAuthoring kernel={workspace}/>
             </aside>),
             editor: (<section id="editor-mesh" aria-label={tr('Mesh editor')}>
-              <WorkflowGuide document={snapshot.document}/>
-              <PresentationCheckpoint kernel={workspace} session={session}/>
-              <TaskPanel kernel={workspace}/>
-              <QualityScanPanel document={snapshot.document} session={session}/>
-              <SourceMeshSetup kernel={workspace} document={snapshot.document}/>
-              <ParameterAuthoring kernel={workspace}/>
-              <MeshKeyforms kernel={workspace} document={snapshot.document} session={session} onPreview={setKeyformPreview}/>
-              <MeshEditor workspace={workspace} interactionSession={interactionSession} formPreview={keyformPreview}/>
+              <MeshEditor workspace={workspace} interactionSession={interactionSession} formPreview={keyformPreview} toolHost={toolHost} historyHost={historyHost} statusHost={statusHost} keyformTools={<MeshKeyforms kernel={workspace} document={snapshot.document} session={session} onPreview={setKeyformPreview}/>}/>
             </section>),
             animation: (<AnimationEditor kernel={workspace} document={snapshot.document} interaction={interactionSession}/>),
             expressions: <ExpressionControls kernel={workspace} interaction={interactionSession}/>,
             tools: (<section id="editor-validation">
               <SamplingTools />
+              <WorkflowGuide document={snapshot.document}/>
+              <PresentationCheckpoint kernel={workspace} session={session}/>
+              <TaskPanel kernel={workspace}/>
+              <QualityScanPanel document={snapshot.document} session={session}/>
             </section>),
         }}/>
     </main>);

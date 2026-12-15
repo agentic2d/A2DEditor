@@ -17,7 +17,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
     const { state, session } = interaction, doc = workspace.inspect().document;
     const meshes = doc.meshes.filter((m) => state.selection.includes(m.id)), mesh = meshes[0];
     const [newId, setNewId] = useState('');
-    const [mode, setMode] = useState('delete'), [order, setOrder] = useState(''), [sources, setSources] = useState(''), [indices, setIndices] = useState('');
+    const [chosenMode, setMode] = useState<string | null>(null), [order, setOrder] = useState(''), [sources, setSources] = useState(''), [indices, setIndices] = useState('');
     const [seam, setSeam] = useState('reject'), [glue, setGlue] = useState('reject'), [skin, setSkin] = useState('identical'), [error, setError] = useState(''), [preview, setPreview] = useState<EditorDocument | null>(null);
     const draft = useRef<EditDraft | null>(null);
     const cancel = () => {
@@ -45,6 +45,8 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
     const effectiveOrder = order ||
         JSON.stringify(Array.from({ length: mesh?.forms[0]?.length ? mesh.forms[0].length / 2 : 0 }, (_, i) => i));
     const selected = state.topology && mesh && state.topology.meshId === mesh.id ? state.topology!.elements : [];
+    useEffect(() => setMode(null), [state.tool]);
+    const mode = chosenMode ?? (state.tool === 'topology-edge' ? 'split' : 'delete');
     const vertices = mesh ? Array.from(coveredVertexIndices(selected, mesh.indices)) : [];
     const enabled = !!mesh &&
         (mode === 'object-merge'
@@ -189,32 +191,35 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
               FromOld、AverageOf、LerpOf、BarycentricOf、WeightedOf；局部创作映射不保证世界外观无损。
             </p>
           </>)}
-        <label>
-          接缝
-          <select aria-label="接缝策略" value={seam} onChange={(e) => setSeam(e.target.value)}>
-            <option value="reject">拒绝破坏</option>
-            <option value="drop-pairs">删除：丢弃受影响接缝</option>
-            <option value="remap">焊接：重映射接缝</option>
-            <option value="keep-original">复制：接缝保留原顶点</option>
-            <option value="keep-welded">复制：保持焊接</option>
-          </select>
-        </label>
-        <label>
-          空 Glue
-          <select aria-label="空 Glue 策略" value={glue} onChange={(e) => setGlue(e.target.value)}>
-            <option value="reject">拒绝空 Glue</option>
-            <option value="remove">显式删除空 Glue</option>
-            <option value="cascade">显式级联空 Glue 依赖</option>
-          </select>
-        </label>
-        <label>
-          蒙皮
-          <select aria-label="蒙皮策略" value={skin} onChange={(e) => setSkin(e.target.value)}>
-            <option value="identical">仅相同权重</option>
-            <option value="average_linear">平均线性权重</option>
-            <option value="average_joint_pair">平均关节配对权重</option>
-          </select>
-        </label>
+        <details>
+          <summary>保护策略</summary>
+          <label>
+            接缝
+            <select aria-label="接缝策略" value={seam} onChange={(e) => setSeam(e.target.value)}>
+              <option value="reject">拒绝破坏</option>
+              <option value="drop-pairs">删除：丢弃受影响接缝</option>
+              <option value="remap">焊接：重映射接缝</option>
+              <option value="keep-original">复制：接缝保留原顶点</option>
+              <option value="keep-welded">复制：保持焊接</option>
+            </select>
+          </label>
+          <label>
+            空 Glue
+            <select aria-label="空 Glue 策略" value={glue} onChange={(e) => setGlue(e.target.value)}>
+              <option value="reject">拒绝空 Glue</option>
+              <option value="remove">显式删除空 Glue</option>
+              <option value="cascade">显式级联空 Glue 依赖</option>
+            </select>
+          </label>
+          <label>
+            蒙皮
+            <select aria-label="蒙皮策略" value={skin} onChange={(e) => setSkin(e.target.value)}>
+              <option value="identical">仅相同权重</option>
+              <option value="average_linear">平均线性权重</option>
+              <option value="average_joint_pair">平均关节配对权重</option>
+            </select>
+          </label>
+        </details>
       </fieldset>
       {(!mesh || !enabled || state.locked) && (<p role="note">
           {state.locked

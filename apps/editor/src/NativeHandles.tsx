@@ -1,3 +1,4 @@
+import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { bezierBlendFrame } from '../../../packages/edit/src/bezier-blend-frame';
 import { bezierBasis, moveBezierAnchor, moveBezierHandle, type BezierWarpState, } from '../../../packages/edit/src/bezier-warp';
 import { useEffect, useRef, useState } from 'react';
@@ -32,6 +33,13 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
         active.current = null;
         onDraft(null);
     };
+    const capturePointer = useCanvasPointerCapture();
+    useCanvasCancel(() => {
+        if (!active.current)
+            return false;
+        cancel();
+        return true;
+    });
     useEffect(() => {
         cancel();
         setCell(0);
@@ -199,9 +207,6 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
                     pointerEvents: state.locked || !atKey || !editableBlend || (binding && !bezier) ? 'none' : 'all',
                     cursor: 'move',
                     touchAction: 'none',
-                }} onKeyDown={(e) => {
-                    if (e.key === 'Escape')
-                        cancel();
                 }} onPointerDown={(e) => {
                     if (e.button !== 0 ||
                         state.locked ||
@@ -220,7 +225,7 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
                         handle: handle.handle,
                         moved: false,
                     };
-                    e.currentTarget.setPointerCapture(e.pointerId);
+                    capturePointer(e.currentTarget, e.pointerId);
                     e.currentTarget.focus();
                 }} onPointerMove={(e) => {
                     const a = active.current;

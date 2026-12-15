@@ -18,7 +18,10 @@ export function drawDocument(renderer: MeshRenderer, doc: EditorDocument, pose: 
     top: number;
     width: number;
     height: number;
-}, evaluatedPositions?: Readonly<Record<string, readonly number[]>>): void {
+}, evaluatedPositions?: Readonly<Record<string, readonly number[]>>, viewportScale?: readonly [
+    number,
+    number
+]): void {
     const meshes = evaluateDocument(doc, pose)
         .map((mesh) => {
         const replacement = evaluatedPositions?.[mesh.id];
@@ -36,6 +39,11 @@ export function drawDocument(renderer: MeshRenderer, doc: EditorDocument, pose: 
                 positions: Float32Array.from(m.positions, (v, i) => i % 2 === 0
                     ? (2 * (v - frame.left)) / frame.width - 1
                     : 1 - (2 * (v - frame.top)) / frame.height),
+            };
+        if (viewportScale)
+            m = {
+                ...m,
+                positions: Float32Array.from(m.positions, (v, i) => v * viewportScale[i % 2]!),
             };
         return [m.id, m];
     }));

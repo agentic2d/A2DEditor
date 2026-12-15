@@ -1,0 +1,24 @@
+.navigation-tree [role='group'] {
+  padding-inline-start: 0.7rem;
+}
+.navigation-tree [role='treeitem'] {
+  outline: none;
+}
+.navigation-tree-row {
+  display: flex;
+  align-items: center;
+  padding: 0.15rem 0.25rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.navigation-tree [aria-selected='true'] > .navigation-tree-row {
+  background: #394956;
+}
+.navigation-tree [role='treeitem']:focus-visible > .navigation-tree-row {
+  outline: 1px solid #79c9ff;
+  outline-offset: -1px;
+}
+.navigation-tree-chevron {
+  flex: 0 0 1.2rem;
+  text-align: center;
+}

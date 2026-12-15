@@ -4,31 +4,42 @@ export function CanvasToolSelector({ interaction, }: {
     interaction: ReturnType<typeof useSession>;
 }) {
     const { state, session } = interaction;
-    return (<label>
-      画布工具
-      <select aria-label="统一画布工具" value={state.tool} onChange={(e) => session?.update(session.inspect().revision, {
-            tool: e.target.value,
-            vertex: null,
-            topology: null,
-        })}>
-        <option value="brush-pull">{tr('Pull brush')}</option>
-        <option value="brush-smooth">{tr('Smooth brush')}</option>
-        <option value="brush-inflate">{tr('Inflate brush')}</option>
-        <option value="select">网格选择/顶点</option>
-        <option value="lasso-select">对象套索选择</option>
-        <option value="native-edit">原生变形器控制点</option>
-        <option value="topology-vertex">拓扑顶点</option>
-        <option value="topology-edge">拓扑边</option>
-        <option value="topology-face">拓扑面</option>
-        <option value="bone-edit">骨骼 Edit</option>
-        <option value="bone-new">新建骨骼</option>
-        <option value="bone-extrude">挤出骨骼</option>
-        <option value="bone-bind">批量绑定骨骼</option>
-        <option value="bone-auto">骨骼 Auto</option>
-        <option value="bone-fk">骨骼 FK</option>
-        <option value="bone-ik">骨骼 IK 子工具</option>
-        <option value="skin-brush">蒙皮权重笔刷</option>
-        <option value="skeleton-ik">骨骼链 IK</option>
+    return (<label className="canvas-tool-selector">
+      <span>{tr('Canvas tools')}</span>
+      <select id="editor-canvas-tool" aria-label={tr('Unified canvas tool')} value={state.tool} onChange={(e) => {
+            const tool = e.target.value;
+            if (!session)
+                return;
+            session.update(session.inspect().revision, { tool, vertex: null, topology: null });
+            if (tool.startsWith('brush-') || tool.startsWith('bone-'))
+                window.dispatchEvent(new Event('editor-reveal-current-tool'));
+        }}>
+        <optgroup label={tr('Selection and deformers')}>
+          <option value="select">{tr('Mesh selection / vertices')}</option>
+          <option value="lasso-select">{tr('Object lasso selection')}</option>
+          <option value="native-edit">{tr('Native deformer control points')}</option>
+        </optgroup>
+        <optgroup label={tr('Mesh topology tools')}>
+          <option value="topology-vertex">{tr('Topology vertices')}</option>
+          <option value="topology-edge">{tr('Topology edges')}</option>
+          <option value="topology-face">{tr('Topology faces')}</option>
+        </optgroup>
+        <optgroup label={tr('Deformation brushes')}>
+          <option value="brush-pull">{tr('Pull brush')}</option>
+          <option value="brush-smooth">{tr('Smooth brush')}</option>
+          <option value="brush-inflate">{tr('Inflate brush')}</option>
+        </optgroup>
+        <optgroup label={tr('Skeleton and skinning')}>
+          <option value="bone-edit">{tr('Bone edit')}</option>
+          <option value="bone-new">{tr('New bone')}</option>
+          <option value="bone-extrude">{tr('Extrude bone')}</option>
+          <option value="bone-bind">{tr('Batch bind bones')}</option>
+          <option value="bone-auto">{tr('Bone auto')}</option>
+          <option value="bone-fk">{tr('Bone FK')}</option>
+          <option value="bone-ik">{tr('Bone IK subtool')}</option>
+          <option value="skin-brush">{tr('Skin weight brush')}</option>
+          <option value="skeleton-ik">{tr('Bone chain IK')}</option>
+        </optgroup>
       </select>
     </label>);
 }

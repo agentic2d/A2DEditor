@@ -105,7 +105,7 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
             setError(String(e));
         }
     };
-    return (<fieldset aria-label="网格关键形编辑" onKeyDown={(e) => {
+    return (<fieldset aria-label={tr('Mesh keyform editing')} onKeyDown={(e) => {
             if (e.key === 'Escape') {
                 e.stopPropagation();
                 draftRevision.current = null;
@@ -121,7 +121,7 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
             .join(' × ') || '未绑定'}{' '}
         · {mesh.forms.length} 个槽位
       </p>
-      <select aria-label="关键形驱动参数" value={parameter} onChange={(e) => setParameter(e.target.value)}>
+      <select aria-label={tr('Keyform driver parameter')} value={parameter} onChange={(e) => setParameter(e.target.value)}>
         <option value="">选择参数</option>
         {doc.parameters
             .filter((p) => p.kind !== 'blend_shape')
@@ -140,7 +140,7 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
                 setError(String(e));
             }
         }}>
-        建立参数关键槽位
+        {tr('Create parameter key slots')}
       </button>
       <label>
         轴关键值（逗号分隔）
@@ -205,7 +205,7 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
           <button onClick={() => setPending(null)}>{tr('Cancel axis resampling')}</button>
         </div>)}
       <KeyformBrush document={doc} meshId={mesh.id} slot={slot} kernel={kernel} onPreview={onPreview}/>
-      <select aria-label="编辑关键形槽位" value={slot} onChange={(e) => {
+      <select aria-label={tr('Edit keyform slot')} value={slot} onChange={(e) => {
             draftRevision.current = null;
             setSlot(Number(e.target.value));
             setDx(0);
@@ -227,20 +227,20 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
             }
             session?.updatePreviewParameters({ ...session.inspect().parameters, ...values }, session.inspect().time);
         }}>
-        定位关键形姿态
+        {tr('Locate keyform pose')}
       </button>
-      <input aria-label="关键形水平位移草稿" type="number" step="any" value={dx} onChange={(e) => {
+      <input aria-label={tr('Keyform horizontal offset draft')} type="number" step="any" value={dx} onChange={(e) => {
             draftRevision.current ??= kernel.inspect().revision;
             setDx(Number(e.target.value));
         }}/>
       <button disabled={!Number.isFinite(dx) || dx === 0} onClick={apply}>
-        应用关键形位移
+        {tr('Apply keyform offset')}
       </button>
       <button onClick={() => {
             draftRevision.current = null;
             setDx(0);
         }}>
-        取消关键形位移
+        {tr('Cancel keyform offset')}
       </button>
       {error && <p role="alert">{error}</p>}
     </fieldset>);

@@ -2,21 +2,38 @@ import { InfoTip } from './InfoTip';
 import { modelPreflight } from '../../../packages/edit/src/preflight';
 import { qualityReport } from '../../../packages/edit/src/quality-report';
 import { tr } from './i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { read as readThumbnail } from '../../../packages/formats/src/project-thumbnail';
 import { FileOperationGeneration } from './file-operation-generation';
 import type { Workspace } from '../../../packages/formats/src/workspace';
 import { identifyA2D, RUNTIME_IMPORT_ERROR } from '../../../packages/formats/src/envelope';
 import type { EditorDocument } from '../../../packages/model/src/document';
-export function A2dFiles({ document, workspace, onImport, }: {
+export type FileCommand = 'open' | 'save' | 'export';
+export type FileCommands = {
+    run: (command: FileCommand) => void;
+};
+export function A2dFiles({ commands, onBusyChange, onChooseFile, document, workspace, onImport, }: {
+    commands: Ref<FileCommands>;
+    onBusyChange: (busy: boolean) => void;
+    onChooseFile: () => void;
     document: EditorDocument;
     workspace: Workspace;
     onImport: (workspace: Workspace) => void;
 }) {
     const quality = qualityReport(document);
-    const [status, setStatus] = useState(tr('Local processing')), [preview, setPreview] = useState<string | null>(null), [busy, setBusy] = useState(false), [replace, setReplace] = useState(false);
+    const [status, setStatus] = useState(tr('Local processing')), [preview, setPreview] = useState<string | null>(null), [busy, setBusy] = useState(false), [filename, setFilename] = useState(''), [pending, setPending] = useState<{
+        workspace: Workspace;
+        document: EditorDocument;
+    } | null>(null);
+    const [error, setError] = useState('');
+    const archiveInput = useRef<HTMLInputElement>(null);
     const task = useRef<Worker | null>(null), revision = useRef(document), current = useRef(document), url = useRef<string | null>(null), generation = useRef(new FileOperationGeneration());
     current.current = document;
+    useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+    const reportError = (message: string) => {
+        setStatus('');
+        setError(message);
+    };
     useEffect(() => () => {
         generation.current.cancel();
         task.current?.terminate();
@@ -28,6 +45,10 @@ export function A2dFiles({ document, workspace, onImport, }: {
         task.current?.terminate();
         task.current = null;
         setBusy(false);
+        setPending(null);
+        setPreview(null);
+        setFilename('');
+        setError('');
         setStatus(tr('Operation cancelled'));
     };
     const start = (request: {
@@ -40,10 +61,13 @@ export function A2dFiles({ document, workspace, onImport, }: {
         op: 'import';
         bytes: Uint8Array;
     }) => {
+        setError('');
         if (request.op !== 'import') {
             const report = modelPreflight(document, request.op === 'export' ? 'a2dr' : 'a2dw');
             if (!report.allowed) {
-                setStatus(`预检失败：${report.unsupported.join('；') || '工程结构无效'}`);
+                reportError(tr('Export preflight failed', {
+                    error: report.unsupported.join('；') || tr('Invalid project structure'),
+                }));
                 return;
             }
         }
@@ -62,29 +86,29 @@ export function A2dFiles({ document, workspace, onImport, }: {
             worker.terminate();
             task.current = null;
             setBusy(false);
-            setStatus(tr('Worker failed'));
+            reportError(tr('Worker failed'));
         };
         worker.onmessage = (e: MessageEvent<{
             ok: boolean;
             value: Workspace | Uint8Array;
             error?: string;
         }>) => {
-            if (task.current !== worker)
+            if (task.current !== worker || !generation.current.accepts(ticket))
                 return;
             worker.terminate();
             task.current = null;
             setBusy(false);
             if (!e.data.ok) {
-                setStatus(tr('File operation failed', { error: e.data.error ?? '' }));
+                reportError(tr('File operation failed', { error: e.data.error ?? '' }));
                 return;
             }
             if (request.op === 'import') {
                 if (current.current !== revision.current) {
-                    setStatus(tr('Stale import result'));
+                    reportError(tr('Stale import result'));
                     return;
                 }
-                onImport(e.data.value as Workspace);
-                setStatus(tr('Workspace imported'));
+                setPending({ workspace: e.data.value as Workspace, document: revision.current });
+                setStatus(tr('Import preflight passed'));
             }
             else {
                 if (url.current)
@@ -100,104 +124,30 @@ export function A2dFiles({ document, workspace, onImport, }: {
         };
         worker.postMessage(request, request.op === 'import' ? [request.bytes.buffer] : []);
     };
-    return (<div>
-      <h3>{tr('Runtime package')}</h3>
-      <label>
-        导入 PSD
-        <input aria-label="PSD 导入" type="file" accept=".psd" disabled={busy} onChange={async (e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = '';
-            if (!file)
+    const checkImport = async (file: File, archive: boolean) => {
+        onChooseFile();
+        setError('');
+        setFilename(file.name);
+        setPending(null);
+        setPreview(null);
+        if (file.size > 16 * 1024 * 1024) {
+            reportError(tr('File size exceeded'));
+            return;
+        }
+        const token = generation.current.begin();
+        const before = current.current;
+        setBusy(true);
+        setStatus(tr('Reading file'));
+        try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            if (!generation.current.accepts(token))
                 return;
-            if (file.size > 16 * 1024 * 1024) {
-                setStatus(tr('File size exceeded'));
-                return;
-            }
-            const token = generation.current.begin();
-            const before = current.current;
-            setBusy(true);
-            setStatus(tr('Reading file'));
-            try {
-                const bytes = new Uint8Array(await file.arrayBuffer());
-                if (!generation.current.accepts(token))
-                    return;
-                if (before !== current.current) {
-                    setBusy(false);
-                    setStatus(tr('Stale import'));
-                    return;
-                }
-                start({ op: 'import', bytes });
-            }
-            catch (error) {
-                if (generation.current.accepts(token)) {
-                    setBusy(false);
-                    setStatus(String(error));
-                }
-            }
-        }}/>
-      </label>
-      <details>
-        <summary>
-          模型质量预检：{quality.summary.errors} 错误，{quality.summary.warnings} 警告
-        </summary>
-        <p>检查范围：结构、显式骨骼覆盖与已保存网格形态；不代表完整模型验收。</p>
-        <ul>
-          {quality.findings.map((finding, index) => (<li key={index}>
-              {finding.severity} · {finding.code} · {finding.targets.join(', ')}：{finding.message}
-            </li>))}
-        </ul>
-      </details>
-      <InfoTip text={tr('Workspace format help')}/>
-      <div className="file-actions">
-        <button disabled={busy} onClick={() => start({ op: 'save', workspace })}>
-          {tr('Save workspace')}
-        </button>{' '}
-        <button disabled={busy} onClick={() => start({ op: 'export', doc: document })}>
-          {tr('Export runtime')}
-        </button>{' '}
-        <button disabled={!busy} onClick={cancel}>
-          {tr('Cancel file operation')}
-        </button>
-      </div>
-      <p>
-        <label className="file-replace">
-          <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)}/>
-          {tr('Allow replacement')}
-        </label>
-      </p>
-      <label>
-        {tr('Import A2D')}
-        <input aria-label={tr('Import A2D')} type="file" accept=".a2dw,.a2d" disabled={busy || !replace} onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (!file)
-                return;
-            if (file.size > 16 * 1024 * 1024) {
-                setStatus(tr('File size exceeded'));
+            if (archive && !(bytes[0] === 80 && bytes[1] === 75) && identifyA2D(bytes) === 'A2DR') {
+                setBusy(false);
+                reportError(RUNTIME_IMPORT_ERROR);
                 return;
             }
-            const token = generation.current.begin();
-            task.current?.terminate();
-            task.current = null;
-            revision.current = current.current;
-            setPreview(null);
-            setBusy(true);
-            setStatus(tr('Reading file'));
-            const before = current.current;
-            try {
-                const bytes = new Uint8Array(await file.arrayBuffer());
-                if (!generation.current.accepts(token))
-                    return;
-                if (before !== current.current) {
-                    setBusy(false);
-                    setStatus(tr('Stale import'));
-                    return;
-                }
-                if (!(bytes[0] === 80 && bytes[1] === 75) && identifyA2D(bytes) === 'A2DR') {
-                    setBusy(false);
-                    setStatus(RUNTIME_IMPORT_ERROR);
-                    return;
-                }
+            if (archive) {
                 const thumbnail = await readThumbnail(bytes);
                 if (!generation.current.accepts(token))
                     return;
@@ -212,19 +162,96 @@ export function A2dFiles({ document, workspace, onImport, }: {
                         return;
                     setPreview(data || null);
                 }
-                start({ op: 'import', bytes });
             }
-            catch (error) {
-                if (generation.current.accepts(token)) {
-                    setBusy(false);
-                    setStatus(String(error));
+            if (before !== current.current) {
+                setBusy(false);
+                reportError(tr('Stale import'));
+                return;
+            }
+            start({ op: 'import', bytes });
+        }
+        catch (error) {
+            if (generation.current.accepts(token)) {
+                setBusy(false);
+                reportError(tr('File operation failed', { error: String(error) }));
+            }
+        }
+    };
+    const run = (command: FileCommand) => {
+        if (busy)
+            return;
+        if (command === 'open')
+            archiveInput.current?.click();
+        else if (command === 'save')
+            start({ op: 'save', workspace });
+        else
+            start({ op: 'export', doc: document });
+    };
+    useImperativeHandle(commands, () => ({ run }));
+    return (<div className="project-file-controls">
+      <h3>{tr('Runtime package')}</h3>
+      <details>
+        <summary>
+          模型质量预检：{quality.summary.errors} 错误，{quality.summary.warnings} 警告
+        </summary>
+        <p>检查范围：结构、显式骨骼覆盖与已保存网格形态；不代表完整模型验收。</p>
+        <ul>
+          {quality.findings.map((finding, index) => (<li key={index}>
+              {finding.severity} · {finding.code} · {finding.targets.join(', ')}：{finding.message}
+            </li>))}
+        </ul>
+      </details>
+      <InfoTip text={tr('Workspace format help')}/>
+      <div className="file-actions">
+        <button disabled={busy} onClick={() => run('save')}>
+          {tr('Save workspace')}
+        </button>{' '}
+        <button disabled={busy} onClick={() => run('export')}>
+          {tr('Export runtime')}
+        </button>{' '}
+        {busy && <button onClick={cancel}>{tr('Cancel file operation')}</button>}
+      </div>
+      <div className="file-pickers">
+        {([
+            ['PSD file import', '.psd'],
+            ['Import A2D', '.a2dw,.a2d'],
+        ] as const).map(([label, accept]) => (<label className="file-picker" key={label}>
+            <span>{tr(label)}</span>
+            <input ref={accept === '.psd' ? undefined : archiveInput} type="file" aria-label={tr(label)} accept={accept} disabled={busy} onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file)
+                    void checkImport(file, accept !== '.psd');
+            }}/>
+          </label>))}
+      </div>
+      {filename && <p className="file-selection">{tr('Selected import file', { filename })}</p>}
+      {pending && (<fieldset className="file-confirmation" disabled={busy}>
+          <legend>{tr('Confirm workspace replacement')}</legend>
+          <p>{tr('Workspace replacement warning')}</p>
+          <button onClick={() => {
+                setPending(null);
+                if (pending.document !== current.current) {
+                    reportError(tr('Stale import'));
+                    return;
                 }
-            }
-        }}/>
-      </label>
+                try {
+                    onImport(pending.workspace);
+                    setStatus(tr('Workspace imported'));
+                }
+                catch (error) {
+                    reportError(tr('File operation failed', { error: String(error) }));
+                }
+            }}>
+            {tr('Replace current workspace')}
+          </button>
+          <button onClick={cancel}>{tr('Discard file selection')}</button>
+        </fieldset>)}
       {preview && (<img src={preview} alt={tr('Archive thumbnail')} onError={() => setPreview((value) => (value === preview ? null : value))} width={128} height={128}/>)}
-      <p role="status" aria-label={tr('File status')}>
-        {status}
-      </p>
+      {error ? (<p role="alert" aria-label={tr('File status')}>
+          {error}
+        </p>) : (<p role="status" aria-label={tr('File status')}>
+          {status}
+        </p>)}
     </div>);
 }

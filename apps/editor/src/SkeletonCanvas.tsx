@@ -1,3 +1,4 @@
+import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { recordPoseGesture } from '../../../packages/edit/src/record-pose';
 import type { EditCommand } from '../../../packages/edit/src/commands/types';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +37,13 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
         active.current = null;
         onDraft(null);
     };
+    const capturePointer = useCanvasPointerCapture();
+    useCanvasCancel(() => {
+        if (!active.current)
+            return false;
+        cancel();
+        return true;
+    });
     useEffect(() => {
         cancel();
     }, [
@@ -117,9 +125,6 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
             height: '100%',
             pointerEvents: enabled && !state.locked ? 'all' : 'none',
             touchAction: 'none',
-        }} onKeyDown={(e) => {
-            if (e.key === 'Escape')
-                cancel();
         }} onPointerDown={(e) => {
             if (e.button !== 0 || !enabled || state.locked || state.tool === 'skeleton-target')
                 return;
@@ -131,7 +136,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
                 points: [],
                 recording: session?.inspectAutoKey() ?? null,
             };
-            e.currentTarget.setPointerCapture(e.pointerId);
+            capturePointer(e.currentTarget, e.pointerId);
             e.currentTarget.focus();
         }} onPointerMove={(e) => {
             const a = active.current;
@@ -222,7 +227,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
                         recording: session?.inspectAutoKey() ?? null,
                         targetId: b.id,
                     };
-                    e.currentTarget.ownerSVGElement!.setPointerCapture(e.pointerId);
+                    capturePointer(e.currentTarget.ownerSVGElement!, e.pointerId);
                     e.currentTarget.ownerSVGElement!.focus();
                 }}/>);
         })}

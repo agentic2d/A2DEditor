@@ -1,7 +1,7 @@
 {
   "source": "A2DWebFramework/dist",
-  "revision": "31d92d19bdbddffdfe4021f6ab9a6161131bfe52",
-  "dirty": true,
+  "revision": "58d6565b0e83f755641b84d078f9251de4475a84",
+  "dirty": false,
   "files": [
     {
       "path": "a2d-core.wasm",

@@ -3,6 +3,7 @@ import { cleanupWeights, transferWeights } from '../../../packages/edit/src/skin
 import type { SkinWeight } from '../../../packages/model/src/skeleton';
 import { normalizeSkinWeights } from '../../../packages/edit/src/skin-weight-tools';
 import { OperationHint } from './OperationHint';
+import { tr } from './i18n';
 import { SkeletonFitPreview } from './SkeletonFitPreview';
 import { optionalSkeletonCommands } from '../../../packages/edit/src/skeleton-optional';
 import { humanoidTemplate } from '../../../packages/edit/src/skeleton-template';
@@ -103,7 +104,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
           {b.name} ({b.id})
         </option>))}
     </>);
-    return (<section aria-label="骨骼与蒙皮编辑">
+    return (<section aria-label={tr('Skeleton and skinning editor')}>
       <h3>骨骼与蒙皮</h3>
       <OperationHint reason={state.locked
             ? '交互已锁定'
@@ -184,10 +185,10 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
         与 legacy 几何不兼容时拒绝修改。
       </p>
       <fieldset disabled={state.locked}>
-        <legend>创建骨骼</legend>
+        <legend>{tr('Create bone')}</legend>
         <label>
           ID
-          <input aria-label="骨骼 ID" value={id} onChange={(e) => setId(e.target.value)}/>
+          <input aria-label={tr('Bone ID')} value={id} onChange={(e) => setId(e.target.value)}/>
         </label>
         <label>
           父骨骼
@@ -197,7 +198,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
         </label>
         <label>
           参数
-          <select aria-label="骨骼驱动参数" value={parameter} onChange={(e) => setParameter(e.target.value)}>
+          <select aria-label={tr('Bone driver parameter')} value={parameter} onChange={(e) => setParameter(e.target.value)}>
             <option value="">请选择参数</option>
             {doc.parameters.map((p) => (<option key={p.id} value={p.id}>
                 {p.name ?? p.id}
@@ -224,7 +225,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                 },
             ], id);
         }}>
-          创建骨骼
+          {tr('Create bone')}
         </button>
       </fieldset>
       {bone && (<fieldset disabled={state.locked}>
@@ -416,12 +417,12 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                     })),
                 },
             })}>
-            选择当前网格全部权重顶点
+            {tr('Select all weight vertices of current mesh')}
           </button>
 
           <label>
-            定位蒙皮顶点
-            <select aria-label="定位蒙皮顶点" value={state.vertex?.meshId === mesh.id ? state.vertex.index : ''} onChange={(e) => {
+            {tr('Locate skin vertex')}
+            <select aria-label={tr('Locate skin vertex')} value={state.vertex?.meshId === mesh.id ? state.vertex.index : ''} onChange={(e) => {
                 if (e.target.value !== '')
                     session?.update(session.inspect().revision, {
                         selection: [mesh.id],
@@ -497,7 +498,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                     },
                 },
             ])}>
-            初始化整网格单骨骼权重
+            {tr('Initialize whole-mesh single-bone weights')}
           </button>
           <button disabled={!skin} onClick={() => run([{ type: 'skin.remove', meshId: mesh.id }])}>
             解除蒙皮
@@ -589,13 +590,13 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                 </tbody>
               </table>
               <button disabled={!vertices.length} onClick={() => setRows(skin.vertices[vertices[0]!]!.map((w) => ({ ...w })))}>
-                读取首个选点权重
+                {tr('Read first selected vertex weights')}
               </button>
               <button disabled={!vertices.length} onClick={() => {
                     setRows(skin.vertices[vertices[0]!]!.map((w) => ({ ...w })));
                     setError('');
                 }}>
-                取消权重草稿
+                {tr('Cancel weight draft')}
               </button>
               <div aria-label="权重草稿快捷操作">
                 <button onClick={() => setRows(rows.map((r) => ({ ...r, weight: 1 / rows.length })))} disabled={!rows.length}>
@@ -616,16 +617,16 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                 <p>仅修改草稿；仍需应用选点权重。无选点时不会写入。</p>
               </div>
               {rows.map((r, i) => (<div key={i}>
-                  <select aria-label={`影响骨骼 ${i}`} value={r.boneId} onChange={(e) => setRows(rows.map((v, j) => (j === i ? { ...v, boneId: e.target.value } : v)))}>
+                  <select aria-label={tr('Influence bone', { index: i })} value={r.boneId} onChange={(e) => setRows(rows.map((v, j) => (j === i ? { ...v, boneId: e.target.value } : v)))}>
                     {boneOptions}
                   </select>
-                  <input aria-label={`影响权重 ${i}`} type="number" min={0} max={1} step="any" value={r.weight} onChange={(e) => setRows(rows.map((v, j) => j === i ? { ...v, weight: Number(e.target.value) } : v))}/>
+                  <input aria-label={tr('Influence weight', { index: i })} type="number" min={0} max={1} step="any" value={r.weight} onChange={(e) => setRows(rows.map((v, j) => j === i ? { ...v, weight: Number(e.target.value) } : v))}/>
                   <button onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                     移除影响 {i}
                   </button>
                 </div>))}
               <button disabled={rows.length >= 4} onClick={() => setRows([...rows, { boneId: '', weight: 0 }])}>
-                添加影响
+                {tr('Add influence')}
               </button>
               <button onClick={() => {
                     try {
@@ -636,7 +637,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                         setError(String(e));
                     }
                 }}>
-                归一化权重草稿
+                {tr('Normalize weight draft')}
               </button>
               <button onClick={() => setWeightClipboard(structuredClone(rows))}>
                 复制权重草稿
@@ -676,7 +677,7 @@ export function SkeletonPanel({ kernel, document: doc, interaction, }: {
                         edits: vertices.map((vertex) => ({ vertex, weights: rows })),
                     },
                 ])}>
-                应用选点权重
+                {tr('Apply selected vertex weights')}
               </button>
               <button disabled={!vertices.length} onClick={() => run([
                     {

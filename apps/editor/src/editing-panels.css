@@ -1,0 +1,324 @@
+.mesh-edit-viewport {
+  position: relative;
+  width: 100%;
+}
+.editor-shell .mesh-edit-viewport > canvas {
+  max-width: none;
+  aspect-ratio: 1;
+}
+.pose-parameter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5ch auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin-block: 6px;
+}
+.pose-parameter-row > label {
+  grid-column: 1 / -1;
+}
+.pose-parameter-row output {
+  margin: 0;
+  text-align: end;
+  overflow: hidden;
+}
+.pose-parameter-row button {
+  padding: 2px 5px;
+}
+.pose-parameter-slider {
+  position: relative;
+  min-width: 0;
+  padding-bottom: 5px;
+}
+.pose-parameter-slider input {
+  width: 100%;
+  margin: 0;
+}
+.pose-parameter-marks {
+  position: absolute;
+  inset: auto 8px 0;
+  height: 6px;
+  pointer-events: none;
+}
+.pose-parameter-mark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8bb9e9;
+  transform: translateX(-50%);
+}
+.pose-parameter-mark[data-blend='true'] {
+  border-radius: 0;
+  background: #d4aafb;
+}
+.pose-parameter-mark[data-current='true'] {
+  outline: 1px solid white;
+}
+.dock-panel-content:has(#editor-mesh) {
+  container-type: size;
+  container-name: mesh-dock;
+}
+.mesh-edit-viewport {
+  width: min(100%, max(220px, calc(100cqh - 125px)));
+  margin-inline: auto;
+}
+.dock-panel-content .project-file-controls input[type='file'],
+.dock-panel-content .material-folder-input input[type='file'] {
+  display: block;
+  width: 100%;
+  margin-block: 4px;
+}
+#editor-files li {
+  overflow-wrap: anywhere;
+}
+.mesh-canvas-toolbar,
+.mesh-canvas-view {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-block-end: 4px;
+}
+.mesh-canvas-view {
+  margin-block-end: 0;
+  margin-inline-start: auto;
+}
+@media (max-width: 959px) {
+  .mesh-canvas-toolbar {
+    column-gap: 5px;
+  }
+  .mesh-canvas-toolbar > span[aria-label] {
+    margin-inline: 0;
+  }
+  .canvas-tool-selector {
+    min-inline-size: 0;
+  }
+  .canvas-tool-selector > span {
+    display: none;
+  }
+  .canvas-tool-selector > select {
+    inline-size: 9rem;
+  }
+}
+.mesh-canvas-view-picker {
+  margin-inline-start: auto;
+}
+.mesh-canvas-view-picker > summary {
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 2px 4px;
+  font: var(--panel-control-font);
+}
+.mesh-canvas-view-picker[open] {
+  flex-basis: 100%;
+}
+.mesh-canvas-view-picker[open] > .mesh-canvas-view {
+  margin-block-start: 4px;
+  padding: 6px;
+  border: 1px solid #555;
+}
+.mesh-canvas-view input[type='range'] {
+  inline-size: 5rem;
+}
+.bone-tool-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: 8px;
+}
+.workspace-history-panel ul {
+  list-style: none;
+  padding: 0;
+}
+.workspace-history-panel button[aria-current='step'] {
+  outline: 1px solid currentColor;
+}
+.file-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.file-picker {
+  position: relative;
+  display: inline-block;
+  padding: 3px 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+.dock-panel-content .file-picker input[type='file'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.file-picker:focus-within {
+  outline: 2px solid currentColor;
+}
+.file-picker:has(:disabled) {
+  opacity: 0.55;
+}
+.file-selection,
+.file-confirmation {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.mesh-edit-viewport[data-background='checker'] > canvas {
+  background: repeating-conic-gradient(#777 0 25%, #aaa 0 50%) 0 / 20px 20px;
+}
+.mesh-canvas-toolbar button[aria-pressed='true'] {
+  outline: 2px solid #79c9ff;
+  outline-offset: -2px;
+}
+.mesh-work-tools {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.canvas-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: auto hidden;
+}
+.canvas-ready-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.canvas-status p {
+  margin: 0;
+}
+.mesh-model-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@container mesh-dock (min-width: 950px) {
+  .mesh-work-area .mesh-edit-viewport {
+    width: 100%;
+    height: max(220px, calc(100cqh - 125px));
+    overflow: clip;
+    container-type: size;
+  }
+  .editor-shell .mesh-edit-viewport > canvas {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .mesh-model-overlay {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+  }
+  .mesh-model-overlay > svg {
+    overflow: visible;
+  }
+}
+
+.canvas-precise-transform {
+  min-inline-size: 0;
+  margin: 0 0 0.5rem;
+}
+
+.canvas-precise-transform > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.35rem;
+  margin-block: 0.3rem;
+}
+
+.canvas-precise-transform label {
+  flex: 1 1 7rem;
+  display: grid;
+}
+
+.canvas-precise-transform input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.canvas-icon-toggle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.canvas-icon-toggle > button,
+.canvas-icon-toggle > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.canvas-icon-toggle > input {
+  opacity: 0;
+}
+.canvas-icon-toggle .canvas-toggle-icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 17px;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+.canvas-icon-toggle button[aria-pressed='true'] .canvas-toggle-icon,
+.canvas-icon-toggle input:checked + .canvas-toggle-icon {
+  filter: none;
+  color: #79c9ff;
+}
+.canvas-icon-toggle input:checked + .canvas-toggle-icon {
+  outline: 2px solid #79c9ff;
+  outline-offset: -2px;
+}
+.canvas-icon-toggle input:focus-visible + .canvas-toggle-icon {
+  box-shadow: 0 0 0 2px currentColor;
+}
+.canvas-toggle-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 25;
+  inset: calc(100% - 1px) auto auto 0;
+  width: max-content;
+  padding: 4px 8px;
+  color: #fff;
+  background: #252526;
+  border: 1px solid #777;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.canvas-icon-toggle:hover > .canvas-toggle-tooltip,
+.canvas-icon-toggle:has(:focus-visible) > .canvas-toggle-tooltip {
+  display: block;
+}
+
+.dock-panel-content .pose-parameter-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.parameter-authoring {
+  margin-block-start: 8px;
+}
+.parameter-authoring > summary {
+  cursor: pointer;
+}
+.parameter-authoring fieldset {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 4px;
+}
+.parameter-authoring fieldset > label {
+  display: grid;
+  min-width: 0;
+}

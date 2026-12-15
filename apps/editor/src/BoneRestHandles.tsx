@@ -1,3 +1,4 @@
+import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { useEffect, useRef, useState } from 'react';
 import type { EditorDocument } from '../../../packages/model/src/document';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
@@ -24,6 +25,13 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
         active.current = null;
         onDraft(null);
     };
+    const capturePointer = useCanvasPointerCapture();
+    useCanvasCancel(() => {
+        if (!active.current)
+            return false;
+        cancel();
+        return true;
+    });
     useEffect(() => {
         cancel();
     }, [
@@ -60,9 +68,6 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
                     pointerEvents: atRest && !state.locked ? 'all' : 'none',
                     cursor: 'move',
                     touchAction: 'none',
-                }} onKeyDown={(e) => {
-                    if (e.key === 'Escape')
-                        cancel();
                 }} onPointerDown={(e) => {
                     if (e.button !== 0 || !atRest || state.locked)
                         return;
@@ -73,7 +78,7 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
                         bone: structuredClone(bone),
                         endpoint,
                     };
-                    e.currentTarget.setPointerCapture(e.pointerId);
+                    capturePointer(e.currentTarget, e.pointerId);
                     e.currentTarget.focus();
                 }} onPointerMove={(e) => {
                     const a = active.current;

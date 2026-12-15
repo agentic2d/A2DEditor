@@ -1,10 +1,16 @@
+import { tr } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { MotionClip } from '../../../packages/model/src/motion';
 import type { MotionKeyRef } from '../../../packages/edit/src/motion-key-edits';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import { EditDraft } from '../../../packages/edit/src/draft';
-import { timelineX, type TimelineViewport } from '../../../packages/edit/src/timeline-viewport';
-export function MotionDopesheet({ onAuthoringStart, fps, kernel, motion, viewport, selection, onSelection, }: {
+import { timelineTime, timelineX, type TimelineViewport, } from '../../../packages/edit/src/timeline-viewport';
+export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrack, onTrack, trackName, fps, kernel, motion, viewport, selection, onSelection, }: {
+    playhead: number;
+    onSeek: (time: number) => void;
+    activeTrack: string;
+    onTrack: (id: string) => void;
+    trackName: (id: string) => string;
     fps?: number;
     onAuthoringStart?: () => void;
     kernel: EditorWorkspace;
@@ -13,6 +19,7 @@ export function MotionDopesheet({ onAuthoringStart, fps, kernel, motion, viewpor
     selection: MotionKeyRef[];
     onSelection: (refs: MotionKeyRef[]) => void;
 }) {
+    const [trackWidth, setTrackWidth] = useState(120);
     const height = Math.max(48, motion.curves.length * 36);
     const points = motion.curves.flatMap((c, row) => c.keys.map((k) => ({
         parameterId: c.parameterId,
@@ -47,10 +54,69 @@ export function MotionDopesheet({ onAuthoringStart, fps, kernel, motion, viewpor
         cancel();
     }, [motion, viewport]);
     useEffect(() => () => active.current?.draft?.cancel(), []);
-    return (<div>
-      <svg aria-label="多轨道关键帧时间轴" viewBox={`0 0 600 ${height}`} style={{ width: '100%', height, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
-            if (e.key === 'Escape')
+    const playheadX = timelineX(viewport, playhead);
+    const rawStep = 70 / viewport.pxPerSecond;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const step = ([1, 2, 5, 10].find((n) => n * magnitude >= rawStep) ?? 10) * magnitude;
+    const firstTick = Math.max(0, Math.ceil(viewport.startTime / step));
+    const lastTick = Math.floor(Math.min(motion.duration, timelineTime(viewport, 600)) / step);
+    const ticks = Array.from({ length: Math.max(0, lastTick - firstTick + 1) }, (_, i) => (firstTick + i) * step);
+    const clampTime = (time: number) => Math.max(0, Math.min(motion.duration, time));
+    const scrub = (element: SVGSVGElement, clientX: number) => {
+        const rect = element.getBoundingClientRect();
+        const time = timelineTime(viewport, ((clientX - rect.x) * 600) / rect.width);
+        onSeek(clampTime(fps ? Math.round(time * fps) / fps : time));
+    };
+    return (<div className="animation-sheet" style={{ gridTemplateColumns: `min(${trackWidth}px, 45%) minmax(0, 1fr)` }}>
+      <label className="animation-track-header">
+        {tr('Timeline tracks')}
+        <input type="range" aria-label={tr('Track column width')} min={68} max={320} value={trackWidth} onChange={(e) => setTrackWidth(e.target.valueAsNumber)}/>
+      </label>
+      <svg className="animation-ruler" viewBox="0 0 600 24" preserveAspectRatio="none" role="slider" tabIndex={0} aria-label="动画时间标尺" aria-valuemin={0} aria-valuemax={motion.duration} aria-valuenow={clampTime(Number.isFinite(playhead) ? playhead : 0)} onPointerDown={(e) => {
+            if (e.button !== 0 || !e.isPrimary)
+                return;
+            e.currentTarget.focus();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            scrub(e.currentTarget, e.clientX);
+        }} onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                scrub(e.currentTarget, e.clientX);
+        }} onKeyDown={(e) => {
+            const delta = 1 / (fps ?? motion.fps ?? 30);
+            const at = e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                    ? motion.duration
+                    : e.key === 'ArrowRight'
+                        ? playhead + delta
+                        : e.key === 'ArrowLeft'
+                            ? playhead - delta
+                            : null;
+            if (at === null)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            onSeek(clampTime(at));
+        }}>
+        {ticks.map((time) => (<g key={time} transform={`translate(${timelineX(viewport, time)},0)`}>
+            <text x="3" y="12" fill="currentColor" fontSize="11">
+              {Number(time.toFixed(3))}s
+            </text>
+            <path d="M0 17V24" stroke="currentColor"/>
+          </g>))}
+        {Number.isFinite(playheadX) && <path d={`M${playheadX - 4} 16h8l-4 8z`} fill="#ffb454"/>}
+      </svg>
+      <div className="animation-track-labels">
+        {motion.curves.length === 0 && <span>暂无关键帧</span>}
+        {motion.curves.map((curve) => (<button key={curve.parameterId} type="button" title={trackName(curve.parameterId)} aria-pressed={activeTrack === curve.parameterId} onClick={() => onTrack(curve.parameterId)}>
+            {trackName(curve.parameterId)}
+          </button>))}
+      </div>
+      <svg className="animation-key-grid" aria-label="多轨道关键帧时间轴" viewBox={`0 0 600 ${height}`} preserveAspectRatio="none" style={{ width: '100%', height, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
+            if (e.key === 'Escape' && active.current) {
                 cancel();
+                e.stopPropagation();
+            }
         }} onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerDown={(e) => {
             onAuthoringStart?.();
             if (e.button !== 0)
@@ -159,16 +225,16 @@ export function MotionDopesheet({ onAuthoringStart, fps, kernel, motion, viewpor
         }}>
         {motion.curves.map((c, i) => (<g key={c.parameterId}>
             <line x1="0" x2="600" y1={i * 36 + 18} y2={i * 36 + 18} stroke="gray"/>
-            <text x="2" y={i * 36 + 12} fill="currentColor" fontSize="10">
-              {c.parameterId}
-            </text>
           </g>))}
+        {Number.isFinite(playheadX) && (<line data-testid="animation-playhead" x1={playheadX} x2={playheadX} y1="0" y2={height} stroke="#ffb454" pointerEvents="none"/>)}
         {points.map((p) => (<circle key={`${p.parameterId}:${p.time}`} role="button" aria-label={`多轨关键帧 ${p.parameterId} ${p.time}`} aria-pressed={selection.some((r) => same(r, p))} cx={p.x +
                 (active.current?.draft && active.current.refs.some((r) => same(r, p))
                     ? delta * viewport.pxPerSecond
                     : 0)} cy={p.y} r="6" fill={selection.some((r) => same(r, p)) ? 'orange' : '#69f'}/>))}
         {box && (<rect x={Math.min(box[0]!, box[2]!)} y={Math.min(box[1]!, box[3]!)} width={Math.abs(box[2]! - box[0]!)} height={Math.abs(box[3]! - box[1]!)} stroke="#69f" fill="rgba(80,150,255,0.15)"/>)}
       </svg>
-      {error && <p role="alert">{error}</p>}
+      {error && (<p className="animation-sheet-error" role="alert">
+          {error}
+        </p>)}
     </div>);
 }

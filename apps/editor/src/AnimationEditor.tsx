@@ -1,3 +1,6 @@
+import { TimelineKeyInspector } from './TimelineKeyInspector';
+import { tr } from './i18n';
+import './animation-workspace.css';
 import { recordPoseCommand } from '../../../packages/edit/src/record-pose';
 import { resolveTimelineShortcut } from '../../../packages/edit/src/shortcut-registry';
 import { useShortcuts } from './ShortcutSettings';
@@ -41,11 +44,15 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
     const [snapToFrames, setSnapToFrames] = useState(false);
     const [snap, setSnap] = useState(1 / 30);
     const [clipboard, setClipboard] = useState<ReturnType<typeof copyMotionKeys>>([]);
+    const hasMotions = Boolean(doc.authoring?.motions?.length);
     const motion = doc.authoring?.motions?.find((m) => m.id === id);
     useEffect(() => {
         interaction.session?.configureAutoKey(autoKey && motion ? { motionId: motion.id, time } : null);
         return () => interaction.session?.configureAutoKey(null);
     }, [interaction.session, autoKey, motion, time]);
+    const activeKey = cross.length === 1 ? cross[0] : undefined;
+    const activeCurve = motion?.curves.find((c) => c.parameterId === activeKey?.parameterId);
+    const activeFrame = activeKey && activeCurve?.keys.find((key) => Math.abs(key.time - activeKey.time) < 1e-4);
     const curve = motion?.curves.find((c) => c.parameterId === track);
     const drag = useRef<{
         draft: EditDraft;
@@ -156,12 +163,12 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
             playClock.current = null;
         };
     }, [playing, motion?.id, motion?.duration, motion?.loop]);
-    return (<section aria-label="动画编辑器" tabIndex={0} onKeyDown={(event) => {
+    return (<section aria-label={tr('Animation editor')} tabIndex={0} onKeyDown={(event) => {
             if ((event.target as HTMLElement).matches('input,textarea,select'))
                 return;
             if (!motion)
                 return;
-            if ((event.target as Element).closest('svg'))
+            if ((event.target as Element).closest('svg:not(.animation-key-grid):not(.animation-ruler)'))
                 return;
             const action = resolveTimelineShortcut(keymap, event);
             const selection = cross.length
@@ -239,29 +246,126 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 setMulti([]);
             }
         }}>
-      <h3>动画编辑器</h3>
-
-      <input aria-label="新动画 ID" value={id} onChange={(e) => {
+      <div className="animation-toolbar" role="group" aria-label="动画工具栏">
+        <input aria-label={tr('New animation ID')} value={id} onChange={(e) => {
             setId(e.target.value);
             setSelected(null);
         }}/>
-      <button onClick={() => run([
-            { type: 'motion.put', motion: { id, name: id, duration: 2, loop: false, curves: [] } },
+        <button onClick={() => run([
+            {
+                type: 'motion.put',
+                motion: { id, name: id, duration: 2, loop: false, curves: [] },
+            },
         ])} disabled={!id.trim() || !!motion}>
-        创建动画
-      </button>
-      <select aria-label="编辑动画" value={motion?.id ?? ''} onChange={(e) => {
-            setId(e.target.value);
-            setSelected(null);
-            setTime(0);
-        }}>
-        <option value="">选择动画</option>
-        {doc.authoring?.motions?.map((m) => (<option key={m.id} value={m.id}>
-            {m.name}
-          </option>))}
-      </select>
-      {motion && (<>
-          <button onClick={() => {
+          {tr('Create animation')}
+        </button>
+        {hasMotions ? (<select aria-label="编辑动画" value={motion?.id ?? ''} onChange={(e) => {
+                setId(e.target.value);
+                setSelected(null);
+                setTime(0);
+            }}>
+            <option value="">选择动画</option>
+            {doc.authoring?.motions?.map((m) => (<option key={m.id} value={m.id}>
+                {m.name}
+              </option>))}
+          </select>) : (<span className="animation-empty-actions">
+            <span>{tr('No animation clips')}</span>
+            <button type="button" onClick={() => window.dispatchEvent(new Event('editor-expand-timeline'))}>
+              {tr('Expand timeline')}
+            </button>
+          </span>)}
+        {motion && (<>
+            <button aria-label="动画播放暂停" title={playing ? '暂停动画' : '播放动画'} onClick={() => setPlaying((v) => !v)}>
+              {playing ? 'Ⅱ' : '▶'}
+            </button>
+            <button aria-label="停止动画" title="停止动画" onClick={() => {
+                setPlaying(false);
+                seek(0);
+            }}>
+              ■
+            </button>
+            <select aria-label={tr('Animation parameter track')} value={track} onChange={(e) => {
+                setTrack(e.target.value);
+                setSelected(null);
+            }}>
+              <option value="">选择参数</option>
+              {doc.parameters.map((p) => (<option key={p.id} value={p.id}>
+                  {p.name ?? p.id}
+                </option>))}
+            </select>
+            <button disabled={!track} onClick={() => run([
+                {
+                    type: 'motion.keys',
+                    motionId: id,
+                    edit: {
+                        action: 'set',
+                        parameterId: track,
+                        key: {
+                            time,
+                            value,
+                            interpolation: 'linear',
+                            outHandle: [1 / 3, 0],
+                            inHandle: [1 / 3, 0],
+                        },
+                    },
+                },
+            ])}>
+              {tr('Write keyframe')}
+            </button>
+            <output aria-label="动画播放状态" className="animation-clock">
+              {playing ? 'playing' : 'paused'}
+            </output>
+            <span className="animation-clock">
+              {Number.isFinite(time) ? time.toFixed(2) : '—'} s
+            </span>
+          </>)}
+      </div>
+      {motion ? (<>
+          <MotionDopesheet playhead={time} onSeek={(at) => {
+                setPlaying(false);
+                seek(at);
+            }} activeTrack={track} onTrack={(id) => {
+                setTrack(id);
+                setSelected(null);
+            }} trackName={(id) => doc.parameters.find((parameter) => parameter.id === id)?.name ?? id} fps={snapToFrames ? (motion.fps ?? 30) : undefined} onAuthoringStart={() => setPlaying(false)} kernel={kernel} motion={motion} viewport={viewport} selection={cross} onSelection={setCross}/>
+          {activeKey && activeFrame && (<TimelineKeyInspector key={JSON.stringify([id, activeKey.parameterId, activeFrame])} name={doc.parameters.find((p) => p.id === activeKey.parameterId)?.name ??
+                    activeKey.parameterId} frame={activeFrame} duration={motion.duration} onApply={(frame) => {
+                    if (activeCurve?.keys.some((key) => key !== activeFrame && Math.abs(key.time - frame.time) < 1e-4)) {
+                        setError(tr('Selected key time occupied'));
+                        return;
+                    }
+                    setPlaying(false);
+                    try {
+                        const set = {
+                            type: 'motion.keys',
+                            motionId: id,
+                            edit: { action: 'set', parameterId: activeKey.parameterId, key: frame },
+                        };
+                        kernel.executeInput(documentRevision, frame.time === activeFrame.time
+                            ? [set]
+                            : [
+                                {
+                                    type: 'motion.keys',
+                                    motionId: id,
+                                    edit: { action: 'delete', selection: [activeKey] },
+                                },
+                                set,
+                            ]);
+                        setCross([{ parameterId: activeKey.parameterId, time: frame.time }]);
+                        setError('');
+                    }
+                    catch (cause) {
+                        setError(String(cause));
+                    }
+                }}/>)}
+          {cross.length > 1 && (<output>{tr('Timeline keys selected', { count: cross.length })}</output>)}
+          <details className="animation-details">
+            <summary>曲线编辑</summary>
+            <MotionCurveEditor onAuthoringStart={() => setPlaying(false)} onViewportChange={setViewport} kernel={kernel} document={doc} motion={motion} parameterId={track} viewport={viewport}/>
+          </details>
+          <details className="animation-details">
+            <summary>{tr('Clip settings and precise editing')}</summary>
+            <button onClick={() => {
                 try {
                     const ids = motion.curves.map((curve) => curve.parameterId);
                     const values = Object.fromEntries(doc.parameters.map((p) => [
@@ -290,78 +394,68 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     setError(String(e));
                 }
             }} disabled={!motion.curves.length}>
-            录制当前姿态到全部已有轨道
-          </button>
-          <button aria-label="动画播放暂停" onClick={() => setPlaying((v) => !v)}>
-            {playing ? '暂停动画' : '播放动画'}
-          </button>
-          <button onClick={() => {
-                setPlaying(false);
-                seek(0);
-            }}>
-            停止动画
-          </button>
-          <label>
-            <input aria-label="动画循环播放" type="checkbox" checked={motion.loop} onChange={(event) => run([{ type: 'motion.put', motion: { ...motion, loop: event.target.checked } }])}/>
-            循环播放
-          </label>
-          <output aria-label="动画播放状态">{playing ? 'playing' : 'paused'}</output>
-          <label>
-            <input aria-label="自动打帧模式" type="checkbox" checked={autoKey} onChange={(e) => setAutoKey(e.target.checked)}/>
-            自动打帧
-          </label>
-          <label>
-            <input aria-label="拖动按帧吸附" type="checkbox" checked={snapToFrames} onChange={(e) => setSnapToFrames(e.target.checked)}/>
-            拖动按帧吸附
-          </label>
-          <button onClick={() => setSnap(1 / (motion.fps ?? 30))}>按动画 FPS 设置吸附</button>
-          <label>
-            动画 FPS
-            <input aria-label="动画 FPS" type="number" min={1} max={120} defaultValue={motion.fps ?? 30} key={`${id}:${motion.fps}`} onBlur={(e) => {
+              录制当前姿态到全部已有轨道
+            </button>
+            <label>
+              <input aria-label="动画循环播放" type="checkbox" checked={motion.loop} onChange={(event) => run([{ type: 'motion.put', motion: { ...motion, loop: event.target.checked } }])}/>
+              循环播放
+            </label>
+            <label>
+              <input aria-label="自动打帧模式" type="checkbox" checked={autoKey} onChange={(e) => setAutoKey(e.target.checked)}/>
+              自动打帧
+            </label>
+            <label>
+              <input aria-label="拖动按帧吸附" type="checkbox" checked={snapToFrames} onChange={(e) => setSnapToFrames(e.target.checked)}/>
+              拖动按帧吸附
+            </label>
+            <button onClick={() => setSnap(1 / (motion.fps ?? 30))}>按动画 FPS 设置吸附</button>
+            <label>
+              动画 FPS
+              <input aria-label="动画 FPS" type="number" min={1} max={120} defaultValue={motion.fps ?? 30} key={`${id}:${motion.fps}`} onBlur={(e) => {
                 const fps = Number(e.target.value);
                 if (fps === (motion.fps ?? 30))
                     return;
                 run([{ type: 'motion.put', motion: { ...motion, fps } }]);
             }}/>
-          </label>
-          <label>
-            动画时长
-            <input aria-label="动画时长" type="number" min="0.001" max="3600" value={duration} onChange={(e) => setDuration(Number(e.target.value))}/>
-          </label>
-          <button onClick={() => {
-                run([{ type: 'motion.keys', motionId: id, edit: { action: 'duration', duration } }]);
+            </label>
+            <label>
+              动画时长
+              <input aria-label="动画时长" type="number" min="0.001" max="3600" value={duration} onChange={(e) => setDuration(Number(e.target.value))}/>
+            </label>
+            <button onClick={() => {
+                run([
+                    { type: 'motion.keys', motionId: id, edit: { action: 'duration', duration } },
+                ]);
                 setTime(Math.min(time, duration));
                 setMulti([]);
                 setCross([]);
             }}>
-            设置动画时长
-          </button>
-          <MotionCurveEditor onAuthoringStart={() => setPlaying(false)} onViewportChange={setViewport} kernel={kernel} document={doc} motion={motion} parameterId={track} viewport={viewport}/>
-          <MotionDopesheet fps={snapToFrames ? (motion.fps ?? 30) : undefined} onAuthoringStart={() => setPlaying(false)} kernel={kernel} motion={motion} viewport={viewport} selection={cross} onSelection={setCross}/>
-          <fieldset aria-label="动画轨道列表">
-            <legend>轨道与跨轨道选择</legend>
-            <input aria-label="筛选动画轨道" value={query} onChange={(e) => setQuery(e.target.value)}/>
-            {motion.curves
+              设置动画时长
+            </button>
+            <fieldset aria-label="动画轨道列表">
+              <legend>轨道与跨轨道选择</legend>
+              <input aria-label="筛选动画轨道" value={query} onChange={(e) => setQuery(e.target.value)}/>
+              {motion.curves
                 .filter((c) => (doc.parameters.find((p) => p.id === c.parameterId)?.name ?? c.parameterId)
                 .toLowerCase()
                 .includes(query.toLowerCase()))
                 .map((c) => (<fieldset key={c.parameterId} aria-label={`轨道 ${c.parameterId}`}>
-                  <button onClick={() => {
+                    <button onClick={() => {
                     cancel();
                     setTrack(c.parameterId);
                     setSelected(null);
                 }}>
-                    {doc.parameters.find((p) => p.id === c.parameterId)?.name ?? c.parameterId}
-                  </button>
-                  {c.keys.map((k) => (<label key={k.time}>
-                      <input type="checkbox" aria-label={`跨轨道关键帧 ${c.parameterId} ${k.time}`} checked={cross.some((r) => r.parameterId === c.parameterId && r.time === k.time)} onChange={(e) => setCross((refs) => e.target.checked
+                      {doc.parameters.find((p) => p.id === c.parameterId)?.name ?? c.parameterId}
+                    </button>
+                    {c.keys.map((k) => (<label key={k.time}>
+                        <input type="checkbox" aria-label={`跨轨道关键帧 ${c.parameterId} ${k.time}`} checked={cross.some((r) => r.parameterId === c.parameterId && r.time === k.time)} onChange={(e) => setCross((refs) => e.target.checked
                         ? [...refs, { parameterId: c.parameterId, time: k.time }]
                         : refs.filter((r) => r.parameterId !== c.parameterId || r.time !== k.time))}/>
-                      {k.time}
-                    </label>))}
-                </fieldset>))}
-            <input type="number" step="any" aria-label="跨轨道时间偏移" value={offset} onChange={(e) => setOffset(e.target.valueAsNumber)}/>
-            <button disabled={!cross.length} onClick={() => {
+                        {k.time}
+                      </label>))}
+                  </fieldset>))}
+              <input type="number" step="any" aria-label="跨轨道时间偏移" value={offset} onChange={(e) => setOffset(e.target.valueAsNumber)}/>
+              <button disabled={!cross.length} onClick={() => {
                 run([
                     {
                         type: 'motion.keys',
@@ -377,9 +471,9 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 ]);
                 setCross([]);
             }}>
-              移动跨轨道关键帧
-            </button>
-            <button disabled={!cross.length} onClick={() => {
+                移动跨轨道关键帧
+              </button>
+              <button disabled={!cross.length} onClick={() => {
                 run([
                     {
                         type: 'motion.keys',
@@ -389,13 +483,13 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 ]);
                 setCross([]);
             }}>
-              删除跨轨道关键帧
-            </button>
-            <button onClick={() => setCross([])}>清空跨轨道选择</button>
-            <button disabled={!cross.length && !multi.length} onClick={() => setClipboard(copyMotionKeys(motion, cross.length ? cross : multi.map((time) => ({ parameterId: track, time }))))}>
-              复制关键帧
-            </button>
-            <button disabled={!clipboard.length} onClick={() => {
+                删除跨轨道关键帧
+              </button>
+              <button onClick={() => setCross([])}>清空跨轨道选择</button>
+              <button disabled={!cross.length && !multi.length} onClick={() => setClipboard(copyMotionKeys(motion, cross.length ? cross : multi.map((time) => ({ parameterId: track, time }))))}>
+                复制关键帧
+              </button>
+              <button disabled={!clipboard.length} onClick={() => {
                 try {
                     kernel.executeInput(kernel.inspect().revision, [
                         {
@@ -411,41 +505,13 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     setError(String(e));
                 }
             }}>
-              粘贴关键帧到游标
-            </button>
-          </fieldset>
-          <select aria-label="动画参数轨道" value={track} onChange={(e) => {
-                setTrack(e.target.value);
-                setSelected(null);
-            }}>
-            <option value="">选择参数</option>
-            {doc.parameters.map((p) => (<option key={p.id} value={p.id}>
-                {p.name ?? p.id}
-              </option>))}
-          </select>
-          <input aria-label="动画时间游标" step={1 / (motion.fps ?? 30)} type="range" min="0" max={motion.duration} value={time} onChange={(e) => seek(Number(e.target.value))}/>
-          <input aria-label="关键帧时间" type="number" min={0} max={motion.duration} step={1 / (motion.fps ?? 30)} value={time} onChange={(e) => setTime(e.target.valueAsNumber)}/>
-          <input aria-label="关键帧数值" type="number" step="any" value={value} onChange={(e) => setValue(e.target.valueAsNumber)}/>
-          <button disabled={!track} onClick={() => run([
-                {
-                    type: 'motion.keys',
-                    motionId: id,
-                    edit: {
-                        action: 'set',
-                        parameterId: track,
-                        key: {
-                            time,
-                            value,
-                            interpolation: 'linear',
-                            outHandle: [1 / 3, 0],
-                            inHandle: [1 / 3, 0],
-                        },
-                    },
-                },
-            ])}>
-            写入关键帧
-          </button>
-          <button onClick={() => run([
+                粘贴关键帧到游标
+              </button>
+            </fieldset>
+            <input aria-label="动画时间游标" step={1 / (motion.fps ?? 30)} type="range" min="0" max={motion.duration} value={time} onChange={(e) => seek(Number(e.target.value))}/>
+            <input aria-label={tr('Keyframe time')} type="number" min={0} max={motion.duration} step={1 / (motion.fps ?? 30)} value={time} onChange={(e) => setTime(e.target.valueAsNumber)}/>
+            <input aria-label={tr('Keyframe value')} type="number" step="any" value={value} onChange={(e) => setValue(e.target.valueAsNumber)}/>
+            <button onClick={() => run([
                 {
                     type: 'motion.keys',
                     motionId: id,
@@ -459,9 +525,9 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     },
                 },
             ])}>
-            自动记录当前参数
-          </button>
-          <button disabled={!track} onClick={() => {
+              自动记录当前参数
+            </button>
+            <button disabled={!track} onClick={() => {
                 try {
                     const values = Object.fromEntries(doc.parameters.map((p) => [
                         p.id,
@@ -473,18 +539,18 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     setError(String(e));
                 }
             }}>
-            录制当前预览到所选轨道
-          </button>
+              录制当前预览到所选轨道
+            </button>
 
-          <label>
-            时间缩放
-            <input aria-label="关键帧时间缩放" type="number" value={timeScale} onChange={(e) => setTimeScale(Number(e.target.value))}/>
-          </label>
-          <label>
-            值缩放
-            <input aria-label="关键帧值缩放" type="number" value={valueScale} onChange={(e) => setValueScale(Number(e.target.value))}/>
-          </label>
-          <button onClick={() => {
+            <label>
+              时间缩放
+              <input aria-label="关键帧时间缩放" type="number" value={timeScale} onChange={(e) => setTimeScale(Number(e.target.value))}/>
+            </label>
+            <label>
+              值缩放
+              <input aria-label="关键帧值缩放" type="number" value={valueScale} onChange={(e) => setValueScale(Number(e.target.value))}/>
+            </label>
+            <button onClick={() => {
                 const selection = cross.length
                     ? cross
                     : multi.map((time) => ({ parameterId: track, time }));
@@ -500,26 +566,26 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 setMulti([]);
                 setCross([]);
             }}>
-            缩放选中关键帧
-          </button>
-          <label>
-            简化容差
-            <input aria-label="曲线简化容差" type="number" min="0" value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))}/>
-          </label>
-          <button onClick={() => run([
+              缩放选中关键帧
+            </button>
+            <label>
+              简化容差
+              <input aria-label="曲线简化容差" type="number" min="0" value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))}/>
+            </label>
+            <button onClick={() => run([
                 {
                     type: 'motion.keys',
                     motionId: id,
                     edit: { action: 'simplify', parameterIds: [track], tolerance },
                 },
             ])}>
-            简化当前曲线
-          </button>
-          <label>
-            时间量化间隔
-            <input aria-label="时间量化间隔" type="number" min="0.0001" value={snap} onChange={(e) => setSnap(Number(e.target.value))}/>
-          </label>
-          <button onClick={() => {
+              简化当前曲线
+            </button>
+            <label>
+              时间量化间隔
+              <input aria-label="时间量化间隔" type="number" min="0.0001" value={snap} onChange={(e) => setSnap(Number(e.target.value))}/>
+            </label>
+            <button onClick={() => {
                 run([
                     {
                         type: 'motion.keys',
@@ -538,10 +604,10 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 setMulti([]);
                 setCross([]);
             }}>
-            量化选中关键帧
-          </button>
+              量化选中关键帧
+            </button>
 
-          <button disabled={selected === null || !track} onClick={() => {
+            <button disabled={selected === null || !track} onClick={() => {
                 run([
                     {
                         type: 'motion.keys',
@@ -551,9 +617,9 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 ]);
                 setSelected(null);
             }}>
-            删除选中关键帧
-          </button>
-          <select aria-label="关键帧插值" disabled={selected === null} value={curve?.keys.find((k) => k.time === selected)?.interpolation ?? 'linear'} onChange={(e) => run([
+              删除选中关键帧
+            </button>
+            <select aria-label="关键帧插值" disabled={selected === null} value={curve?.keys.find((k) => k.time === selected)?.interpolation ?? 'linear'} onChange={(e) => run([
                 {
                     type: 'motion.keys',
                     motionId: id,
@@ -564,54 +630,54 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     },
                 },
             ])}>
-            {['linear', 'stepped', 'inverse-stepped', 'bezier'].map((v) => (<option key={v}>{v}</option>))}
-          </select>
-          <div>
-            <button onClick={() => {
+              {['linear', 'stepped', 'inverse-stepped', 'bezier'].map((v) => (<option key={v}>{v}</option>))}
+            </select>
+            <div>
+              <button onClick={() => {
                 cancel();
                 setViewport(fitTimeline(motion.duration, 600));
             }}>
-              适配动画时间轴
-            </button>
-            <button onClick={() => {
+                适配动画时间轴
+              </button>
+              <button onClick={() => {
                 cancel();
                 setViewport((v) => zoomTimeline(v, 1.5, 300));
             }}>
-              放大动画时间轴
-            </button>
-            <button onClick={() => {
+                放大动画时间轴
+              </button>
+              <button onClick={() => {
                 cancel();
                 setViewport((v) => zoomTimeline(v, 1 / 1.5, 300));
             }}>
-              缩小动画时间轴
-            </button>
-            <button onClick={() => {
+                缩小动画时间轴
+              </button>
+              <button onClick={() => {
                 cancel();
                 setViewport((v) => panTimeline(v, -100));
             }}>
-              时间轴向前平移
-            </button>
-            <button onClick={() => {
+                时间轴向前平移
+              </button>
+              <button onClick={() => {
                 cancel();
                 setViewport((v) => panTimeline(v, 100));
             }}>
-              时间轴向后平移
-            </button>
-            <output aria-label="时间轴范围">
-              {viewport.startTime.toFixed(3)} / {viewport.pxPerSecond.toFixed(3)}
-            </output>
-          </div>
-          <fieldset aria-label="关键帧多选">
-            <legend>当前轨道关键帧多选</legend>
-            <button onClick={() => setMulti(curve?.keys.map((k) => k.time) ?? [])}>
-              全选轨道关键帧
-            </button>
-            <button onClick={() => setMulti([])}>清空关键帧多选</button>
-            {curve?.keys.map((k) => (<label key={k.time}>
-                <input type="checkbox" aria-label={`多选关键帧 ${track} ${k.time}`} checked={multi.includes(k.time)} onChange={(e) => setMulti((v) => e.target.checked ? [...v, k.time] : v.filter((t) => t !== k.time))}/>
-                {k.time}
-              </label>))}
-            <button disabled={!multi.length} onClick={() => {
+                时间轴向后平移
+              </button>
+              <output aria-label="时间轴范围">
+                {viewport.startTime.toFixed(3)} / {viewport.pxPerSecond.toFixed(3)}
+              </output>
+            </div>
+            <fieldset aria-label="关键帧多选">
+              <legend>当前轨道关键帧多选</legend>
+              <button onClick={() => setMulti(curve?.keys.map((k) => k.time) ?? [])}>
+                全选轨道关键帧
+              </button>
+              <button onClick={() => setMulti([])}>清空关键帧多选</button>
+              {curve?.keys.map((k) => (<label key={k.time}>
+                  <input type="checkbox" aria-label={`多选关键帧 ${track} ${k.time}`} checked={multi.includes(k.time)} onChange={(e) => setMulti((v) => e.target.checked ? [...v, k.time] : v.filter((t) => t !== k.time))}/>
+                  {k.time}
+                </label>))}
+              <button disabled={!multi.length} onClick={() => {
                 run([
                     {
                         type: 'motion.keys',
@@ -625,9 +691,9 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 setMulti([]);
                 setSelected(null);
             }}>
-              删除多选关键帧
-            </button>
-            <button disabled={!multi.length} onClick={() => run([
+                删除多选关键帧
+              </button>
+              <button disabled={!multi.length} onClick={() => run([
                 {
                     type: 'motion.keys',
                     motionId: id,
@@ -638,10 +704,10 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     },
                 },
             ])}>
-              多选设为线性
-            </button>
-          </fieldset>
-          <svg aria-label="动画关键帧时间轴" viewBox="0 0 600 64" style={{ width: '100%', height: 64, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
+                多选设为线性
+              </button>
+            </fieldset>
+            <svg aria-label="动画关键帧时间轴" viewBox="0 0 600 64" style={{ width: '100%', height: 64, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
                 if (e.key === 'Escape')
                     cancel();
             }} onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerMove={(e) => {
@@ -692,8 +758,8 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                 }
                 setPreview(null);
             }}>
-            <line x1="0" y1="32" x2="600" y2="32" stroke="gray"/>
-            {curve?.keys.map((k: MotionKey) => (<circle key={k.time} aria-label={`关键帧 ${track} ${k.time}`} role="button" tabIndex={0} cx={timelineX(viewport, preview !== null && drag.current?.selection.includes(k.time)
+              <line x1="0" y1="32" x2="600" y2="32" stroke="gray"/>
+              {curve?.keys.map((k: MotionKey) => (<circle key={k.time} aria-label={`关键帧 ${track} ${k.time}`} role="button" tabIndex={0} cx={timelineX(viewport, preview !== null && drag.current?.selection.includes(k.time)
                     ? k.time +
                         Math.max(-Math.min(...drag.current.selection), Math.min(motion.duration - Math.max(...drag.current.selection), preview - drag.current.time))
                     : k.time)} cy="32" r="7" fill={multi.includes(k.time) || selected === k.time ? 'orange' : '#69f'} onPointerDown={(e) => {
@@ -731,8 +797,12 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
                     e.currentTarget.ownerSVGElement!.focus();
                     e.currentTarget.ownerSVGElement!.setPointerCapture(e.pointerId);
                 }}/>))}
-          </svg>
-        </>)}
+            </svg>
+          </details>
+        </>) : hasMotions ? (<div className="animation-empty">
+          <strong>轨道</strong>
+          <span>选择或创建动画后开始编辑时间轴</span>
+        </div>) : null}
       {error && <p role="alert">{error}</p>}
     </section>);
 }

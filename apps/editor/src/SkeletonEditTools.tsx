@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom';
+import { tr } from './i18n';
+import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { recordPoseGesture } from '../../../packages/edit/src/record-pose';
 import { skeletonFkValue } from '../../../packages/edit/src/skeleton-fk';
 import { EditDraft } from '../../../packages/edit/src/draft';
@@ -8,18 +11,27 @@ import type { EditorDocument } from '../../../packages/model/src/document';
 import type { useSession } from './useSession';
 import { screenToCanvas } from '../../../packages/edit/src/pick';
 import { posedSkeletonGeometry as skeletonGeometry } from '../../../packages/eval/src/skeleton-posed';
-export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previewParameters, }: {
+export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previewParameters, settingsHost, }: {
     workspace: EditorWorkspace;
     doc: EditorDocument;
     interaction: ReturnType<typeof useSession>;
+    settingsHost: HTMLElement;
     previewParameters?: Readonly<Record<string, number>>;
     onDraft: (d: EditorDocument | null) => void;
 }) {
     const { state, session } = interaction;
     const mode = state.tool.startsWith('bone-') ? state.tool.slice(5) : 'off';
-    const setMode = (value: string) => session?.update(session.inspect().revision, {
-        tool: value === 'off' ? 'select' : `bone-${value}`,
-    });
+    const setMode = (value: string) => {
+        session?.update(session.inspect().revision, {
+            tool: value === 'off' ? 'select' : `bone-${value}`,
+            vertex: null,
+            topology: null,
+        });
+        if (value === 'off') {
+            window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'editor' }));
+            requestAnimationFrame(() => document.getElementById('editor-canvas-tool')?.focus());
+        }
+    };
     const [id, setId] = useState(''), [bindings, setBindings] = useState<string[]>([]), [error, setError] = useState('');
     const gesture = useRef<{
         draft: EditDraft;
@@ -36,6 +48,13 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
         gesture.current = null;
         onDraft(null);
     };
+    const capturePointer = useCanvasPointerCapture();
+    useCanvasCancel(() => {
+        if (!gesture.current)
+            return false;
+        cancel();
+        return true;
+    });
     useEffect(() => {
         cancel();
     }, [
@@ -78,58 +97,50 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
         }
     };
     return (<>
-      <div style={{
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            background: '#222e',
-            color: 'white',
-            maxWidth: '60%',
-        }}>
-        <select aria-label="骨骼编辑子工具" value={mode} onChange={(e) => setMode(e.target.value)}>
-          <option value="off">关闭骨骼子工具</option>
-          <option value="edit">Edit：选择骨骼</option>
-          <option value="new">Edit：新建</option>
-          <option value="extrude">Edit：挤出</option>
-          <option value="bind">Edit：批量绑定</option>
-          <option value="auto">Pose：Auto</option>
-          <option value="fk">Pose：FK</option>
-          <option value="ik">Pose：IK</option>
-        </select>
-        {['new', 'extrude'].includes(mode) && (<input aria-label="画布新骨骼 ID" value={id} onChange={(e) => setId(e.target.value)} placeholder="新骨骼 ID"/>)}
-        {mode === 'bind' && (<>
-            <select aria-label="批量绑定网格" multiple value={bindings} onChange={(e) => setBindings([...e.target.selectedOptions].map((o) => o.value))}>
-              {doc.meshes.map((m) => (<option key={m.id} value={m.id}>
-                  {m.id}
-                </option>))}
+      
+      {mode !== 'off' &&
+            createPortal(<div className="bone-tool-settings">
+            <select aria-label={tr('Bone edit subtool')} value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="off">{tr('Exit bone subtools')}</option>
+              <option value="edit">{tr('Select bones')}</option>
+              <option value="new">{tr('New bone')}</option>
+              <option value="extrude">{tr('Extrude bone')}</option>
+              <option value="bind">{tr('Batch bind bones')}</option>
+              <option value="auto">{tr('Bone auto')}</option>
+              <option value="fk">{tr('Bone FK')}</option>
+              <option value="ik">{tr('Bone IK subtool')}</option>
             </select>
-            <button disabled={!bone || !bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
-                type: 'bone.put',
-                bone: {
-                    ...b,
-                    drawableIds: b.id === bone!.id
-                        ? [...new Set([...b.drawableIds, ...bindings])]
-                        : b.drawableIds.filter((id) => !bindings.includes(id)),
-                },
-            })))}>
-              批量绑定到选中骨骼
-            </button>
-            <button disabled={!bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
-                type: 'bone.put',
-                bone: {
-                    ...b,
-                    drawableIds: b.drawableIds.filter((id) => !bindings.includes(id)),
-                },
-            })))}>
-              批量解绑
-            </button>
-          </>)}
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <svg aria-label="骨骼 Edit Pose 工具" tabIndex={0} onKeyDown={(e) => {
-            if (e.key === 'Escape')
-                cancel();
-        }} onPointerUp={(e) => {
+            {['new', 'extrude'].includes(mode) && (<input aria-label={tr('Canvas new bone ID')} value={id} onChange={(e) => setId(e.target.value)} placeholder={tr('New bone ID')}/>)}
+            {mode === 'bind' && (<>
+                <select aria-label={tr('Batch binding meshes')} multiple value={bindings} onChange={(e) => setBindings([...e.target.selectedOptions].map((o) => o.value))}>
+                  {doc.meshes.map((m) => (<option key={m.id} value={m.id}>
+                      {m.id}
+                    </option>))}
+                </select>
+                <button disabled={!bone || !bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
+                        type: 'bone.put',
+                        bone: {
+                            ...b,
+                            drawableIds: b.id === bone!.id
+                                ? [...new Set([...b.drawableIds, ...bindings])]
+                                : b.drawableIds.filter((id) => !bindings.includes(id)),
+                        },
+                    })))}>
+                  {tr('Bind to selected bone')}
+                </button>
+                <button disabled={!bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
+                        type: 'bone.put',
+                        bone: {
+                            ...b,
+                            drawableIds: b.drawableIds.filter((id) => !bindings.includes(id)),
+                        },
+                    })))}>
+                  {tr('Batch unbind')}
+                </button>
+              </>)}
+            {error && <p role="alert">{error}</p>}
+          </div>, settingsHost)}
+      <svg aria-label={tr('Bone edit and pose tools')} aria-hidden={mode === 'off'} tabIndex={mode === 'off' ? -1 : 0} onPointerUp={(e) => {
             const g = gesture.current;
             gesture.current = null;
             try {
@@ -170,7 +181,7 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
                 moved: false,
                 recording: session?.inspectAutoKey() ?? null,
             };
-            e.currentTarget.setPointerCapture(e.pointerId);
+            capturePointer(e.currentTarget, e.pointerId);
             e.currentTarget.focus();
         }} onPointerMove={(e) => {
             if (!gesture.current || !e.currentTarget.hasPointerCapture(e.pointerId) || state.locked)
@@ -188,9 +199,9 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
                     if (!id.trim() ||
                         [...(doc.authoring?.bones ?? []), ...doc.meshes, ...doc.parameters].some((n) => n.id === id) ||
                         doc.parameters.some((p) => p.id === `${id}.angle`))
-                        throw new Error('请输入唯一骨骼 ID');
+                        throw new Error(tr('Enter a unique bone ID'));
                     if (mode === 'extrude' && !bone)
-                        throw new Error('挤出需要先选中父骨骼');
+                        throw new Error(tr('Select a parent bone before extruding'));
                     const head = mode === 'extrude' ? bone!.tail : [target[0], target[1] - 0.25];
                     const parameterId = `${id}.angle`;
                     run([
@@ -229,11 +240,11 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
                 }
                 const selected = bone ?? bones.find((b) => b.id === nearest?.id);
                 if (!selected)
-                    throw new Error('请先选择骨骼');
+                    throw new Error(tr('Select a bone first'));
                 const chain = doc.authoring?.chains?.find((c) => c.boneIds.at(-1) === selected.id);
                 if (mode === 'ik' || (mode === 'auto' && chain)) {
                     if (!chain)
-                        throw new Error('所选骨骼不是链末端');
+                        throw new Error(tr('Selected bone is not a chain tip'));
                     run([
                         {
                             type: 'skeleton.ik',

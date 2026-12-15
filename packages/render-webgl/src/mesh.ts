@@ -39,10 +39,24 @@ export class MeshRenderer {
         framebuffer: WebGLFramebuffer;
         previous: WebGLFramebuffer | null;
     }[] = [];
+    private background: readonly [
+        number,
+        number,
+        number,
+        number
+    ] = [0.04, 0.06, 0.1, 1];
+    setBackground(rgba: readonly [
+        number,
+        number,
+        number,
+        number
+    ]): void {
+        this.background = rgba;
+    }
     clear(): void {
         const gl = this.gl;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.clearColor(0.04, 0.06, 0.1, 1);
+        gl.clearColor(...this.background);
         gl.clear(gl.COLOR_BUFFER_BIT);
     }
     beginLayer(): void {
@@ -321,8 +335,8 @@ export class MeshRenderer {
         }
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
         gl.bindVertexArray(this.vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
@@ -357,7 +371,7 @@ export class MeshRenderer {
         }
         else
             gl.disable(gl.CULL_FACE);
-        gl.clearColor(0.04, 0.06, 0.1, 1);
+        gl.clearColor(...this.background);
         gl.disable(gl.SCISSOR_TEST);
         if (clear && !this.maskPass)
             gl.clear(gl.COLOR_BUFFER_BIT);

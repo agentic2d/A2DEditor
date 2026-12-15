@@ -180,19 +180,31 @@ export const materialCommands = [
         schema: schema({
             type: { const: 'material.import' },
             paths: { type: 'array', maxItems: 4096, items: stringSchema },
-        }),
+            parentId: { type: ['string', 'null'] },
+        }, ['type', 'paths']),
         parse(v: Record<string, unknown>): EditCommand {
-            exact(v, ['type', 'paths']);
+            exact(v, ['type', 'paths', 'parentId']);
             if (!Array.isArray(v.paths) ||
                 v.paths.length > 4096 ||
                 v.paths.some((p) => typeof p !== 'string' || p.length > 1024))
                 throw new RangeError('Invalid material paths');
-            return { type: 'material.import', paths: [...v.paths] as string[] };
+            return {
+                type: 'material.import',
+                paths: [...v.paths] as string[],
+                ...(Object.hasOwn(v, 'parentId') && {
+                    parentId: v.parentId === null ? null : text(v.parentId),
+                }),
+            };
         },
         apply(document: import('../../../model/src/document').EditorDocument, command: EditCommand) {
             if (command.type !== 'material.import')
                 throw new RangeError('Invalid material command');
             const library = structuredClone(document.materialLibrary ?? { folders: [], items: [] });
+            const destination = command.parentId ?? null;
+            const prefix = materialAncestry(library, destination)
+                .reverse()
+                .map((folder) => `${folder.name}/`)
+                .join('');
             const entries = readMaterialFiles(command.paths.map((path) => {
                 const file = new File([], path.split('/').at(-1)!);
                 Object.defineProperty(file, 'webkitRelativePath', { value: path });
@@ -209,7 +221,7 @@ export const materialCommands = [
                 return id;
             };
             for (const entry of entries) {
-                let parentId: string | null = null;
+                let parentId = destination;
                 for (const name of entry.folder) {
                     let folder = library.folders.find((f) => f.parentId === parentId && f.name === name);
                     if (!folder) {
@@ -222,7 +234,7 @@ export const materialCommands = [
                     id: nextId(),
                     name: entry.name,
                     folderId: parentId,
-                    path: entry.file.webkitRelativePath,
+                    path: prefix + entry.file.webkitRelativePath,
                 });
             }
             const result = { ...document, materialLibrary: library };

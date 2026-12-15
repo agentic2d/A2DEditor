@@ -93,6 +93,7 @@ export type EditCommand = {
 } | {
     type: 'material.import';
     paths: string[];
+    parentId?: string | null;
 } | {
     type: 'material.edit';
     action: 'folder' | 'rename' | 'move' | 'delete' | 'tags' | 'placement';

@@ -46,6 +46,13 @@ export function EditMenu({ workspace }: {
         <button disabled={snapshot.redoBranches.length !== 1} onClick={() => perform(true)} aria-label={tr('Redo')} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">
           {tr('Redo')} <kbd>Ctrl/Cmd+Shift+Z</kbd>
         </button>
+        <button onClick={() => {
+            window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'history' }));
+            if (menu.current)
+                menu.current.open = false;
+        }}>
+          {tr('Workspace history')}
+        </button>
       </div>
     </details>);
 }

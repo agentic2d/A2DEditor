@@ -1,4 +1,4 @@
-import zhCN from './zh-cn.json';
+import zhCN from './zh-cn.json' with { type: 'json' };
 export type MessageKey = keyof typeof zhCN;
 export const locale = 'zh-cn';
 export function tr(key: MessageKey, values: Record<string, string | number> = {}): string {

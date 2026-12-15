@@ -5,10 +5,11 @@ import { IndexedDbJournalStore, loadJournal, saveJournal, } from '../../../packa
 import { createEditorDocument } from '../../../packages/model/src/document';
 export function PersistentWorkspace({ slot, children, }: {
     slot: string;
-    children: (workspace: EditorWorkspace) => ReactNode;
+    children: (workspace: EditorWorkspace, statusHost: HTMLDivElement | null) => ReactNode;
 }) {
     const [workspace, setWorkspace] = useState<EditorWorkspace>();
     const [status, setStatus] = useState('loading');
+    const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let disposed = false;
@@ -97,12 +98,12 @@ export function PersistentWorkspace({ slot, children, }: {
                     ? tr('Loading workspace')
                     : status}
         </output>
-        {workspace ? (<>
-            <button onClick={() => window.dispatchEvent(new Event(`save-${slot}`))}>
-              {tr('Retry save')}
-            </button>
-          </>) : (<button onClick={() => setAttempt((value) => value + 1)}>{tr('Retry recovery')}</button>)}
+        {workspace && status.startsWith('error:') && (<button onClick={() => window.dispatchEvent(new Event(`save-${slot}`))}>
+            {tr('Retry save')}
+          </button>)}
+        {!workspace && status !== 'loading' && (<button onClick={() => setAttempt((value) => value + 1)}>{tr('Retry recovery')}</button>)}
+        <div className="canvas-status" ref={setStatusHost}/>
       </footer>
-      {workspace && children(workspace)}
+      {workspace && children(workspace, statusHost)}
     </>);
 }
