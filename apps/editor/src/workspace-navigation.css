@@ -47,12 +47,19 @@
   background: #3c3c3c;
 }
 
-.panel-picker > div {
+.editor-menubar .panel-picker > div {
   min-width: 160px;
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
   max-height: min(70vh, 32rem);
   overflow: auto;
+}
+
+@media (max-width: 480px) {
+  .editor-menubar .panel-picker > div {
+    left: auto;
+    right: 0;
+  }
 }
 
 .panel-picker p {

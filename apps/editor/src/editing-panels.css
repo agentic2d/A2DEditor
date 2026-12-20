@@ -62,7 +62,7 @@
   width: min(100%, max(220px, calc(100cqh - 125px)));
   margin-inline: auto;
 }
-.dock-panel-content .project-file-controls input[type='file'],
+.dock-panel-content .project-file-controls input[type='file']:not([hidden]),
 .dock-panel-content .material-folder-input input[type='file'] {
   display: block;
   width: 100%;
@@ -133,11 +133,6 @@
 .workspace-history-panel button[aria-current='step'] {
   outline: 1px solid currentColor;
 }
-.file-pickers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
 .file-picker {
   position: relative;
   display: inline-block;
@@ -158,11 +153,6 @@
 }
 .file-picker:has(:disabled) {
   opacity: 0.55;
-}
-.file-selection,
-.file-confirmation {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 .mesh-edit-viewport[data-background='checker'] > canvas {
   background: repeating-conic-gradient(#777 0 25%, #aaa 0 50%) 0 / 20px 20px;

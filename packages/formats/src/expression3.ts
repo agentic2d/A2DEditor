@@ -5,7 +5,6 @@ export function importExpression3(json: string, id: string, name: string, doc: E
         throw new RangeError('Expression JSON budget');
     const r = JSON.parse(json);
     if (!r ||
-        !['a2deditor Expression', 'A2D Expression'].includes(r.Type) ||
         !Array.isArray(r.Parameters) ||
         r.Parameters.length > 256 ||
         Object.keys(r).some((k) => !['Type', 'FadeInTime', 'FadeOutTime', 'Parameters'].includes(k)))

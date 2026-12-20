@@ -1,10 +1,10 @@
+import { LEGACY_ARCHIVE_FORMAT } from './external-protocol';
 import { decodeZip, encodeZip } from './zip';
 import { sha256 } from './a2d';
 import { wrapA2D } from './envelope';
 import { importRuntimeArchive } from './runtime-archive';
 import type { Workspace } from './workspace';
-export async function importPythonWorkspace(input: Uint8Array): Promise<Workspace> {
-    const files = await decodeZip(input);
+export async function importPythonWorkspace(files: Map<string, Uint8Array>): Promise<Workspace> {
     const parse = (path: string) => {
         const b = files.get(path);
         if (!b)
@@ -12,8 +12,7 @@ export async function importPythonWorkspace(input: Uint8Array): Promise<Workspac
         return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b));
     };
     const m = parse('manifest.json');
-    if (!['a2deditor', 'a2deditor', 'A2DEditor'].includes(m.format) ||
-        m.kind !== 'workspace' ||
+    if (m.kind !== 'workspace' ||
         m.editable !== true ||
         m.version !== 1 ||
         m.workspaceSchemaVersion !== 'python-rig-workspace-1' ||
@@ -83,4 +82,31 @@ export async function importPythonWorkspace(input: Uint8Array): Promise<Workspac
             future: documents.slice(state.past + 1),
         },
     };
+}
+function sameContent(a: unknown, b: unknown): boolean {
+    if (Object.is(a, b))
+        return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || a.constructor !== b.constructor)
+        return false;
+    if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
+        if (a.byteLength !== b.byteLength)
+            return false;
+        const left = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+        const right = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+        return left.every((v, i) => v === right[i]);
+    }
+    const keys = Object.keys(a);
+    return (keys.length === Object.keys(b).length &&
+        keys.every((k) => Object.hasOwn(b, k) && sameContent(Reflect.get(a, k), Reflect.get(b, k))));
+}
+export async function saveUnchangedPythonWorkspace(workspace: Workspace, zip: Uint8Array) {
+    const files = await decodeZip(zip);
+    const original = await importPythonWorkspace(files);
+    if (original.projectId !== workspace.projectId ||
+        !sameContent(original.history, workspace.history))
+        return;
+    const manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json')!));
+    manifest.format = LEGACY_ARCHIVE_FORMAT;
+    files.set('manifest.json', new TextEncoder().encode(JSON.stringify(manifest)));
+    return wrapA2D(encodeZip(files), 'A2DW');
 }

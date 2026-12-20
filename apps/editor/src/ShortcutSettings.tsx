@@ -1,3 +1,4 @@
+import { EditorDialog } from './EditorDialog';
 import { useEffect, useState } from 'react';
 import { tr } from './i18n';
 import { defaultShortcuts, presetShortcuts, pointerBinding, type ShortcutPreset, shortcutDefinitions, shortcutBinding, validateShortcuts, type ShortcutMap, } from '../../../packages/edit/src/shortcut-registry';
@@ -73,7 +74,15 @@ export function ShortcutSettings() {
             }
         };
         const pointer = (event: MouseEvent | WheelEvent) => {
-            if ((event.target as Element).closest('button,input,select'))
+            const target = event.target as Element;
+            const dialog = target.closest('dialog');
+            if (!dialog || target.closest('button,input,select'))
+                return;
+            const bounds = dialog.getBoundingClientRect();
+            if (event.clientX < bounds.left ||
+                event.clientX > bounds.right ||
+                event.clientY < bounds.top ||
+                event.clientY > bounds.bottom)
                 return;
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -158,9 +167,13 @@ export function ShortcutSettings() {
               恢复默认
             </button>
           </fieldset>))}
-      {capture && (<div role="dialog" aria-label="录制快捷键">
-          按下新快捷键，Escape 取消<button onClick={() => setCapture(null)}>取消录制</button>
-        </div>)}
-      {error && <p role="alert">{error}</p>}
+      {capture && (<EditorDialog title="录制快捷键" cancelLabel="取消录制" onCancel={() => {
+                setCapture(null);
+                setError('');
+            }}>
+          <p>按下新快捷键，或在此窗口内点击鼠标、滚动滚轮。按 Esc 取消。</p>
+          {error && <p role="alert">{error}</p>}
+        </EditorDialog>)}
+      {!capture && error && <p role="alert">{error}</p>}
     </section>);
 }

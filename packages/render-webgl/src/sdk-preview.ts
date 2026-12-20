@@ -11,22 +11,25 @@ export const renderSdkPreview: PreviewProvider = async (snapshot, parameters, si
     }
     signal.throwIfAborted();
     const bytes = await exportRuntimeArchive(snapshot.document, { geometry: 'native' });
+    signal.throwIfAborted();
     const sdkUrl = new URL(`${(import.meta as ImportMeta & {
         env: {
             BASE_URL: string;
         };
     }).env.BASE_URL}sdk/a2d-framework.min.js`, location.href);
     const { loadA2D } = await import(sdkUrl.href);
-    const runtime = await loadA2D(bytes, { wasmUrl: new URL('a2d-core.wasm', sdkUrl).href });
+    const runtime = await loadA2D(bytes, { signal, wasmUrl: new URL('a2d-core.wasm', sdkUrl).href });
     const canvas = document.createElement('canvas');
     const size = options?.targetLongEdge ?? 1024;
     canvas.width = size;
     canvas.height = size;
     const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, premultipliedAlpha: true });
-    if (!gl)
-        throw new Error('SDK preview requires WebGL2');
     try {
+        signal.throwIfAborted();
+        if (!gl)
+            throw new Error('SDK preview requires WebGL2');
         await runtime.framework.createRenderer(gl);
+        signal.throwIfAborted();
         const model = runtime.model;
         model.parameters.values.set(model.parameters.defaultValues);
         for (const [id, value] of Object.entries(parameters)) {
@@ -75,6 +78,6 @@ export const renderSdkPreview: PreviewProvider = async (snapshot, parameters, si
     }
     finally {
         runtime.dispose();
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
     }
 };

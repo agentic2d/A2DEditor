@@ -11,7 +11,6 @@ import { AnimationEditor } from './AnimationEditor';
 import { ObjectPanels } from './ObjectPanels';
 import { EditMenu } from './EditMenu';
 import { tr } from './i18n';
-import { InfoTip } from './InfoTip';
 import { DockWorkspace } from './DockWorkspace';
 import { MeshEditor } from './MeshEditor';
 import { SamplingTools } from './SamplingTools';
@@ -23,6 +22,7 @@ import { PersistentWorkspace } from './PersistentWorkspace';
 import { useSession } from './useSession';
 import { useEffect, useRef, useState } from 'react';
 import { EditorWorkspace } from '../../../packages/edit/src/index';
+import { renderSdkPreview } from '../../../packages/render-webgl/src/sdk-preview';
 import { renderPreview } from '../../../packages/render-webgl/src/preview';
 import { McpConnection } from './McpConnection';
 export function KernelHost() {
@@ -34,11 +34,12 @@ function KernelHostContent({ workspace, statusHost, }: {
     workspace: EditorWorkspace;
     statusHost: HTMLElement | null;
 }) {
+    const pythonSourceZip = useRef<Uint8Array | undefined>(undefined);
     const { map: shortcuts } = useShortcuts();
     useEffect(() => {
         const listener = (event: KeyboardEvent) => {
             if (event.defaultPrevented ||
-                document.querySelector('[role="dialog"]') ||
+                document.querySelector('dialog[open], [role="dialog"]') ||
                 (event.target as HTMLElement).matches('input,textarea,select,[contenteditable="true"]'))
                 return;
             const binding = shortcutBinding(event);
@@ -68,21 +69,53 @@ function KernelHostContent({ workspace, statusHost, }: {
     const { session, state: interaction } = interactionSession;
     const [keyformPreview, setKeyformPreview] = useState<import('../../../packages/model/src/document').EditorDocument | null>(null);
     const [snapshot, setSnapshot] = useState(() => workspace.inspect());
-    const [image, setImage] = useState(''), [error, setError] = useState('');
+    const [image, setImage] = useState<{
+        src: string;
+        revision: number;
+    }>(), [error, setError] = useState('');
     useEffect(() => workspace.subscribe(() => setSnapshot(workspace.inspect())), [workspace]);
+    const [previewVisible, setPreviewVisible] = useState(false);
+    const [previewHost, setPreviewHost] = useState<HTMLElement | null>(null);
     useEffect(() => {
+        if (!previewHost)
+            return;
+        const observer = new IntersectionObserver(([entry]) => setPreviewVisible(!!entry?.isIntersecting));
+        observer.observe(previewHost);
+        return () => observer.disconnect();
+    }, [previewHost]);
+    useEffect(() => {
+        if (!previewVisible)
+            return;
         const controller = new AbortController();
-        try {
-            const preview = renderPreview(snapshot, interaction.parameters, controller.signal);
-            setImage(`data:${preview.mimeType};base64,${preview.data}`);
-            setError('');
-        }
-        catch (error) {
-            setImage('');
-            setError(String(error));
-        }
-        return () => controller.abort();
-    }, [snapshot, interaction.parameters]);
+        const { signal } = controller;
+        const native = !!snapshot.document.authoring?.nativeCascade?.runtimeCanvas;
+        const render = async () => {
+            try {
+                const provider = native ? renderSdkPreview : renderPreview;
+                const preview = await provider(snapshot, interaction.parameters, signal, {
+                    targetLongEdge: 512,
+                });
+                if (signal.aborted)
+                    return;
+                setImage({
+                    src: `data:${preview.mimeType};base64,${preview.data}`,
+                    revision: preview.revision,
+                });
+                setError('');
+            }
+            catch (error) {
+                if (signal.aborted)
+                    return;
+                setImage(undefined);
+                setError(String(error));
+            }
+        };
+        const timer = window.setTimeout(render, native ? 80 : 0);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [snapshot, interaction.parameters, previewVisible]);
     const [connectionHost] = useState(() => document.createElement('div'));
     const [propertiesHost] = useState(() => document.createElement('div'));
     const [historyHost] = useState(() => document.createElement('div'));
@@ -101,10 +134,13 @@ function KernelHostContent({ workspace, statusHost, }: {
             history: <div ref={(node) => node?.append(historyHost)}/>,
             currentTool: <div ref={(node) => node?.append(toolHost)}/>,
             project: (<section id="editor-files" aria-label={tr('File operations')}>
-              <h2>{tr('Import and export')}</h2>
-              <InfoTip text={tr('Workspace help')}/>
-              <A2dFiles session={session} commands={fileCommands} onBusyChange={setFileBusy} onChooseFile={() => window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'project' }))} document={snapshot.document} workspace={{ projectId: snapshot.projectId, history: workspace.linearHistory() }} onImport={(next) => {
+              <A2dFiles session={session} commands={fileCommands} onBusyChange={setFileBusy} onChooseFile={() => window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'project' }))} document={snapshot.document} workspace={{
+                    projectId: snapshot.projectId,
+                    history: workspace.linearHistory(),
+                    pythonSourceZip: pythonSourceZip.current,
+                }} onImport={(next) => {
                     workspace.replace(workspace.inspect().revision, next.projectId, next.history);
+                    pythonSourceZip.current = next.pythonSourceZip;
                     session?.update(session.inspect().revision, {
                         parameters: {},
                         selection: [],
@@ -117,15 +153,14 @@ function KernelHostContent({ workspace, statusHost, }: {
                 <MaterialFolder key={snapshot.projectId} workspace={workspace} model={snapshot.document}/>
               </details>
             </section>),
-            preview: (<>
-              <section id="editor-preview" aria-label={tr('Preview area')}>
-                <McpConnection workspace={workspace} session={session ?? undefined} connectionHost={connectionHost}/>
-                <section data-preview-page data-preview-revision={snapshot.revision} style={{ width: 512, padding: 0 }}>
+            preview: (<section ref={setPreviewHost} id="editor-preview" aria-label={tr('Preview area')}>
+              <McpConnection workspace={workspace} session={session ?? undefined} connectionHost={connectionHost}>
+                <section data-preview-page data-preview-revision={image?.revision} className="preview-still">
                   <output aria-label={tr('Kernel revision')}>revision {snapshot.revision}</output>
-                  {image ? (<img aria-label={tr('Kernel preview')} width={512} height={512} src={image}/>) : (<output role="status">{error}</output>)}
+                  {image ? (<img aria-label={tr('Kernel preview')} width={512} height={512} src={image.src}/>) : (<output role="status">{error}</output>)}
                 </section>
-              </section>
-            </>),
+              </McpConnection>
+            </section>),
             parameters: (<aside id="editor-inspector" aria-label={tr('Parameters')}>
               {snapshot.document.parameters.length === 0 && <p>{tr('No parameters')}</p>}
               <ParameterControls document={snapshot.document} values={interaction.parameters} disabled={interaction.locked || !session} onChange={(id, value) => session?.update(session.inspect().revision, {

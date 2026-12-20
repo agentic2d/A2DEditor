@@ -1,0 +1,26 @@
+.preview-surface {
+  position: relative;
+  width: min(100%, 512px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  background: #1e1e1e;
+}
+.preview-still img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.preview-still > output:first-child {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.preview-surface[data-playing='false'] canvas,
+.preview-surface[data-playing='true'] .preview-still {
+  opacity: 0;
+}
+.playback-stage .preview-surface canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}

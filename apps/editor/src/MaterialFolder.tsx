@@ -1,6 +1,7 @@
+import { EditorDialog } from './EditorDialog';
 import { materialAncestry } from '../../../packages/model/src/material-library';
 import type { EditorDocument, TextureAsset } from '../../../packages/model/src/document';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import { readMaterialFiles } from '../../../packages/edit/src/workspace-material-files';
 import { applyCommand } from '../../../packages/edit/src/commands/registry';
@@ -67,12 +68,43 @@ export function MaterialFolder({ workspace, model, }: {
     const [current, setCurrent] = useState<string | null>(null);
     const [opened, setOpened] = useState<string>();
     const [dragged, setDragged] = useState<string>();
-    const [moveId, setMoveId] = useState<string>();
+    const [moveDraft, setMoveDraft] = useState<{
+        id: string;
+        name: string;
+        target?: string | null;
+        revision: number;
+    }>();
+    const beginMove = ({ id, name }: {
+        id: string;
+        name: string;
+    }) => {
+        setError('');
+        setMoveDraft({ id, name, revision: workspace.inspect().revision });
+    };
+    const formId = useId();
     const [edit, setEdit] = useState<{
         id?: string;
         name: string;
         tags: string;
+        revision: number;
     }>();
+    function beginEdit(item?: {
+        id: string;
+        name: string;
+        tags?: readonly string[];
+    }) {
+        setError('');
+        setEdit({
+            id: item?.id,
+            name: item?.name ?? '',
+            tags: item?.tags?.join(', ') ?? '',
+            revision: workspace.inspect().revision,
+        });
+    }
+    useEffect(() => workspace.subscribeChanges(() => {
+        setMoveDraft(undefined);
+        setEdit(undefined);
+    }), [workspace]);
     const importing = useRef(false);
     const [busy, setBusy] = useState(false);
     const folderId = library.folders.some((entry) => entry.id === current) ? current : null;
@@ -114,15 +146,15 @@ export function MaterialFolder({ workspace, model, }: {
             (item ? item.folderId : folder?.parentId) !== target &&
             !materialAncestry(library, target).some((entry) => entry.id === id));
     }
-    function move(id: string, target: string | null) {
+    function move(id: string, target: string | null, revision = workspace.inspect().revision) {
         if (!accepts(id, target))
             return;
         try {
-            workspace.executeInput(workspace.inspect().revision, [
+            workspace.executeInput(revision, [
                 { type: 'material.edit', action: 'move', ids: [id], parentId: target },
             ]);
             setError('');
-            setMoveId(undefined);
+            setMoveDraft(undefined);
         }
         catch (cause) {
             setError(String(cause));
@@ -243,7 +275,7 @@ export function MaterialFolder({ workspace, model, }: {
       </label>
       <p>{tr('Drop raster files here to import materials')}</p>
       {busy && <span role="status">{tr('Importing materials…')}</span>}
-      {error && <span role="alert">{error}</span>}
+      {!edit && !moveDraft && error && <span role="alert">{error}</span>}
       <input type="search" aria-label="搜索素材" placeholder="按名称或标签搜索" value={query} onChange={(e) => setQuery(e.target.value)}/>
       <nav aria-label="素材路径">
         <button type="button" onClick={() => navigate(null)} {...drop(null)}>
@@ -255,14 +287,22 @@ export function MaterialFolder({ workspace, model, }: {
               {folder.name}
             </button>))}
       </nav>
-      <button type="button" disabled={busy} onClick={() => setEdit({ name: '', tags: '' })}>
+      <button type="button" disabled={busy} onClick={() => beginEdit()}>
         {tr('New material folder')}
       </button>
-      {edit && (<form aria-label={tr('Edit material metadata')} onSubmit={(event) => {
+      {edit && (<EditorDialog title={edit.id ? tr('Edit material metadata') : tr('New material folder')} cancelLabel={tr('Cancel material metadata edit')} onCancel={() => {
+                setEdit(undefined);
+                setError('');
+            }} confirm={{
+                form: formId,
+                label: tr('Save material metadata'),
+                disabled: busy || !edit.name.trim(),
+            }}>
+          <form id={formId} aria-label={tr('Edit material metadata')} onSubmit={(event) => {
                 event.preventDefault();
                 try {
                     const id = edit.id ?? `folder-${crypto.randomUUID()}`;
-                    workspace.executeInput(workspace.inspect().revision, [
+                    workspace.executeInput(edit.revision, [
                         edit.id
                             ? { type: 'material.edit', action: 'rename', ids: [id], name: edit.name }
                             : {
@@ -289,21 +329,17 @@ export function MaterialFolder({ workspace, model, }: {
                     setError(tr('Material metadata rejected'));
                 }
             }}>
-          <label>
-            {tr('Material display name')}
-            <input required maxLength={128} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })}/>
-          </label>
-          <label>
-            {tr('Material comma-separated tags')}
-            <input value={edit.tags} onChange={(e) => setEdit({ ...edit, tags: e.target.value })}/>
-          </label>
-          <button type="submit" disabled={busy || !edit.name.trim()}>
-            {tr('Save material metadata')}
-          </button>
-          <button type="button" onClick={() => setEdit(undefined)}>
-            {tr('Cancel material metadata edit')}
-          </button>
-        </form>)}
+            <label>
+              {tr('Material display name')}
+              <input required maxLength={128} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })}/>
+            </label>
+            <label>
+              {tr('Material comma-separated tags')}
+              <input value={edit.tags} onChange={(e) => setEdit({ ...edit, tags: e.target.value })}/>
+            </label>
+            {error && <span role="alert">{error}</span>}
+          </form>
+        </EditorDialog>)}
       <button type="button" aria-expanded={showTree} onClick={() => setShowTree(!showTree)}>
         {treeLabel}
       </button>
@@ -334,14 +370,10 @@ export function MaterialFolder({ workspace, model, }: {
                 <button type="button" {...drag(folder.id)} onClick={() => navigate(folder.id)}>
                   📁 {folder.name}
                 </button>
-                <button type="button" onClick={() => setEdit({
-                id: folder.id,
-                name: folder.name,
-                tags: folder.tags?.join(', ') ?? '',
-            })}>
+                <button type="button" onClick={() => beginEdit(folder)}>
                   {tr('Edit material metadata')}
                 </button>
-                <button type="button" aria-label={`移动 ${folder.name}`} onClick={() => setMoveId(folder.id)}>
+                <button type="button" aria-label={`移动 ${folder.name}`} onClick={() => beginMove(folder)}>
                   移动
                 </button>
               </li>))}
@@ -365,17 +397,13 @@ export function MaterialFolder({ workspace, model, }: {
           <button type="button" onClick={() => setOpened(undefined)}>
             关闭详情
           </button>
-          <button type="button" onClick={() => setEdit({
-                id: selected.id,
-                name: selected.name,
-                tags: selected.tags?.join(', ') ?? '',
-            })}>
+          <button type="button" onClick={() => beginEdit(selected)}>
             {tr('Edit material metadata')}
           </button>
           <strong>{selected.path}</strong>
           {!!selected.tags?.length && <span>{selected.tags.join('、')}</span>}
           <div className="material-preview">{image(selected)}</div>
-          <button type="button" onClick={() => setMoveId(selected.id)}>
+          <button type="button" onClick={() => beginMove(selected)}>
             移动素材
           </button>
           <strong>使用引用</strong>
@@ -398,25 +426,33 @@ export function MaterialFolder({ workspace, model, }: {
               </ul>) : (<span>无使用引用</span>);
             })()}
         </section>)}
-      {moveId && (<label>
-          移动到{' '}
-          <select value="" onChange={(e) => move(moveId, e.target.value === 'root' ? null : (JSON.parse(e.target.value) as string))}>
-            <option value="" disabled>
-              选择目标文件夹
-            </option>
-            {accepts(moveId, null) && <option value="root">根目录</option>}
-            {library.folders
-                .filter((folder) => accepts(moveId, folder.id))
+      {moveDraft && (<EditorDialog title="移动素材或文件夹" cancelLabel="取消" onCancel={() => setMoveDraft(undefined)} confirm={{
+                label: '确认移动',
+                disabled: moveDraft.target === undefined,
+                action: () => {
+                    if (moveDraft.target !== undefined)
+                        move(moveDraft.id, moveDraft.target, moveDraft.revision);
+                },
+            }}>
+          <p>{moveDraft.name}</p>
+          <label>
+            移动到
+            <select value={JSON.stringify(moveDraft.target) ?? ''} onChange={(e) => setMoveDraft({ ...moveDraft, target: JSON.parse(e.target.value) as string | null })}>
+              <option value="" disabled>
+                选择目标文件夹
+              </option>
+              {accepts(moveDraft.id, null) && <option value="null">根目录</option>}
+              {library.folders
+                .filter((folder) => accepts(moveDraft.id, folder.id))
                 .map((folder) => (<option key={folder.id} value={JSON.stringify(folder.id)}>
-                  {materialAncestry(library, folder.id)
+                    {materialAncestry(library, folder.id)
                     .reverse()
                     .map((entry) => entry.name)
                     .join('/')}
-                </option>))}
-          </select>
-          <button type="button" onClick={() => setMoveId(undefined)}>
-            取消
-          </button>
-        </label>)}
+                  </option>))}
+            </select>
+          </label>
+          {error && <span role="alert">{error}</span>}
+        </EditorDialog>)}
     </div>);
 }

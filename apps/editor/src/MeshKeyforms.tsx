@@ -1,3 +1,4 @@
+import { EditorDialog } from './EditorDialog';
 import { KeyformBrush } from './KeyformBrush';
 import { EditDraft } from '../../../packages/edit/src/draft';
 import { useEffect, useRef, useState } from 'react';
@@ -171,8 +172,26 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
         }}>
         {tr('Preview axis resampling')}
       </button>
-      {pending && (<div role="region" aria-label={tr('Axis resampling preview')}>
+      {pending && (<EditorDialog title={tr('Axis resampling preview')} cancelLabel={tr('Cancel axis resampling')} onCancel={() => setPending(null)} confirm={{
+                label: tr('Confirm axis resampling'),
+                action: () => {
+                    try {
+                        if (kernel.inspect().revision !== pending.revision || mesh.id !== pending.meshId)
+                            throw new Error(tr('Document changed; preview again before confirming.'));
+                        kernel.execute(pending.revision, [pending.preview.command]);
+                        setPending(null);
+                        setError('');
+                    }
+                    catch (e) {
+                        setPending(null);
+                        setError(String(e));
+                    }
+                },
+            }}>
           <p>
+            {mesh.id} · {parameter} → {axisKeys}
+          </p>
+          <p className="warning">
             {tr('Resampling can lose authored detail. This measures local vertex positions only; it does not measure rendered quality.')}
           </p>
           <p>
@@ -187,23 +206,7 @@ export function MeshKeyforms({ kernel, document: doc, session, onPreview, }: {
           <p>
             {tr('Checked poses')}: {pending.preview.checkedPoses}
           </p>
-          <button onClick={() => {
-                try {
-                    if (kernel.inspect().revision !== pending.revision || mesh.id !== pending.meshId)
-                        throw new Error(tr('Document changed; preview again before confirming.'));
-                    kernel.execute(pending.revision, [pending.preview.command]);
-                    setPending(null);
-                    setError('');
-                }
-                catch (e) {
-                    setPending(null);
-                    setError(String(e));
-                }
-            }}>
-            {tr('Confirm axis resampling')}
-          </button>
-          <button onClick={() => setPending(null)}>{tr('Cancel axis resampling')}</button>
-        </div>)}
+        </EditorDialog>)}
       <KeyformBrush document={doc} meshId={mesh.id} slot={slot} kernel={kernel} onPreview={onPreview}/>
       <select aria-label={tr('Edit keyform slot')} value={slot} onChange={(e) => {
             draftRevision.current = null;

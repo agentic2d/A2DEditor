@@ -1,7 +1,7 @@
+import { EditorDialog } from './EditorDialog';
 import type { RuntimeExportReport } from '../../../packages/formats/src/runtime-archive';
 import { QualityFindingDetails } from './QualityFindingDetails';
 import type { EditorSession } from '../../../packages/edit/src/session';
-import { InfoTip } from './InfoTip';
 import { modelPreflight } from '../../../packages/edit/src/preflight';
 import { qualityReport } from '../../../packages/edit/src/quality-report';
 import { tr } from './i18n';
@@ -200,8 +200,8 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
             start({ op: 'export', doc: document });
     };
     useImperativeHandle(commands, () => ({ run }));
+    const thumbnail = preview && (<img src={preview} alt={tr('Archive thumbnail')} onError={() => setPreview(null)} width={128} height={128}/>);
     return (<div className="project-file-controls">
-      <h3>{tr('Runtime package')}</h3>
       <details>
         <summary>
           模型质量预检：{quality.summary.errors} 错误，{quality.summary.warnings} 警告
@@ -232,34 +232,44 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
               {exportReport.report.reasons.map((reason) => (<li key={reason}>{reason}</li>))}
             </ul>)}
         </section>)}
-      <InfoTip text={tr('Workspace format help')}/>
-      <div className="file-actions">
-        <button disabled={busy} onClick={() => run('save')}>
-          {tr('Save workspace')}
-        </button>{' '}
-        <button disabled={busy} onClick={() => run('export')}>
-          {tr('Export runtime')}
-        </button>{' '}
-        {busy && <button onClick={cancel}>{tr('Cancel file operation')}</button>}
-      </div>
-      <div className="file-pickers">
-        {([
-            ['PSD file import', '.psd'],
-            ['Import A2D', '.a2dw,.a2d'],
-        ] as const).map(([label, accept]) => (<label className="file-picker" key={label}>
-            <span>{tr(label)}</span>
-            <input ref={accept === '.psd' ? undefined : archiveInput} type="file" aria-label={tr(label)} accept={accept} disabled={busy} onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (file)
-                    void checkImport(file, accept !== '.psd');
-            }}/>
-          </label>))}
-      </div>
-      {filename && <p className="file-selection">{tr('Selected import file', { filename })}</p>}
-      {pending && (<fieldset className="file-confirmation" disabled={busy}>
-          <legend>{tr('Confirm workspace replacement')}</legend>
-          <p>{tr('Workspace replacement warning')}</p>
+      {busy && <button onClick={cancel}>{tr('Cancel file operation')}</button>}
+      <label className="file-picker">
+        <span>{tr('PSD file import')}</span>
+        <input type="file" aria-label={tr('PSD file import')} accept=".psd" disabled={busy} onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file)
+                void checkImport(file, false);
+        }}/>
+      </label>
+      <input hidden ref={archiveInput} type="file" aria-label={tr('Import A2D')} accept=".a2dw,.a2d" disabled={busy} onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file)
+                void checkImport(file, true);
+        }}/>
+      {pending && (<EditorDialog title={tr('Confirm workspace replacement')} descriptionId="replace-warning" cancelLabel={tr('Discard file selection')} onCancel={cancel} confirm={{
+                label: tr('Replace current workspace'),
+                action: () => {
+                    setPending(null);
+                    if (pending.document !== current.current) {
+                        reportError(tr('Stale import'));
+                        return;
+                    }
+                    try {
+                        onImport(pending.workspace);
+                        setStatus(tr('Workspace imported'));
+                    }
+                    catch (error) {
+                        reportError(tr('File operation failed', { error: String(error) }));
+                    }
+                },
+            }}>
+          <p className="file-selection">{tr('Selected import file', { filename })}</p>
+          <p id="replace-warning" className="warning">
+            {tr('Workspace replacement warning')}
+          </p>
+          {thumbnail}
           {(() => {
                 const incoming = pending.workspace.history.present;
                 const inspection = qualityReport(incoming);
@@ -278,26 +288,8 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
                   </ul>)}
               </>);
             })()}
-
-          <button onClick={() => {
-                setPending(null);
-                if (pending.document !== current.current) {
-                    reportError(tr('Stale import'));
-                    return;
-                }
-                try {
-                    onImport(pending.workspace);
-                    setStatus(tr('Workspace imported'));
-                }
-                catch (error) {
-                    reportError(tr('File operation failed', { error: String(error) }));
-                }
-            }}>
-            {tr('Replace current workspace')}
-          </button>
-          <button onClick={cancel}>{tr('Discard file selection')}</button>
-        </fieldset>)}
-      {preview && (<img src={preview} alt={tr('Archive thumbnail')} onError={() => setPreview((value) => (value === preview ? null : value))} width={128} height={128}/>)}
+        </EditorDialog>)}
+      {!pending && !busy && !error && thumbnail}
       {error ? (<p role="alert" aria-label={tr('File status')}>
           {error}
         </p>) : (<p role="status" aria-label={tr('File status')}>

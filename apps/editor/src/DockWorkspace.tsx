@@ -29,6 +29,36 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
     fileBusy: boolean;
     onFileCommand: (command: FileCommand) => void;
 }) {
+    useEffect(() => {
+        const dismiss = (event: Event) => {
+            const target = event.target;
+            if (!(target instanceof Element))
+                return;
+            for (const menu of document.querySelectorAll<HTMLDetailsElement>('.dock-navigation > details[open]')) {
+                if (!menu.contains(target))
+                    menu.open = false;
+            }
+        };
+        const escape = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || document.querySelector('dialog[open]'))
+                return;
+            const menu = document.querySelector<HTMLDetailsElement>('.dock-navigation > details[open]');
+            if (!menu)
+                return;
+            event.preventDefault();
+            event.stopPropagation();
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
+        };
+        document.addEventListener('pointerdown', dismiss, true);
+        document.addEventListener('click', dismiss, true);
+        document.addEventListener('keydown', escape, true);
+        return () => {
+            document.removeEventListener('pointerdown', dismiss, true);
+            document.removeEventListener('click', dismiss, true);
+            document.removeEventListener('keydown', escape, true);
+        };
+    }, []);
     const hasMotionsRef = useRef(hasMotions);
     const resizeTimeline = useRef<(expanded: boolean) => void>(() => { });
     useEffect(() => {
@@ -174,7 +204,10 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
     }, [containers]);
     return (<>
       <nav aria-label={tr('Workspace navigation')} className="dock-navigation editor-menubar">
-        <details className="edit-menu">
+        <details className="edit-menu" onToggle={(event) => {
+            if (!event.currentTarget.open)
+                event.currentTarget.querySelector('details')?.removeAttribute('open');
+        }}>
           <summary>{tr('File')}</summary>
           <div role="group" aria-label={tr('File')}>
             {([
@@ -226,14 +259,6 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
                 </a>))}
           </div>
         </details>
-      </nav>
-      <nav aria-label={tr('Workspaces')} className="dock-navigation workspace-switcher">
-        {(['editor', 'preview'] as const).map((id) => (<a href={`#${id}`} key={id} aria-current={activeWorkspace === id ? 'true' : undefined} onClick={(event) => {
-                event.preventDefault();
-                reveal.current(id);
-            }}>
-            {tr(id === 'editor' ? 'Edit workspace' : 'SDK preview')}
-          </a>))}
         <details className="edit-menu panel-picker">
           <summary>{tr('Panels')}</summary>
           <div role="group" aria-label={tr('Panels')}>
@@ -264,6 +289,14 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
             </button>
           </div>
         </details>
+      </nav>
+      <nav aria-label={tr('Workspaces')} className="dock-navigation workspace-switcher">
+        {(['editor', 'preview'] as const).map((id) => (<a href={`#${id}`} key={id} aria-current={activeWorkspace === id ? 'true' : undefined} onClick={(event) => {
+                event.preventDefault();
+                reveal.current(id);
+            }}>
+            {tr(id === 'editor' ? 'Edit workspace' : 'SDK preview')}
+          </a>))}
       </nav>
       <div ref={host} className="dock-workspace"/>
       {Object.entries(panels).map(([id, content]) => createPortal(<div className="dock-panel-content">{content}</div>, containers[id]!, id))}

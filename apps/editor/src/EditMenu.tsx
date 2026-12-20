@@ -21,6 +21,7 @@ export function EditMenu({ workspace }: {
         const keydown = (event: KeyboardEvent) => {
             if (event.defaultPrevented ||
                 event.isComposing ||
+                document.querySelector('dialog[open]') ||
                 event.altKey ||
                 !(event.ctrlKey || event.metaKey))
                 return;

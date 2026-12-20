@@ -1,0 +1,82 @@
+dialog.editor-dialog {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  width: min(460px, calc(100vw - 32px));
+  max-height: 85dvh;
+  padding: 22px;
+  color: #ededed;
+  background: #252526;
+  border: 1px solid #535354;
+  border-radius: 9px;
+  box-shadow: 0 16px 60px #0008;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.editor-dialog::backdrop {
+  background: #08090bb3;
+}
+.editor-dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.editor-dialog .file-selection {
+  color: #bdbfc4;
+  margin: 4px 0 16px;
+}
+.editor-dialog .warning {
+  border-left: 3px solid #e3b665;
+  background: #393329;
+  color: #ffdea3;
+  padding: 10px 12px;
+}
+.editor-dialog ul {
+  max-height: 24dvh;
+  overflow: auto;
+}
+.editor-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.editor-dialog footer button {
+  background: #424245;
+  color: white;
+  padding: 8px 14px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.editor-dialog footer .dialog-confirm {
+  background: #16679e;
+}
+.editor-dialog footer button:hover {
+  filter: brightness(1.2);
+}
+.editor-dialog button:focus-visible {
+  outline: 2px solid #86cdff;
+  outline-offset: 2px;
+}
+
+.editor-dialog form label {
+  display: block;
+  margin: 12px 0;
+}
+.editor-dialog input,
+.editor-dialog select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 7px;
+  margin-top: 6px;
+  color: inherit;
+  background: #19191a;
+  border: 1px solid #67676b;
+}
+.editor-dialog footer button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.editor-dialog [role='alert'] {
+  color: #ffb8a6;
+}

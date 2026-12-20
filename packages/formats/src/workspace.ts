@@ -1,4 +1,4 @@
-import { importPythonWorkspace } from './python-workspace';
+import { importPythonWorkspace, saveUnchangedPythonWorkspace } from './python-workspace';
 import { LEGACY_ARCHIVE_FORMAT, isArchiveFormat } from './external-protocol';
 import { exportA2d, importA2d, sha256, A2D_FEATURES, STATIC_ROTATION_FEATURE } from './a2d';
 import { decodeZip, encodeZip } from './zip';
@@ -7,6 +7,7 @@ import { validateDocument, type EditorDocument } from '../../model/src/document'
 import type { History } from '../../edit/src/vertex';
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true });
 export interface Workspace {
+    pythonSourceZip?: Uint8Array;
     projectId: string;
     history: History<EditorDocument>;
     journal?: {
@@ -63,6 +64,11 @@ export async function exportWorkspace(workspace: Workspace, thumbnail?: Uint8Arr
         validateDocument(document);
     if (!/^[a-zA-Z0-9-]{1,64}$/.test(projectId) || history.past.length + history.future.length > 100)
         throw new RangeError('Workspace ID/history budget');
+    if (workspace.pythonSourceZip && !journal && !thumbnail) {
+        const preserved = await saveUnchangedPythonWorkspace(workspace, workspace.pythonSourceZip);
+        if (preserved)
+            return preserved;
+    }
     const files = await decodeZip(unwrapA2D(await exportA2d(runtimeDocument(history.present))).zip);
     const runtimeManifest = JSON.parse(dec.decode(files.get('manifest.json')));
     files.delete('manifest.json');
@@ -204,8 +210,10 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
             throw new RangeError('Unsupported workspace fields; refuse lossy load');
     };
     const m = parse('manifest.json');
-    if (m.workspaceSchemaVersion === 'python-rig-workspace-1')
-        return importPythonWorkspace(unwrapA2D(input).zip);
+    if (m.workspaceSchemaVersion === 'python-rig-workspace-1') {
+        const pythonSourceZip = unwrapA2D(input).zip.slice();
+        return { ...(await importPythonWorkspace(files)), pythonSourceZip };
+    }
     exact(m, [
         'format',
         'kind',

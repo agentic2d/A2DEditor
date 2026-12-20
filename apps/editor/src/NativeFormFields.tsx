@@ -1,3 +1,4 @@
+import { EditorDialog } from './EditorDialog';
 import { NativeBlendEditor } from './NativeBlendEditor';
 import { BezierWarpEditor } from './BezierWarpEditor';
 import { prepareWarpTopology, applyWarpTopology, } from '../../../packages/edit/src/native-warp-topology';
@@ -70,22 +71,29 @@ export function NativeFormFields({ kernel, document: doc, interaction, }: {
             }}>
             预览网格重采样
           </button>
-          {topologyPreview && (<>
-              <output aria-label="Warp 重采样误差">{topologyPreview.error}</output>
-              <button onClick={() => {
-                    try {
-                        applyWarpTopology(kernel, topologyPreview.revision, topologyPreview.id, topologyPreview.columns, topologyPreview.rows);
-                        setTopologyPreview(null);
-                        setError('');
-                    }
-                    catch (e) {
-                        setError(String(e));
-                    }
+          {topologyPreview && (<EditorDialog title="Warp 网格重采样" cancelLabel="取消网格重采样" onCancel={() => setTopologyPreview(null)} confirm={{
+                    label: '确认网格重采样',
+                    disabled: interaction.state.locked,
+                    action: () => {
+                        try {
+                            applyWarpTopology(kernel, topologyPreview.revision, topologyPreview.id, topologyPreview.columns, topologyPreview.rows);
+                            setTopologyPreview(null);
+                            setError('');
+                        }
+                        catch (e) {
+                            setTopologyPreview(null);
+                            setError(String(e));
+                        }
+                    },
                 }}>
-                确认网格重采样
-              </button>
-              <button onClick={() => setTopologyPreview(null)}>取消网格重采样</button>
-            </>)}
+              <p>
+                {topologyPreview.id} 的网格将重采样为 {topologyPreview.columns} 列 ×{' '}
+                {topologyPreview.rows} 行。
+              </p>
+              <p>
+                最大误差 <output aria-label="Warp 重采样误差">{topologyPreview.error}</output>
+              </p>
+            </EditorDialog>)}
         </fieldset>)}
       {node.type === 'warp' && match >= 0 && (<BezierWarpEditor key={`${node.id}:${index}`} kernel={kernel} document={doc} id={node.id} cell={index}/>)}
       <NativeGridEditor key={node.id} kernel={kernel} document={doc} node={node}/>

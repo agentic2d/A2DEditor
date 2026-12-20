@@ -1,3 +1,4 @@
+import './sdk-preview.css';
 import { tr } from './i18n';
 import { createPortal } from 'react-dom';
 import { InfoTip } from './InfoTip';
@@ -9,7 +10,8 @@ import { renderSdkPreview } from '../../../packages/render-webgl/src/sdk-preview
 import { renderPreview } from '../../../packages/render-webgl/src/preview';
 import { createMcpHandler } from '../../../packages/edit/src/mcp';
 import type { EditorKernel, EditorSession } from '../../../packages/edit/src/index';
-export function McpConnection({ workspace, session, connectionHost, }: {
+export function McpConnection({ workspace, session, connectionHost, children, }: {
+    children: React.ReactNode;
     connectionHost?: HTMLElement;
     workspace: EditorKernel;
     session?: EditorSession;
@@ -42,13 +44,21 @@ export function McpConnection({ workspace, session, connectionHost, }: {
         error: '',
     });
     const [copyStatus, setCopyStatus] = useState('');
-    const [motionId, setMotionId] = useState('');
+    const [motionId, setMotionId] = useState(() => workspace.inspect().document.authoring?.motions?.[0]?.id ?? '');
     const [playError, setPlayError] = useState('');
     useEffect(() => {
         const player = new SdkPlayback(workspace, canvas.current!);
         playback.current = player;
         const unsubscribe = player.subscribe(() => setPlayState(player.status()));
+        const off = workspace.subscribeChanges(({ kind }) => {
+            if (kind !== 'replace')
+                return;
+            void player.control({ mode: 'stop' });
+            setPlayError('');
+            setMotionId(workspace.inspect().document.authoring?.motions?.[0]?.id ?? '');
+        });
         return () => {
+            off();
             unsubscribe();
             player.dispose();
             playback.current = null;
@@ -198,7 +208,10 @@ export function McpConnection({ workspace, session, connectionHost, }: {
       </div>
       <fieldset className="playback-stage">
         <legend className="visually-hidden">{tr('Continuous preview')}</legend>
-        <canvas ref={canvas} width={512} height={512} aria-label={tr('SDK motion preview')} style={{ width: '100%', maxWidth: 512 }}/>
+        <div className="preview-surface" data-playing={playState.phase === 'playing' || playState.phase === 'paused'}>
+          {children}
+          <canvas ref={canvas} width={512} height={512} aria-label={tr('SDK motion preview')} style={{ width: '100%', maxWidth: 512 }}/>
+        </div>
         <div className="playback-transport">
           <label>
             {tr('Motion')}
