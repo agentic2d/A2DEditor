@@ -123,7 +123,7 @@
         }
         return { index: i, fraction: 0 };
     }
-    const je = Math.fround;
+    const Se = Math.fround;
     function X(e, o) {
         let a = [{ linearIndex: 0, weight: 1 }], l = 1;
         for (const n of e.axes) {
@@ -160,13 +160,13 @@
             if (!t)
                 throw new RangeError("Missing selected cell");
             for (let s = 0; s < l; s++)
-                i[s] = je(i[s] + je(t[s] * d.weight));
+                i[s] = Se(i[s] + Se(t[s] * d.weight));
         }
         if (i.some(d => !Number.isFinite(d)))
             throw new RangeError("Position sampling overflow");
         return i;
     }
-    function Se(e, o, a) { return tr(e, o, ir(e.limits ?? [], l => a[l])); }
+    function je(e, o, a) { return tr(e, o, ir(e.limits ?? [], l => a[l])); }
     const pe = (e, o) => e[o] ?? (o === "angleDegrees" ? 0 : 1), we = (e, o, a) => e[o] ?? Array(a).fill(o === "multiplyColor" ? 1 : 0);
     function dr(e, o, a, l) {
         if (!e.blendShapes?.length)
@@ -180,20 +180,20 @@
         }
         const t = c => re(n, d.map(f => Float32Array.of(pe(f, c), 0)), l)[0], s = (c, f) => re(n, d.map(g => Float32Array.from(we(g, c, f))), l), r = { ...o };
         for (const c of e.blendShapes)
-            for (const f of Se(c, a[c.parameterId], a)) {
+            for (const f of je(c, a[c.parameterId], a)) {
                 const g = c.forms[f.index];
                 if (g) {
                     for (const h of ["opacity", "angleDegrees", "scale"]) {
                         if (e.type === "warp" && h !== "opacity")
                             continue;
-                        const u = (pe(g, h) - t(h)) * f.weight;
-                        r[h] = (r[h] ?? pe(o, h)) + u;
+                        const m = (pe(g, h) - t(h)) * f.weight;
+                        r[h] = (r[h] ?? pe(o, h)) + m;
                     }
-                    for (const [h, u] of [["origin", 2], ["controlPoints", e.type === "warp" ? 2 * (e.rows + 1) * (e.columns + 1) : 0], ["multiplyColor", 4], ["screenColor", 4]]) {
+                    for (const [h, m] of [["origin", 2], ["controlPoints", e.type === "warp" ? 2 * (e.rows + 1) * (e.columns + 1) : 0], ["multiplyColor", 4], ["screenColor", 4]]) {
                         if (e.type === "warp" && h === "origin" || e.type === "rotation" && h === "controlPoints")
                             continue;
-                        const m = s(h, u), p = we(g, h, u), y = we(r, h, u);
-                        r[h] = Array.from({ length: u }, (b, w) => h.endsWith("Color") && w === 3 ? y[w] : y[w] + (p[w] - m[w]) * f.weight);
+                        const u = s(h, m), p = we(g, h, m), y = we(r, h, m);
+                        r[h] = Array.from({ length: m }, (w, b) => h.endsWith("Color") && b === 3 ? y[b] : y[b] + (p[b] - u[b]) * f.weight);
                     }
                 }
             }
@@ -246,11 +246,11 @@
                 throw new RangeError("Missing object blend channel reference");
             let c = 0, f = 0;
             const g = [0, 0, 0], h = [0, 0, 0];
-            for (const u of r) {
-                const m = s.forms[u.linearIndex];
-                c += u.weight * m.opacity, "drawOrder" in m && (f += u.weight * m.drawOrder);
+            for (const m of r) {
+                const u = s.forms[m.linearIndex];
+                c += m.weight * u.opacity, "drawOrder" in u && (f += m.weight * u.drawOrder);
                 for (let p = 0; p < 3; p++)
-                    g[p] += u.weight * (m.multiply?.[p] ?? 1), h[p] += u.weight * (m.screen?.[p] ?? 0);
+                    g[p] += m.weight * (u.multiply?.[p] ?? 1), h[p] += m.weight * (u.screen?.[p] ?? 0);
             }
             t.opacity = i ? c : t.opacity * c, t.multiply = g, t.screen = h, i || (t.drawOrder = f);
         }
@@ -270,7 +270,7 @@
         const i = cr(e, a), d = gr(e, o);
         for (const t of l) {
             const s = { ...t.binding, id: t.id, forms: t.binding.forms.map(() => null) };
-            for (const r of Se(s, i[s.parameterId], i)) {
+            for (const r of je(s, i[s.parameterId], i)) {
                 const c = t.binding.forms[r.index];
                 c && hr(n, c, d, r.weight);
             }
@@ -341,8 +341,8 @@
             if (h?.kind !== "Color")
                 continue;
             f = !0;
-            const u = h.color;
-            s += u.red * g.weight, r += u.green * g.weight, c += u.blue * g.weight;
+            const m = h.color;
+            s += m.red * g.weight, r += m.green * g.weight, c += m.blue * g.weight;
         }
         return f ? { red: s, green: r, blue: c } : a;
     }
@@ -363,7 +363,7 @@
         const l = Pe(e), n = G(e.grid.axes), i = X(n, o);
         if (!i)
             throw new RangeError("Native pose out of grid");
-        const d = c => { let f = c; const g = n.axes.map(h => { const u = f % h.keys.length; return f = Math.floor(f / h.keys.length), u; }); return l.grid.cells.find(h => h.coordinate.every((u, m) => u === g[m])).form; }, t = (c, f, g) => Array.from({ length: f }, (h, u) => i.reduce((m, p) => m + (d(p.linearIndex)[c]?.[u] ?? g) * p.weight, 0)), s = d(i[0].linearIndex), r = { opacity: i.reduce((c, f) => c + (d(f.linearIndex).opacity ?? 1) * f.weight, 0), multiplyColor: t("multiplyColor", 4, 1), screenColor: t("screenColor", 4, 0), ...e.type === "warp" ? { controlPoints: t("controlPoints", 2 * (e.rows + 1) * (e.columns + 1), 0) } : { origin: t("origin", 2, 0), angleDegrees: i.reduce((c, f) => c + (d(f.linearIndex).angleDegrees ?? 0) * f.weight, 0), scale: i.reduce((c, f) => c + (d(f.linearIndex).scale ?? 1) * f.weight, 0), reflectX: s.reflectX ?? !1, reflectY: s.reflectY ?? !1 } };
+        const d = c => { let f = c; const g = n.axes.map(h => { const m = f % h.keys.length; return f = Math.floor(f / h.keys.length), m; }); return l.grid.cells.find(h => h.coordinate.every((m, u) => m === g[u])).form; }, t = (c, f, g) => Array.from({ length: f }, (h, m) => i.reduce((u, p) => u + (d(p.linearIndex)[c]?.[m] ?? g) * p.weight, 0)), s = d(i[0].linearIndex), r = { opacity: i.reduce((c, f) => c + (d(f.linearIndex).opacity ?? 1) * f.weight, 0), multiplyColor: t("multiplyColor", 4, 1), screenColor: t("screenColor", 4, 0), ...e.type === "warp" ? { controlPoints: t("controlPoints", 2 * (e.rows + 1) * (e.columns + 1), 0) } : { origin: t("origin", 2, 0), angleDegrees: i.reduce((c, f) => c + (d(f.linearIndex).angleDegrees ?? 0) * f.weight, 0), scale: i.reduce((c, f) => c + (d(f.linearIndex).scale ?? 1) * f.weight, 0), reflectX: s.reflectX ?? !1, reflectY: s.reflectY ?? !1 } };
         return { ...e, geometryOverrides: void 0, channelOverrides: void 0, blendShapes: void 0, grid: { axes: [], cells: [{ coordinate: [], form: dr(e, r, o, a) }] } };
     }
     function vr(e, o) {
@@ -424,92 +424,92 @@
         }
         return s ? { originX: n, originY: i, angle: d, scale: t } : null;
     }
-    const E = Math.imul, J = e => e | 0;
+    const x = Math.imul, J = e => e | 0;
     function ve(e, o, a, l, n, i, d, t) {
         if (n < 0 || i < 0 || n >= 1 || i >= 1)
             return !1;
-        const s = o + 1 | 0, r = o * n, c = a * i, f = r - J(r), g = c - J(c), h = E(J(c), s) + J(r) | 0, u = E(h, 2), m = E(h + 1 | 0, 2), p = E(h + s | 0, 2), y = E((h + s | 0) + 1 | 0, 2);
+        const s = o + 1 | 0, r = o * n, c = a * i, f = r - J(r), g = c - J(c), h = x(J(c), s) + J(r) | 0, m = x(h, 2), u = x(h + 1 | 0, 2), p = x(h + s | 0, 2), y = x((h + s | 0) + 1 | 0, 2);
         if (l) {
-            const b = 1 - g;
-            d[t] = e[m] * f * b + e[u] * (1 - f) * b + e[p] * (1 - f) * g + e[y] * f * g, d[t + 1 | 0] = b * e[m + 1 | 0] * f + e[u + 1 | 0] * (1 - f) * b + (1 - f) * e[p + 1 | 0] * g + f * e[y + 1 | 0] * g;
+            const w = 1 - g;
+            d[t] = e[u] * f * w + e[m] * (1 - f) * w + e[p] * (1 - f) * g + e[y] * f * g, d[t + 1 | 0] = w * e[u + 1 | 0] * f + e[m + 1 | 0] * (1 - f) * w + (1 - f) * e[p + 1 | 0] * g + f * e[y + 1 | 0] * g;
         }
         else if (f + g <= 1)
-            d[t] = e[m] * f + e[u] * (1 - f - g) + e[p] * g, d[t + 1 | 0] = (1 - f - g) * e[u + 1 | 0] + e[m + 1 | 0] * f + e[p + 1 | 0] * g;
+            d[t] = e[u] * f + e[m] * (1 - f - g) + e[p] * g, d[t + 1 | 0] = (1 - f - g) * e[m + 1 | 0] + e[u + 1 | 0] * f + e[p + 1 | 0] * g;
         else {
-            const b = f - 1 + g;
-            d[t] = e[p] * (1 - f) + e[y] * b + e[m] * (1 - g), d[t + 1 | 0] = b * e[y + 1 | 0] + (1 - f) * e[p + 1 | 0] + (1 - g) * e[m + 1 | 0];
+            const w = f - 1 + g;
+            d[t] = e[p] * (1 - f) + e[y] * w + e[u] * (1 - g), d[t + 1 | 0] = w * e[y + 1 | 0] + (1 - f) * e[p + 1 | 0] + (1 - g) * e[u + 1 | 0];
         }
         return !0;
     }
     function Ie(e, o, a, l, n, i, d) {
-        const t = o + 1 | 0, s = E(a, t), r = e[0], c = e[1], f = e[E(o, 2)], g = e[E(o, 2) + 1 | 0], h = e[E(s, 2)], u = e[E(s, 2) + 1 | 0], m = e[E(o + s | 0, 2)], p = e[E(o + s | 0, 2) + 1 | 0], y = o * l, b = a * n, w = (m - r + (f - h)) * .5, v = (m - r - (f - h)) * .5, k = (p - c + (g - u)) * .5, R = (p - c - (g - u)) * .5, S = (r + f + h + m) * .25 - (m - r) * .5, M = (c + g + u + p) * .25 - (p - c) * .5;
+        const t = o + 1 | 0, s = x(a, t), r = e[0], c = e[1], f = e[x(o, 2)], g = e[x(o, 2) + 1 | 0], h = e[x(s, 2)], m = e[x(s, 2) + 1 | 0], u = e[x(o + s | 0, 2)], p = e[x(o + s | 0, 2) + 1 | 0], y = o * l, w = a * n, b = (u - r + (f - h)) * .5, v = (u - r - (f - h)) * .5, I = (p - c + (g - m)) * .5, A = (p - c - (g - m)) * .5, j = (r + f + h + u) * .25 - (u - r) * .5, M = (c + g + m + p) * .25 - (p - c) * .5;
         if (l <= -2 || l >= 3 || n <= -2 || n >= 3) {
-            i[d] = w * l + S + v * n, i[d + 1 | 0] = R * n + k * l + M;
+            i[d] = b * l + j + v * n, i[d + 1 | 0] = A * n + I * l + M;
             return;
         }
-        let F = 0, D = 0, z = 0, W = 0, H = 0, U = 0, P = 0, L = 0, B = 0, C = 0;
+        let F = 0, L = 0, z = 0, W = 0, H = 0, U = 0, P = 0, D = 0, B = 0, C = 0;
         if (l <= 0)
-            if (F = (l + 2) * .5, B = S - 2 * w, C = M - 2 * k, n <= 0)
-                P = r, L = c, D = (n + 2) * .5, H = S - 2 * v, z = B - 2 * v, U = M - 2 * R, W = C - 2 * R;
+            if (F = (l + 2) * .5, B = j - 2 * b, C = M - 2 * I, n <= 0)
+                P = r, D = c, L = (n + 2) * .5, H = j - 2 * v, z = B - 2 * v, U = M - 2 * A, W = C - 2 * A;
             else if (n < 1) {
-                let A = J(b), T, j;
-                a === A ? (A = a - 1 | 0, j = a, T = a) : (j = A + 1 | 0, T = A + 1 | 0), D = b - A;
-                const V = A / a;
-                H = e[E(E(A, t), 2)], U = e[E(E(A, t), 2) + 1 | 0], P = e[E(E(j, t), 2)], L = e[E(E(j, t), 2) + 1 | 0], z = V * v + B, W = V * R + C, B = T / a * v + B, C = T / a * R + C;
+                let R = J(w), T, S;
+                a === R ? (R = a - 1 | 0, S = a, T = a) : (S = R + 1 | 0, T = R + 1 | 0), L = w - R;
+                const V = R / a;
+                H = e[x(x(R, t), 2)], U = e[x(x(R, t), 2) + 1 | 0], P = e[x(x(S, t), 2)], D = e[x(x(S, t), 2) + 1 | 0], z = V * v + B, W = V * A + C, B = T / a * v + B, C = T / a * A + C;
             }
             else
-                H = h, U = u, D = (n - 1) * .5, z = B + v, W = C + R, B = 3 * v + B, P = 3 * v + S, C = 3 * R + C, L = 3 * R + M;
+                H = h, U = m, L = (n - 1) * .5, z = B + v, W = C + A, B = 3 * v + B, P = 3 * v + j, C = 3 * A + C, D = 3 * A + M;
         else if (l < 1)
             if (n <= 0) {
-                let A = J(y), T, j, V;
-                o === A ? (A = o - 1 | 0, T = f, j = g, V = o) : (T = e[E(A + 1 | 0, 2)], j = e[E(A + 1 | 0, 2) + 1 | 0], V = A + 1 | 0), L = j, D = (n + 2) * .5, F = y - A;
-                const ee = A / o;
-                B = e[E(A, 2)], C = e[E(A, 2) + 1 | 0], P = T, z = ee * w + S - 2 * v, W = ee * k + M - 2 * R, H = V / o * w + S - 2 * v, U = V / o * k + M - 2 * R;
+                let R = J(y), T, S, V;
+                o === R ? (R = o - 1 | 0, T = f, S = g, V = o) : (T = e[x(R + 1 | 0, 2)], S = e[x(R + 1 | 0, 2) + 1 | 0], V = R + 1 | 0), D = S, L = (n + 2) * .5, F = y - R;
+                const ee = R / o;
+                B = e[x(R, 2)], C = e[x(R, 2) + 1 | 0], P = T, z = ee * b + j - 2 * v, W = ee * I + M - 2 * A, H = V / o * b + j - 2 * v, U = V / o * I + M - 2 * A;
             }
             else if (n >= 1) {
-                let A = J(y), T, j;
-                o === A ? (A = o - 1 | 0, j = o, T = o) : (j = A + 1 | 0, T = A + 1 | 0), D = (n - 1) * .5, F = y - A;
-                const V = A / o;
-                z = e[E(A + s | 0, 2)], W = e[E(A + s | 0, 2) + 1 | 0], H = e[E(s + j | 0, 2)], U = e[E(s + j | 0, 2) + 1 | 0], P = T / o * w + S + 3 * v, B = V * w + S + 3 * v, C = V * k + M + 3 * R, L = T / o * k + M + 3 * R;
+                let R = J(y), T, S;
+                o === R ? (R = o - 1 | 0, S = o, T = o) : (S = R + 1 | 0, T = R + 1 | 0), L = (n - 1) * .5, F = y - R;
+                const V = R / o;
+                z = e[x(R + s | 0, 2)], W = e[x(R + s | 0, 2) + 1 | 0], H = e[x(s + S | 0, 2)], U = e[x(s + S | 0, 2) + 1 | 0], P = T / o * b + j + 3 * v, B = V * b + j + 3 * v, C = V * I + M + 3 * A, D = T / o * I + M + 3 * A;
             }
             else {
-                i[d] = S + w * l + v * n, i[d + 1 | 0] = M + R * n + k * l;
+                i[d] = j + b * l + v * n, i[d + 1 | 0] = M + A * n + I * l;
                 return;
             }
-        else if (F = (l - 1) * .5, P = 3 * w + S, L = 3 * k + M, n <= 0)
-            B = f, C = g, D = (n + 2) * .5, z = S + w - 2 * v, H = P - 2 * v, U = L - 2 * R, W = M + k - 2 * R;
+        else if (F = (l - 1) * .5, P = 3 * b + j, D = 3 * I + M, n <= 0)
+            B = f, C = g, L = (n + 2) * .5, z = j + b - 2 * v, H = P - 2 * v, U = D - 2 * A, W = M + I - 2 * A;
         else if (n < 1) {
-            let A = J(b), T, j;
-            a === A ? (A = a - 1 | 0, j = a, T = a) : (j = A + 1 | 0, T = A + 1 | 0), D = b - A, z = e[E(E(A, t) + o | 0, 2)], W = e[E(E(A, t) + o | 0, 2) + 1 | 0], B = e[E(E(j, t) + o | 0, 2)], C = e[E(E(j, t) + o | 0, 2) + 1 | 0];
-            const V = A / a;
-            H = V * v + P, U = V * R + L, P = T / a * v + P, L = T / a * R + L;
+            let R = J(w), T, S;
+            a === R ? (R = a - 1 | 0, S = a, T = a) : (S = R + 1 | 0, T = R + 1 | 0), L = w - R, z = e[x(x(R, t) + o | 0, 2)], W = e[x(x(R, t) + o | 0, 2) + 1 | 0], B = e[x(x(S, t) + o | 0, 2)], C = e[x(x(S, t) + o | 0, 2) + 1 | 0];
+            const V = R / a;
+            H = V * v + P, U = V * A + D, P = T / a * v + P, D = T / a * A + D;
         }
         else
-            z = m, W = p, D = (n - 1) * .5, H = P + v, U = L + R, B = S + w + 3 * v, P = 3 * v + P, C = M + k + 3 * R, L = 3 * R + L;
-        F + D <= 1 ? (i[d] = (H - z) * F + z + (B - z) * D, i[d + 1 | 0] = (U - W) * F + W + (C - W) * D) : (i[d] = (B - P) * (1 - F) + P + (H - P) * (1 - D), i[d + 1 | 0] = (1 - F) * (C - L) + L + (1 - D) * (U - L));
+            z = u, W = p, L = (n - 1) * .5, H = P + v, U = D + A, B = j + b + 3 * v, P = 3 * v + P, C = M + I + 3 * A, D = 3 * A + D;
+        F + L <= 1 ? (i[d] = (H - z) * F + z + (B - z) * L, i[d + 1 | 0] = (U - W) * F + W + (C - W) * L) : (i[d] = (B - P) * (1 - F) + P + (H - P) * (1 - L), i[d + 1 | 0] = (1 - F) * (C - D) + D + (1 - L) * (U - D));
     }
-    const Le = Math.imul;
+    const De = Math.imul;
     function q(e, o, a, l, n, i, d, t) { ve(e, o, a, l, n, i, d, t) || Ie(e, o, a, n, i, d, t); }
     function Rr(e, o, a, l, n, i) {
         var d = Ae(e.cp), t = l[n], s = l[n + 1 | 0], r = t, c = s, f = 34028235e31, g = 0;
         if (g < 20)
             e: do {
                 g = g + 1 | 0, q(e.cp, e.cols, e.rows, e.bilinear, t, s, i, 0);
-                var h = i[0] - o, u = i[1] - a, m = h * h + u * u;
-                if (m < f && (f = m, r = t, c = s), m <= d)
+                var h = i[0] - o, m = i[1] - a, u = h * h + m * m;
+                if (u < f && (f = u, r = t, c = s), u <= d)
                     break e;
                 q(e.cp, e.cols, e.rows, e.bilinear, t + 1e-4, s, i, 0);
-                var p = (i[0] - (h + o)) / 1e-4, y = (i[1] - (u + a)) / 1e-4;
+                var p = (i[0] - (h + o)) / 1e-4, y = (i[1] - (m + a)) / 1e-4;
                 q(e.cp, e.cols, e.rows, e.bilinear, t, s + 1e-4, i, 0);
-                var b = (i[0] - (h + o)) / 1e-4, w = (i[1] - (u + a)) / 1e-4, v = p * w - b * y;
+                var w = (i[0] - (h + o)) / 1e-4, b = (i[1] - (m + a)) / 1e-4, v = p * b - w * y;
                 if (Math.abs(v) < 1e-12)
                     break e;
-                var k = (-h * w + b * u) / v, R = (-u * p + y * h) / v, S = k * k + R * R, M = Math.sqrt(S);
+                var I = (-h * b + w * m) / v, A = (-m * p + y * h) / v, j = I * I + A * A, M = Math.sqrt(j);
                 if (M > .5) {
                     var F = .5 / M;
-                    k = k * F, R = R * F;
+                    I = I * F, A = A * F;
                 }
-                t = t + k, s = s + R;
+                t = t + I, s = s + A;
             } while (g < 20);
         l[n] = r, l[n + 1 | 0] = c;
     }
@@ -518,16 +518,16 @@
         if (g < 24)
             e: do {
                 g = g + 1 | 0, q(e.cp, e.cols, e.rows, e.bilinear, t, s, d, 0);
-                var h = d[0] - o, u = d[1] - a, m = h * h + u * u;
-                if (m < f && (f = m, r = t, c = s), m <= i)
+                var h = d[0] - o, m = d[1] - a, u = h * h + m * m;
+                if (u < f && (f = u, r = t, c = s), u <= i)
                     break e;
                 q(e.cp, e.cols, e.rows, e.bilinear, t + 1e-4, s, d, 0);
-                var p = (d[0] - (h + o)) / 1e-4, y = (d[1] - (u + a)) / 1e-4;
+                var p = (d[0] - (h + o)) / 1e-4, y = (d[1] - (m + a)) / 1e-4;
                 q(e.cp, e.cols, e.rows, e.bilinear, t, s + 1e-4, d, 0);
-                var b = (d[0] - (h + o)) / 1e-4, w = (d[1] - (u + a)) / 1e-4, v = p * w - b * y;
+                var w = (d[0] - (h + o)) / 1e-4, b = (d[1] - (m + a)) / 1e-4, v = p * b - w * y;
                 if (Math.abs(v) < 1e-12)
                     break e;
-                t = t + (-h * w + b * u) / v, s = s + (-u * p + y * h) / v;
+                t = t + (-h * b + w * m) / v, s = s + (-m * p + y * h) / v;
             } while (g < 24);
         l[n] = r, l[n + 1 | 0] = c;
     }
@@ -537,7 +537,7 @@
             do {
                 var t = d;
                 d = d + 1 | 0;
-                var s = e[Le(t, 2)], r = e[Le(t, 2) + 1 | 0], c = o;
+                var s = e[De(t, 2)], r = e[De(t, 2) + 1 | 0], c = o;
                 o = Math.min(c, s);
                 var f = a;
                 a = Math.max(f, s);
@@ -546,8 +546,8 @@
                 var h = n;
                 n = Math.max(h, r);
             } while (d < i);
-        var u = a - o, m = n - l, p = Math.max(u, m), y = 1e-5 * p, b = Math.max(y, 1e-6);
-        return b * b;
+        var m = a - o, u = n - l, p = Math.max(m, u), y = 1e-5 * p, w = Math.max(y, 1e-6);
+        return w * w;
     }
     function kr(e, o, a, l, n, i) {
         if (!Number.isInteger(o) || !Number.isInteger(a) || o < 1 || a < 1 || e.length !== 2 * (o + 1) * (a + 1) || [...e, ...n, ...i].some(r => !Number.isFinite(r)))
@@ -570,7 +570,7 @@
         return { local: d, residual: r, converged: r * r <= t };
     }
     const O = Math.fround;
-    function De(e) {
+    function Le(e) {
         const { angleDegrees: o, scale: a, flipX: l, flipY: n, ox: i, oy: d } = e;
         if (![o, a, i, d].every(h => Number.isFinite(O(h))))
             throw new RangeError("Invalid rotation");
@@ -578,7 +578,7 @@
         return { c12: O(O(r * c) * f), c13: O(O(g * r) * c), c14: O(O(f * c) * s), c15: O(O(-s * c) * g), ox: O(i), oy: O(d) };
     }
     function Be(e, o, a) { return o = O(o), a = O(a), [O(O(O(e.c15 * a) + O(e.c12 * o)) + e.ox), O(O(O(a * e.c13) + O(o * e.c14)) + e.oy)]; }
-    const x = Math.fround, ae = x(3.1415927);
+    const k = Math.fround, ae = k(3.1415927);
     function Mr(e, o) {
         const a = new Float32Array(e.controlPoints);
         if (!Number.isInteger(e.cols) || !Number.isInteger(e.rows) || e.cols < 1 || e.rows < 1 || a.length !== 2 * (e.cols + 1) * (e.rows + 1) || a.some(l => !Number.isFinite(l)))
@@ -588,38 +588,38 @@
                 const n = o.apply(a[l], a[l + 1]);
                 a[l] = n[0], a[l + 1] = n[1];
             }
-        return { type: "warp", accY: o?.accY ?? 1, inverse(l, n, i, d = !1) { const t = (d ? Nr : kr)(a, e.cols, e.rows, e.bilinear, [l, n], i); return { ...t, local: [t.local[0], t.local[1]] }; }, apply(l, n) { const i = new Float32Array(2); return ve(a, e.cols, e.rows, e.bilinear, x(l), x(n), i, 0) || Ie(a, e.cols, e.rows, x(l), x(n), i, 0), [i[0], i[1]]; } };
+        return { type: "warp", accY: o?.accY ?? 1, inverse(l, n, i, d = !1) { const t = (d ? Nr : kr)(a, e.cols, e.rows, e.bilinear, [l, n], i); return { ...t, local: [t.local[0], t.local[1]] }; }, apply(l, n) { const i = new Float32Array(2); return ve(a, e.cols, e.rows, e.bilinear, k(l), k(n), i, 0) || Ie(a, e.cols, e.rows, k(l), k(n), i, 0), [i[0], i[1]]; } };
     }
     function Or(e, o) {
         const a = e.transform;
-        let l = x(a.ox), n = x(a.oy), i = x(a.angleDegrees);
-        const d = x((o?.accY ?? 1) * x(a.scale));
+        let l = k(a.ox), n = k(a.oy), i = k(a.angleDegrees);
+        const d = k((o?.accY ?? 1) * k(a.scale));
         if (o) {
-            const s = x(o.type === "rotation" ? -10 : -.1), r = o.apply(l, n);
-            let c = 0, f = 0, g = x(1);
-            for (let u = 0; u < 10; u++) {
-                let m = o.apply(l, x(n + x(s * g)));
-                if (c = x(m[0] - r[0]), f = x(m[1] - r[1]), c !== 0 || f !== 0 || (m = o.apply(l, x(n - x(s * g))), c = x(r[0] - m[0]), f = x(r[1] - m[1]), c !== 0 || f !== 0))
+            const s = k(o.type === "rotation" ? -10 : -.1), r = o.apply(l, n);
+            let c = 0, f = 0, g = k(1);
+            for (let m = 0; m < 10; m++) {
+                let u = o.apply(l, k(n + k(s * g)));
+                if (c = k(u[0] - r[0]), f = k(u[1] - r[1]), c !== 0 || f !== 0 || (u = o.apply(l, k(n - k(s * g))), c = k(r[0] - u[0]), f = k(r[1] - u[1]), c !== 0 || f !== 0))
                     break;
-                g = x(g * x(.1));
+                g = k(g * k(.1));
             }
-            let h = x(x(Math.atan2(s, 0)) - x(Math.atan2(f, c)));
+            let h = k(k(Math.atan2(s, 0)) - k(Math.atan2(f, c)));
             for (; h > ae;)
-                h = x(h - x(2 * ae));
+                h = k(h - k(2 * ae));
             for (; h < -ae;)
-                h = x(h + x(2 * ae));
-            i = x(i - x(x(h * 180) / ae)), l = r[0], n = r[1];
+                h = k(h + k(2 * ae));
+            i = k(i - k(k(h * 180) / ae)), l = r[0], n = r[1];
         }
-        const t = De({ ...a, angleDegrees: i, scale: d, ox: l, oy: n });
+        const t = Le({ ...a, angleDegrees: i, scale: d, ox: l, oy: n });
         return { type: "rotation", accY: d, apply: (s, r) => Be(t, s, r), inverse(s, r, c) {
                 const f = t.c12 * t.c13 - t.c15 * t.c14;
                 if (Math.abs(f) < 1e-12)
                     return { local: c, residual: Math.hypot(s - t.ox, r - t.oy), converged: !1 };
-                const g = s - t.ox, h = r - t.oy, u = [x((g * t.c13 - t.c15 * h) / f), x((t.c12 * h - t.c14 * g) / f)], m = Be(t, ...u);
-                return { local: u, residual: Math.hypot(m[0] - s, m[1] - r), converged: !0 };
+                const g = s - t.ox, h = r - t.oy, m = [k((g * t.c13 - t.c15 * h) / f), k((t.c12 * h - t.c14 * g) / f)], u = Be(t, ...m);
+                return { local: m, residual: Math.hypot(u[0] - s, u[1] - r), converged: !0 };
             } };
     }
-    function jr(e) {
+    function Sr(e) {
         const o = new Map(e.map(i => [i.id, i]));
         if (o.size !== e.length)
             throw new RangeError("Duplicate cascade ID");
@@ -661,7 +661,7 @@
                 throw new RangeError("Incomplete rig grid");
         return a;
     }
-    function Sr(e, o = {}) {
+    function jr(e, o = {}) {
         const a = {};
         for (const n of e.parameters) {
             const i = o[n.id] ?? n.default;
@@ -683,15 +683,15 @@
                 let c = 0;
                 for (let f = 0; f < d.axes.length; f++) {
                     const g = d.axes[f], h = a[g.parameterId];
-                    let u = 0;
-                    for (; u + 1 < g.keys.length && g.keys[u + 1] <= h;)
-                        u++;
-                    c += u * d.axes.slice(0, f).reduce((m, p) => m * p.keys.length, 1);
+                    let m = 0;
+                    for (; m + 1 < g.keys.length && g.keys[m + 1] <= h;)
+                        m++;
+                    c += m * d.axes.slice(0, f).reduce((u, p) => u * p.keys.length, 1);
                 }
                 return { id: n.id, parentId: n.parentId, type: "rotation", transform: { ox: r.originX, oy: r.originY, angleDegrees: Math.fround((n.baseAngle ?? 0) + r.angle), scale: r.scale, flipX: i[c].reflectX ?? !1, flipY: i[c].reflectY ?? !1 } };
             }), values: a };
     }
-    function Fr(e, o = {}) { const { nodes: a, values: l } = Sr(e, o); return { worlds: jr(a), values: l }; }
+    function Fr(e, o = {}) { const { nodes: a, values: l } = jr(e, o); return { worlds: Sr(a), values: l }; }
     function Cr(e, o = {}) {
         const { worlds: a, values: l } = Fr(e, o);
         return e.drawables.map(n => {
@@ -718,7 +718,7 @@
                 let d = i;
                 if (i.channelGrids) {
                     const t = new Map(Object.entries(i.channelGrids).map(([r, c]) => [r, { axes: G(c.axes).axes, cells: c.cells }])), s = r => n[r] ?? 0;
-                    d = { ...i, grid: { ...i.grid, cells: i.grid.cells.map(r => { const c = { ...r.form, ...i.channelOverrides }, f = (g, h) => { const u = yr(t, g, { red: h[0], green: h[1], blue: h[2] }, s); return [u.red, u.green, u.blue]; }; return { ...r, form: { ...r.form, opacity: pr(t, "opacity", c.opacity ?? 1, s), reflectX: Te(t, "reflectX", c.reflectX ?? !1, s), reflectY: Te(t, "reflectY", c.reflectY ?? !1, s), multiplyColor: f("multiplyColor", c.multiplyColor ?? [1, 1, 1]), screenColor: f("screenColor", c.screenColor ?? [0, 0, 0]) } }; }) }, channelOverrides: void 0 };
+                    d = { ...i, grid: { ...i.grid, cells: i.grid.cells.map(r => { const c = { ...r.form, ...i.channelOverrides }, f = (g, h) => { const m = yr(t, g, { red: h[0], green: h[1], blue: h[2] }, s); return [m.red, m.green, m.blue]; }; return { ...r, form: { ...r.form, opacity: pr(t, "opacity", c.opacity ?? 1, s), reflectX: Te(t, "reflectX", c.reflectX ?? !1, s), reflectY: Te(t, "reflectY", c.reflectY ?? !1, s), multiplyColor: f("multiplyColor", c.multiplyColor ?? [1, 1, 1]), screenColor: f("screenColor", c.screenColor ?? [0, 0, 0]) } }; }) }, channelOverrides: void 0 };
                 }
                 return d.blendShapes?.length ? br(d, n, l) : Pe(d);
             }), drawables: a.bindings.map(i => {
@@ -746,67 +746,67 @@
         }
         return i;
     }
-    function Lr(e, o, a, l, n, i = e, d = 1, t = 1) {
+    function Dr(e, o, a, l, n, i = e, d = 1, t = 1) {
         if (l.version !== 1 || e.length !== (o + 1) * (a + 1) * 2 || n.length !== l.segments || i.length % 2 || d <= 0 || t <= 0)
             throw new RangeError("Invalid native Swing geometry");
-        if (n.every(I => I === 0))
+        if (n.every(E => E === 0))
             return [...i];
-        const s = (I, N) => [e[(I * (a + 1) + N) * 2] * d, e[(I * (a + 1) + N) * 2 + 1] * t], r = (I, N) => [(I[0] + N[0]) / 2, (I[1] + N[1]) / 2], c = r(s(0, 0), s(0, a)), f = r(s(o, 0), s(o, a)), g = r(s(0, 0), s(o, 0)), h = r(s(0, a), s(o, a)), u = l.fulcrum === "TOP" || l.fulcrum === "BOTTOM", [m, p] = l.fulcrum === "TOP" ? [c, f] : l.fulcrum === "BOTTOM" ? [f, c] : l.fulcrum === "LEFT" ? [g, h] : [h, g], y = p[0] - m[0], b = p[1] - m[1], w = Math.max(1e-4, Math.hypot(y, b)), v = u ? h[0] - g[0] : f[0] - c[0], k = u ? h[1] - g[1] : f[1] - c[1], R = -b * v + y * k < 0 ? -1 : 1, S = l.placement.tilt * Math.PI / 180, M = y / w * Math.cos(S) - R * b / w * Math.sin(S), F = b / w * Math.cos(S) + R * y / w * Math.sin(S), D = l.kind === "LATERAL" ? h[0] - g[0] : f[0] - c[0], z = l.kind === "LATERAL" ? h[1] - g[1] : f[1] - c[1], W = -F * D + M * z < 0 ? -1 : 1, H = -F * W, U = M * W, P = Math.max(1e-4, u ? Math.hypot(h[0] - g[0], h[1] - g[1]) : Math.hypot(f[0] - c[0], f[1] - c[1])), L = m[0] + y * l.placement.x - R * b / w * P * l.placement.y, B = m[1] + b * l.placement.x + R * y / w * P * l.placement.y, C = l.segments, A = 1 + 3 * l.softness, T = (I, N) => Math.max(0, Math.min(1, (I - N / C) * C)) ** A, j = I => n.reduce((N, _, K) => N + _ * (l.flip ? -1 : 1) * T(I, K), 0) / C, V = I => {
+        const s = (E, N) => [e[(E * (a + 1) + N) * 2] * d, e[(E * (a + 1) + N) * 2 + 1] * t], r = (E, N) => [(E[0] + N[0]) / 2, (E[1] + N[1]) / 2], c = r(s(0, 0), s(0, a)), f = r(s(o, 0), s(o, a)), g = r(s(0, 0), s(o, 0)), h = r(s(0, a), s(o, a)), m = l.fulcrum === "TOP" || l.fulcrum === "BOTTOM", [u, p] = l.fulcrum === "TOP" ? [c, f] : l.fulcrum === "BOTTOM" ? [f, c] : l.fulcrum === "LEFT" ? [g, h] : [h, g], y = p[0] - u[0], w = p[1] - u[1], b = Math.max(1e-4, Math.hypot(y, w)), v = m ? h[0] - g[0] : f[0] - c[0], I = m ? h[1] - g[1] : f[1] - c[1], A = -w * v + y * I < 0 ? -1 : 1, j = l.placement.tilt * Math.PI / 180, M = y / b * Math.cos(j) - A * w / b * Math.sin(j), F = w / b * Math.cos(j) + A * y / b * Math.sin(j), L = l.kind === "LATERAL" ? h[0] - g[0] : f[0] - c[0], z = l.kind === "LATERAL" ? h[1] - g[1] : f[1] - c[1], W = -F * L + M * z < 0 ? -1 : 1, H = -F * W, U = M * W, P = Math.max(1e-4, m ? Math.hypot(h[0] - g[0], h[1] - g[1]) : Math.hypot(f[0] - c[0], f[1] - c[1])), D = u[0] + y * l.placement.x - A * w / b * P * l.placement.y, B = u[1] + w * l.placement.x + A * y / b * P * l.placement.y, C = l.segments, R = 1 + 3 * l.softness, T = (E, N) => Math.max(0, Math.min(1, (E - N / C) * C)) ** R, S = E => n.reduce((N, _, K) => N + _ * (l.flip ? -1 : 1) * T(E, K), 0) / C, V = E => {
             let N = 0;
             for (let _ = 0; _ < 128; _++) {
                 let K = 0;
                 for (let Q = 0; Q < C; Q++)
                     K += T((_ + .5) / 128, Q) / C;
-                N += Math.sin(I * K);
+                N += Math.sin(E * K);
             }
             return N / 128;
         };
         let ee = 0, te = 0, Je = 0, qe = 0;
         if (l.magnitude > 0)
-            for (let I = 0; I <= 3.2; I += .02) {
-                const N = V(I);
+            for (let E = 0; E <= 3.2; E += .02) {
+                const N = V(E);
                 if (N >= l.magnitude) {
-                    te = I;
+                    te = E;
                     break;
                 }
-                N > qe && (qe = N, Je = I), ee = I;
+                N > qe && (qe = N, Je = E), ee = E;
             }
         if (te)
-            for (let I = 0; I < 24; I++) {
+            for (let E = 0; E < 24; E++) {
                 const N = (ee + te) / 2;
                 V(N) < l.magnitude ? ee = N : te = N;
             }
         const Qe = te ? (ee + te) / 2 : Je, xe = [], ke = [];
         let Ne = 1;
-        for (let I = 0; I < i.length; I += 2) {
-            const N = i[I] * d - L, _ = i[I + 1] * t - B;
-            xe.push(N * M + _ * F), ke.push(N * H + _ * U), Ne = Math.max(Ne, xe.at(-1) / w);
+        for (let E = 0; E < i.length; E += 2) {
+            const N = i[E] * d - D, _ = i[E + 1] * t - B;
+            xe.push(N * M + _ * F), ke.push(N * H + _ * U), Ne = Math.max(Ne, xe.at(-1) / b);
         }
         const le = Ne / 256, de = [0], ce = [0], ue = [];
-        for (let I = 0; I <= 256; I++)
-            ue.push(Qe * j(I * le));
-        for (let I = 1; I <= 256; I++) {
-            const N = Qe * j((I - .5) * le);
-            de.push(de[I - 1] + le * Math.cos(N)), ce.push(ce[I - 1] + le * Math.sin(N));
+        for (let E = 0; E <= 256; E++)
+            ue.push(Qe * S(E * le));
+        for (let E = 1; E <= 256; E++) {
+            const N = Qe * S((E - .5) * le);
+            de.push(de[E - 1] + le * Math.cos(N)), ce.push(ce[E - 1] + le * Math.sin(N));
         }
-        const bn = l.kind === "LATERAL" ? u : !u, Ze = M * D + F * z < 0 ? -1 : 1, Me = [...i];
-        return xe.forEach((I, N) => {
-            const _ = I / w;
+        const vn = l.kind === "LATERAL" ? m : !m, Ze = M * L + F * z < 0 ? -1 : 1, Me = [...i];
+        return xe.forEach((E, N) => {
+            const _ = E / b;
             if (_ <= 0)
                 return;
             let K, Q;
-            if (bn) {
-                const ie = Math.min(256, _ / le), Y = Math.min(255, Math.floor(ie)), fe = ie - Y, er = (ue[Y] + (ue[Y + 1] - ue[Y]) * fe) * (1 - l.parallel), Oe = j(_), rr = ke[N] * (1 + l.zoom * Math.abs(Oe));
-                K = (de[Y] + (de[Y + 1] - de[Y]) * fe) * w - rr * Math.sin(er) - l.lift * w * Oe * Oe, Q = (ce[Y] + (ce[Y + 1] - ce[Y]) * fe) * w + rr * Math.cos(er);
+            if (vn) {
+                const ie = Math.min(256, _ / le), Y = Math.min(255, Math.floor(ie)), fe = ie - Y, er = (ue[Y] + (ue[Y + 1] - ue[Y]) * fe) * (1 - l.parallel), Oe = S(_), rr = ke[N] * (1 + l.zoom * Math.abs(Oe));
+                K = (de[Y] + (de[Y + 1] - de[Y]) * fe) * b - rr * Math.sin(er) - l.lift * b * Oe * Oe, Q = (ce[Y] + (ce[Y + 1] - ce[Y]) * fe) * b + rr * Math.cos(er);
             }
             else {
-                const ie = .00390625, Y = Math.max(0, _ - ie), fe = Ze * l.magnitude * (j(_ + ie) - j(Y)) / (_ + ie - Y);
-                K = I + Ze * l.magnitude * j(_) * w, Q = ke[N] / Math.sqrt(Math.max(.2, 1 + fe)) * (1 + l.zoom * Math.abs(j(_)));
+                const ie = .00390625, Y = Math.max(0, _ - ie), fe = Ze * l.magnitude * (S(_ + ie) - S(Y)) / (_ + ie - Y);
+                K = E + Ze * l.magnitude * S(_) * b, Q = ke[N] / Math.sqrt(Math.max(.2, 1 + fe)) * (1 + l.zoom * Math.abs(S(_)));
             }
-            Me[N * 2] = (L + M * K + H * Q) / d, Me[N * 2 + 1] = (B + F * K + U * Q) / t;
+            Me[N * 2] = (D + M * K + H * Q) / d, Me[N * 2 + 1] = (B + F * K + U * Q) / t;
         }), Me;
     }
-    function Dr(e, o, a) {
+    function Lr(e, o, a) {
         const l = e.authoring, n = l?.warps ?? [];
         for (const i of o) {
             const d = n.filter(s => s.meshIds.includes(i.id));
@@ -819,20 +819,20 @@
                 c.sort((p, y) => f(p) - f(y));
                 for (const p of c) {
                     if (p.swingNative) {
-                        const v = p.swingNative, k = v.parameterIds.map(S => { const M = e.parameters.find(D => D.id === S), F = a[S] ?? M.defaultValue; return F >= M.defaultValue ? (F - M.defaultValue) / (M.max - M.defaultValue || 1) : (F - M.defaultValue) / (M.defaultValue - M.min || 1); }), R = Lr(r, t.rows, t.cols, v.shape, k, Array.from(s), v.scale[0], v.scale[1]);
-                        s.set(R);
+                        const v = p.swingNative, I = v.parameterIds.map(j => { const M = e.parameters.find(L => L.id === j), F = a[j] ?? M.defaultValue; return F >= M.defaultValue ? (F - M.defaultValue) / (M.max - M.defaultValue || 1) : (F - M.defaultValue) / (M.defaultValue - M.min || 1); }), A = Dr(r, t.rows, t.cols, v.shape, I, Array.from(s), v.scale[0], v.scale[1]);
+                        s.set(A);
                         continue;
                     }
-                    const y = e.parameters.find(v => v.id === p.parameterId), b = a[y.id] ?? y.defaultValue, w = b >= y.defaultValue ? (b - y.defaultValue) / (y.max - y.defaultValue || 1) : (b - y.defaultValue) / (y.defaultValue - y.min || 1);
+                    const y = e.parameters.find(v => v.id === p.parameterId), w = a[y.id] ?? y.defaultValue, b = w >= y.defaultValue ? (w - y.defaultValue) / (y.max - y.defaultValue || 1) : (w - y.defaultValue) / (y.defaultValue - y.min || 1);
                     for (let v = 0; v < s.length; v += 2) {
-                        const k = Math.floor(v / 2 / (t.cols + 1)) / t.rows;
-                        s[v + (p.axis === "x" ? 0 : 1)] = s[v + (p.axis === "x" ? 0 : 1)] + w * p.amplitude * k;
+                        const I = Math.floor(v / 2 / (t.cols + 1)) / t.rows;
+                        s[v + (p.axis === "x" ? 0 : 1)] = s[v + (p.axis === "x" ? 0 : 1)] + b * p.amplitude * I;
                     }
                 }
-                const [g, h, u, m] = t.bounds;
+                const [g, h, m, u] = t.bounds;
                 for (let p = 0; p < i.positions.length; p += 2) {
-                    const y = (i.positions[p] - g) / u, b = (i.positions[p + 1] - h) / m;
-                    ve(s, t.cols, t.rows, t.bilinear, y, b, i.positions, p) || Ie(s, t.cols, t.rows, y, b, i.positions, p);
+                    const y = (i.positions[p] - g) / m, w = (i.positions[p + 1] - h) / u;
+                    ve(s, t.cols, t.rows, t.bilinear, y, w, i.positions, p) || Ie(s, t.cols, t.rows, y, w, i.positions, p);
                 }
                 t = n.find(p => p.id === t.parentId);
             }
@@ -844,8 +844,8 @@
             const s = mr(e, i.id, a);
             for (const r of i.pairs)
                 for (let c = 0; c < 2; c++) {
-                    const f = r.a * 2 + c, g = r.b * 2 + c, h = d.positions[f], u = t.positions[g];
-                    d.positions[f] = h + (u - h) * r.weightA * s, t.positions[g] = u + (h - u) * r.weightB * s;
+                    const f = r.a * 2 + c, g = r.b * 2 + c, h = d.positions[f], m = t.positions[g];
+                    d.positions[f] = h + (m - h) * r.weightA * s, t.positions[g] = m + (h - m) * r.weightB * s;
                 }
         }
     }
@@ -864,7 +864,7 @@
         for (const g of a) {
             if (g.composite && (!g.offscreen || Object.keys(g.composite).some(h => !["alpha", "color", "maskedBy", "invertMask"].includes(h)) || !Br.includes(g.composite.color) || !_r.includes(g.composite.alpha)))
                 throw new RangeError("Invalid Part composite");
-            if (g.composite?.maskedBy && (!Array.isArray(g.composite.maskedBy) || g.composite.maskedBy.length > 64 || new Set(g.composite.maskedBy).size !== g.composite.maskedBy.length || g.composite.maskedBy.some(h => !e.meshes.some(u => u.id === h))))
+            if (g.composite?.maskedBy && (!Array.isArray(g.composite.maskedBy) || g.composite.maskedBy.length > 64 || new Set(g.composite.maskedBy).size !== g.composite.maskedBy.length || g.composite.maskedBy.some(h => !e.meshes.some(m => m.id === h))))
                 throw new RangeError("Invalid Part mask sources");
             if (g.composite?.invertMask !== void 0 && typeof g.composite.invertMask != "boolean")
                 throw new RangeError("Invalid Part mask inversion");
@@ -876,12 +876,12 @@
         }
         for (const g of a) {
             const h = new Set([g.id]);
-            let u = g.parentId;
-            for (; u !== null;) {
-                const m = a.find(p => p.id === u);
-                if (!m || h.has(u))
+            let m = g.parentId;
+            for (; m !== null;) {
+                const u = a.find(p => p.id === m);
+                if (!u || h.has(m))
                     throw new RangeError("Part cycle or missing parent");
-                h.add(u), u = m.parentId;
+                h.add(m), m = u.parentId;
             }
         }
         const t = o.partForms ?? [];
@@ -894,16 +894,16 @@
             s.add(g.partId);
             for (const h of g.axes) {
                 n(h, ["parameterId", "keys"]);
-                const u = e.parameters.find(m => m.id === h.parameterId);
-                if (!u || !Array.isArray(h.keys) || !h.keys.length || h.keys.length > 32 || h.keys.some(m => typeof m != "number" || !Number.isFinite(m) || m < u.min || m > u.max))
+                const m = e.parameters.find(u => u.id === h.parameterId);
+                if (!m || !Array.isArray(h.keys) || !h.keys.length || h.keys.length > 32 || h.keys.some(u => typeof u != "number" || !Number.isFinite(u) || u < m.min || u > m.max))
                     throw new RangeError("Invalid part axis");
             }
             if (G(g.axes).cellCount !== g.forms.length)
                 throw new RangeError("Part form coverage");
             for (const h of g.forms) {
                 n(h, ["opacity", ...h.multiply !== void 0 ? ["multiply"] : [], ...h.screen !== void 0 ? ["screen"] : []]);
-                for (const u of [h.multiply, h.screen])
-                    if (u !== void 0 && (!Array.isArray(u) || u.length !== 3 || !u.every(i)))
+                for (const m of [h.multiply, h.screen])
+                    if (m !== void 0 && (!Array.isArray(m) || m.length !== 3 || !m.every(i)))
                         throw new RangeError("Invalid part RGB");
                 if (!i(h.opacity))
                     throw new RangeError("Invalid part opacity");
@@ -918,8 +918,8 @@
             r.add(g.meshId);
             for (const h of g.axes) {
                 n(h, ["parameterId", "keys"]);
-                const u = e.parameters.find(m => m.id === h.parameterId);
-                if (!u || !Array.isArray(h.keys) || !h.keys.length || h.keys.length > 32 || h.keys.some(m => typeof m != "number" || !Number.isFinite(m) || m < u.min || m > u.max))
+                const m = e.parameters.find(u => u.id === h.parameterId);
+                if (!m || !Array.isArray(h.keys) || !h.keys.length || h.keys.length > 32 || h.keys.some(u => typeof u != "number" || !Number.isFinite(u) || u < m.min || u > m.max))
                     throw new RangeError("Invalid appearance axis");
             }
             if (G(g.axes).cellCount !== g.forms.length)
@@ -927,8 +927,8 @@
             for (const h of g.forms) {
                 if (n(h, ["opacity", "drawOrder", "multiply", "screen"]), !i(h.opacity) || !Number.isFinite(h.drawOrder) || Math.abs(h.drawOrder) > 1e6)
                     throw new RangeError("Invalid appearance form");
-                for (const u of [h.multiply, h.screen])
-                    if (!Array.isArray(u) || u.length !== 3 || !u.every(i))
+                for (const m of [h.multiply, h.screen])
+                    if (!Array.isArray(m) || m.length !== 3 || !m.every(i))
                         throw new RangeError("Invalid form RGB");
             }
         }
@@ -961,14 +961,14 @@
                 i.visible = !1;
             else {
                 let f = 0, g = 0;
-                const h = [0, 0, 0], u = [0, 0, 0];
-                for (const m of c) {
-                    const p = d.forms[m.linearIndex];
-                    f += p.opacity * m.weight, g += p.drawOrder * m.weight;
+                const h = [0, 0, 0], m = [0, 0, 0];
+                for (const u of c) {
+                    const p = d.forms[u.linearIndex];
+                    f += p.opacity * u.weight, g += p.drawOrder * u.weight;
                     for (const y of [0, 1, 2])
-                        h[y] += p.multiply[y] * m.weight, u[y] += p.screen[y] * m.weight;
+                        h[y] += p.multiply[y] * u.weight, m[y] += p.screen[y] * u.weight;
                 }
-                i.opacity *= f, i.drawOrder = g, i.multiply = h, i.screen = u;
+                i.opacity *= f, i.drawOrder = g, i.multiply = h, i.screen = m;
             }
         }
         Object.assign(i, $(e, { kind: "mesh", id: o })), Object.assign(i, ye(i, oe(e, { kind: "mesh", id: o }, t)));
@@ -979,14 +979,14 @@
             const c = e.authoring.parts.find(g => g.id === r), f = e.authoring?.partForms?.find(g => g.partId === r);
             if (e.authoring?.objectBlendShapes?.some(g => g.target.kind === "part" && g.target.id === r) || $(e, { kind: "part", id: r })) {
                 const g = ye(ge(e, { kind: "part", id: r }, t), oe(e, { kind: "part", id: r }, t));
-                f && !c.offscreen && $(e, { kind: "part", id: r })?.opacity === void 0 && !e.authoring?.objectBlendShapes?.some(m => m.target.kind === "part" && m.target.id === r) && (g.opacity *= c.opacity), i.opacity *= g.opacity;
-                const h = [0, 0, 0], u = [0, 0, 0];
-                for (const m of [0, 1, 2]) {
-                    u[m] = i.screen[m] * g.multiply[m] * (1 - g.screen[m]) + g.screen[m];
-                    const p = i.multiply[m] * (1 - i.screen[m]) * g.multiply[m] * (1 - g.screen[m]);
-                    h[m] = 1 - u[m] > 1e-12 ? p / (1 - u[m]) : 0;
+                f && !c.offscreen && $(e, { kind: "part", id: r })?.opacity === void 0 && !e.authoring?.objectBlendShapes?.some(u => u.target.kind === "part" && u.target.id === r) && (g.opacity *= c.opacity), i.opacity *= g.opacity;
+                const h = [0, 0, 0], m = [0, 0, 0];
+                for (const u of [0, 1, 2]) {
+                    m[u] = i.screen[u] * g.multiply[u] * (1 - g.screen[u]) + g.screen[u];
+                    const p = i.multiply[u] * (1 - i.screen[u]) * g.multiply[u] * (1 - g.screen[u]);
+                    h[u] = 1 - m[u] > 1e-12 ? p / (1 - m[u]) : 0;
                 }
-                i.multiply = h, i.screen = u;
+                i.multiply = h, i.screen = m;
             }
             else if (f) {
                 const g = X(G(f.axes), t);
@@ -994,19 +994,19 @@
                     i.opacity = 0;
                 else {
                     let h = 0;
-                    const u = [0, 0, 0], m = [0, 0, 0];
-                    for (const b of g) {
-                        const w = f.forms[b.linearIndex];
-                        h += w.opacity * b.weight;
+                    const m = [0, 0, 0], u = [0, 0, 0];
+                    for (const w of g) {
+                        const b = f.forms[w.linearIndex];
+                        h += b.opacity * w.weight;
                         for (const v of [0, 1, 2])
-                            u[v] += (w.multiply?.[v] ?? 1) * b.weight, m[v] += (w.screen?.[v] ?? 0) * b.weight;
+                            m[v] += (b.multiply?.[v] ?? 1) * w.weight, u[v] += (b.screen?.[v] ?? 0) * w.weight;
                     }
                     i.opacity *= h * (c.offscreen ? 1 : c.opacity);
                     const p = [0, 0, 0], y = [0, 0, 0];
-                    for (const b of [0, 1, 2]) {
-                        y[b] = i.screen[b] * u[b] * (1 - m[b]) + m[b];
-                        const w = i.multiply[b] * (1 - i.screen[b]) * u[b] * (1 - m[b]);
-                        p[b] = 1 - y[b] > 1e-12 ? w / (1 - y[b]) : 0;
+                    for (const w of [0, 1, 2]) {
+                        y[w] = i.screen[w] * m[w] * (1 - u[w]) + u[w];
+                        const b = i.multiply[w] * (1 - i.screen[w]) * m[w] * (1 - u[w]);
+                        p[w] = 1 - y[w] > 1e-12 ? b / (1 - y[w]) : 0;
                     }
                     i.multiply = p, i.screen = y;
                 }
@@ -1026,8 +1026,8 @@
             const d = l.get(i);
             if (d)
                 return d;
-            const t = a.find(p => p.id === i), s = e.parameters.find(p => p.id === t.parameterId), r = Math.max(s.min, Math.min(s.max, o[t.parameterId] ?? s.defaultValue)) * t.direction * Math.PI / 180, c = Math.cos(r), f = Math.sin(r), [g, h] = t.head, u = [c, f, -f, c, g - c * g + f * h, h - f * g - c * h], m = he(t.parentId === null ? se : n(t.parentId), u);
-            return l.set(i, m), m;
+            const t = a.find(p => p.id === i), s = e.parameters.find(p => p.id === t.parameterId), r = Math.max(s.min, Math.min(s.max, o[t.parameterId] ?? s.defaultValue)) * t.direction * Math.PI / 180, c = Math.cos(r), f = Math.sin(r), [g, h] = t.head, m = [c, f, -f, c, g - c * g + f * h, h - f * g - c * h], u = he(t.parentId === null ? se : n(t.parentId), m);
+            return l.set(i, u), u;
         }
         for (const i of a)
             n(i.id);
@@ -1042,8 +1042,8 @@
             if (!t.length)
                 return se;
             if (i.mode === "joint-angle" && t.length === 2) {
-                const r = l.get(t[0].boneId), c = e.authoring.bones.find(y => y.id === t[1].boneId), f = e.parameters.find(y => y.id === c.parameterId), g = Math.max(f.min, Math.min(f.max, n[f.id] ?? f.defaultValue)) * c.direction * t[1].weight * Math.PI / 180, h = Math.cos(g), u = Math.sin(g), [m, p] = c.head;
-                return he(r, [h, u, -u, h, m - h * m + u * p, p - u * m - h * p]);
+                const r = l.get(t[0].boneId), c = e.authoring.bones.find(y => y.id === t[1].boneId), f = e.parameters.find(y => y.id === c.parameterId), g = Math.max(f.min, Math.min(f.max, n[f.id] ?? f.defaultValue)) * c.direction * t[1].weight * Math.PI / 180, h = Math.cos(g), m = Math.sin(g), [u, p] = c.head;
+                return he(r, [h, m, -m, h, u - h * u + m * p, p - m * u - h * p]);
             }
             const s = [0, 0, 0, 0, 0, 0];
             for (const r of t) {
@@ -1309,29 +1309,29 @@
             l(r, ["id", "target", "binding"]), (typeof r.id != "string" || !r.id.length || r.id.length > 256 || t.has(r.id)) && a(), t.add(r.id), l(r.target, ["kind", "id"]);
             const { kind: c, id: f } = r.target;
             typeof f != "string" && a();
-            const g = e.meshes.find(m => m.id === f);
-            (c === "mesh" ? g : c === "part" ? e.authoring?.parts?.find(m => m.id === f) : c === "glue" && e.authoring?.glues?.find(m => m.id === f)) || a();
+            const g = e.meshes.find(u => u.id === f);
+            (c === "mesh" ? g : c === "part" ? e.authoring?.parts?.find(u => u.id === f) : c === "glue" && e.authoring?.glues?.find(u => u.id === f)) || a();
             const h = r.binding;
             l(h, ["parameterId", "keys", "neutralIndex", "forms"], ["limits"]);
-            const u = d(h.parameterId);
-            (!Array.isArray(h.keys) || h.keys.length < 2 || h.keys.length > 64 || h.keys.some((m, p) => !n(m) || m < u.min || m > u.max || p > 0 && m <= h.keys[p - 1]) || !Number.isInteger(h.neutralIndex) || h.neutralIndex < 0 || h.neutralIndex >= h.keys.length || !Array.isArray(h.forms) || h.forms.length !== h.keys.length || h.forms[h.neutralIndex] !== null) && a();
-            for (const m of h.forms)
-                if (m !== null) {
-                    l(m, [], c === "mesh" ? ["positions", "opacity", "drawOrder", "multiply", "screen"] : c === "part" ? ["opacity", "drawOrder", "multiply", "screen"] : ["intensity"]), Object.keys(m).length || a();
+            const m = d(h.parameterId);
+            (!Array.isArray(h.keys) || h.keys.length < 2 || h.keys.length > 64 || h.keys.some((u, p) => !n(u) || u < m.min || u > m.max || p > 0 && u <= h.keys[p - 1]) || !Number.isInteger(h.neutralIndex) || h.neutralIndex < 0 || h.neutralIndex >= h.keys.length || !Array.isArray(h.forms) || h.forms.length !== h.keys.length || h.forms[h.neutralIndex] !== null) && a();
+            for (const u of h.forms)
+                if (u !== null) {
+                    l(u, [], c === "mesh" ? ["positions", "opacity", "drawOrder", "multiply", "screen"] : c === "part" ? ["opacity", "drawOrder", "multiply", "screen"] : ["intensity"]), Object.keys(u).length || a();
                     for (const p of ["opacity", "intensity"])
-                        m[p] !== void 0 && !i(m[p]) && a();
-                    m.drawOrder !== void 0 && (!n(m.drawOrder) || Math.abs(m.drawOrder) > 1e6) && a();
+                        u[p] !== void 0 && !i(u[p]) && a();
+                    u.drawOrder !== void 0 && (!n(u.drawOrder) || Math.abs(u.drawOrder) > 1e6) && a();
                     for (const p of ["multiply", "screen"])
-                        m[p] !== void 0 && (!Array.isArray(m[p]) || m[p].length !== 3 || !m[p].every(i)) && a();
-                    m.positions !== void 0 && (!Array.isArray(m.positions) || m.positions.length !== g.forms[0].length || !m.positions.every(n)) && a(), s += (m.positions?.length ?? 0) + 9, s > 1e6 && a();
+                        u[p] !== void 0 && (!Array.isArray(u[p]) || u[p].length !== 3 || !u[p].every(i)) && a();
+                    u.positions !== void 0 && (!Array.isArray(u.positions) || u.positions.length !== g.forms[0].length || !u.positions.every(n)) && a(), s += (u.positions?.length ?? 0) + 9, s > 1e6 && a();
                 }
             if (h.limits !== void 0) {
                 (!Array.isArray(h.limits) || h.limits.length > 64) && a();
-                const m = new Set;
+                const u = new Set;
                 for (const p of h.limits) {
                     l(p, ["parameterId", "points"]);
                     const y = d(p.parameterId);
-                    m.has(p.parameterId) && a(), m.add(p.parameterId), (!Array.isArray(p.points) || !p.points.length || p.points.length > 64) && a(), p.points.forEach((b, w) => { l(b, ["value", "weight"]), (!n(b.value) || b.value < y.min || b.value > y.max || !i(b.weight) || w > 0 && b.value <= p.points[w - 1].value) && a(); });
+                    u.has(p.parameterId) && a(), u.add(p.parameterId), (!Array.isArray(p.points) || !p.points.length || p.points.length > 64) && a(), p.points.forEach((w, b) => { l(w, ["value", "weight"]), (!n(w.value) || w.value < y.min || w.value > y.max || !i(w.weight) || b > 0 && w.value <= p.points[b - 1].value) && a(); });
                 }
             }
         }
@@ -1365,15 +1365,15 @@
             if ("geometryOverrides" in r) {
                 const h = r.geometryOverrides;
                 a(h, [], r.type === "rotation" ? ["origin", "angleDegrees", "scale"] : ["controlPoints"]);
-                const u = p => typeof p == "number" && Number.isFinite(p) && Number.isFinite(Math.fround(p)), m = (p, y) => {
+                const m = p => typeof p == "number" && Number.isFinite(p) && Number.isFinite(Math.fround(p)), u = (p, y) => {
                     if (!Array.isArray(p) || p.length !== y || Object.keys(p).length !== y)
                         return !1;
-                    for (let b = 0; b < y; b++)
-                        if (!Object.prototype.hasOwnProperty.call(p, b) || !u(p[b]))
+                    for (let w = 0; w < y; w++)
+                        if (!Object.prototype.hasOwnProperty.call(p, w) || !m(p[w]))
                             return !1;
                     return !0;
                 };
-                if (!h || "origin" in h && !m(h.origin, 2) || "angleDegrees" in h && !u(h.angleDegrees) || "scale" in h && (!u(h.scale) || h.scale < 0) || "controlPoints" in h && !m(h.controlPoints, 2 * (r.rows + 1) * (r.columns + 1)))
+                if (!h || "origin" in h && !u(h.origin, 2) || "angleDegrees" in h && !m(h.angleDegrees) || "scale" in h && (!m(h.scale) || h.scale < 0) || "controlPoints" in h && !u(h.controlPoints, 2 * (r.rows + 1) * (r.columns + 1)))
                     throw new RangeError("Invalid native geometry override");
             }
             if (r.channelOverrides) {
@@ -1381,46 +1381,46 @@
                 const h = r.channelOverrides;
                 if (h.opacity !== void 0 && (!Number.isFinite(h.opacity) || h.opacity < 0 || h.opacity > 1))
                     throw new RangeError("Native override opacity");
-                for (const u of ["multiplyColor", "screenColor"])
-                    if (h[u] !== void 0 && (!Array.isArray(h[u]) || h[u].length !== 4 || h[u].some(m => !Number.isFinite(m) || m < 0 || m > 1)))
+                for (const m of ["multiplyColor", "screenColor"])
+                    if (h[m] !== void 0 && (!Array.isArray(h[m]) || h[m].length !== 4 || h[m].some(u => !Number.isFinite(u) || u < 0 || u > 1)))
                         throw new RangeError("Native override color");
-                for (const u of ["reflectX", "reflectY"])
-                    if (h[u] !== void 0 && (r.type !== "rotation" || typeof h[u] != "boolean"))
+                for (const m of ["reflectX", "reflectY"])
+                    if (h[m] !== void 0 && (r.type !== "rotation" || typeof h[m] != "boolean"))
                         throw new RangeError("Native override flag");
             }
             if (r.channelGrids !== void 0) {
                 a(r.channelGrids, [], ["opacity", "multiplyColor", "screenColor", "reflectX", "reflectY"]);
-                for (const [h, u] of Object.entries(r.channelGrids)) {
-                    if (a(u, ["axes", "cells"]), !Array.isArray(u.axes) || u.axes.length > 8 || !Array.isArray(u.cells))
+                for (const [h, m] of Object.entries(r.channelGrids)) {
+                    if (a(m, ["axes", "cells"]), !Array.isArray(m.axes) || m.axes.length > 8 || !Array.isArray(m.cells))
                         throw new RangeError("Native channel grid");
-                    let m = 1;
+                    let u = 1;
                     const p = new Set;
-                    for (const w of u.axes) {
-                        a(w, ["parameterId", "keys"]);
-                        const v = e.parameters.find(k => k.id === w.parameterId);
-                        if (!v || p.has(w.parameterId) || !Array.isArray(w.keys) || !w.keys.length || w.keys.some((k, R) => typeof k != "number" || !Number.isFinite(Math.fround(k)) || k < v.min || k > v.max || Math.fround(k) < v.min || Math.fround(k) > v.max || R > 0 && Math.fround(k) <= Math.fround(w.keys[R - 1])))
+                    for (const b of m.axes) {
+                        a(b, ["parameterId", "keys"]);
+                        const v = e.parameters.find(I => I.id === b.parameterId);
+                        if (!v || p.has(b.parameterId) || !Array.isArray(b.keys) || !b.keys.length || b.keys.some((I, A) => typeof I != "number" || !Number.isFinite(Math.fround(I)) || I < v.min || I > v.max || Math.fround(I) < v.min || Math.fround(I) > v.max || A > 0 && Math.fround(I) <= Math.fround(b.keys[A - 1])))
                             throw new RangeError("Native channel axis");
-                        if (p.add(w.parameterId), m *= w.keys.length, !Number.isSafeInteger(m) || m > 65536)
+                        if (p.add(b.parameterId), u *= b.keys.length, !Number.isSafeInteger(u) || u > 65536)
                             throw new RangeError("Native channel grid budget");
                     }
-                    if (n += m, n > 262144 || u.cells.length > m)
+                    if (n += u, n > 262144 || m.cells.length > u)
                         throw new RangeError("Native channel global budget");
-                    const y = new Set, b = w => typeof w == "number" && Number.isFinite(w) && w >= 0 && w <= 1;
-                    for (const w of u.cells) {
-                        if (a(w, ["coordinate", "form"]), !Array.isArray(w.coordinate) || w.coordinate.length !== u.axes.length || w.coordinate.some((v, k) => !Number.isInteger(v) || v < 0 || v >= u.axes[k].keys.length) || y.has(w.coordinate.join(",")))
+                    const y = new Set, w = b => typeof b == "number" && Number.isFinite(b) && b >= 0 && b <= 1;
+                    for (const b of m.cells) {
+                        if (a(b, ["coordinate", "form"]), !Array.isArray(b.coordinate) || b.coordinate.length !== m.axes.length || b.coordinate.some((v, I) => !Number.isInteger(v) || v < 0 || v >= m.axes[I].keys.length) || y.has(b.coordinate.join(",")))
                             throw new RangeError("Native channel coordinate");
-                        if (y.add(w.coordinate.join(",")), h === "reflectX" || h === "reflectY") {
-                            if (a(w.form, ["kind", "flag"]), w.form.kind !== "Flag" || typeof w.form.flag != "boolean")
+                        if (y.add(b.coordinate.join(",")), h === "reflectX" || h === "reflectY") {
+                            if (a(b.form, ["kind", "flag"]), b.form.kind !== "Flag" || typeof b.form.flag != "boolean")
                                 throw new RangeError("Native channel flag");
                         }
                         else if (h === "opacity") {
-                            if (a(w.form, ["kind", "value"]), w.form.kind !== "Scalar" || !b(w.form.value))
+                            if (a(b.form, ["kind", "value"]), b.form.kind !== "Scalar" || !w(b.form.value))
                                 throw new RangeError("Native channel scalar");
                         }
                         else {
-                            if (a(w.form, ["kind", "color"]), w.form.kind !== "Color")
+                            if (a(b.form, ["kind", "color"]), b.form.kind !== "Color")
                                 throw new RangeError("Native channel color kind");
-                            if (a(w.form.color, ["red", "green", "blue"]), !Object.values(w.form.color).every(b))
+                            if (a(b.form.color, ["red", "green", "blue"]), !Object.values(b.form.color).every(w))
                                 throw new RangeError("Native channel color");
                         }
                     }
@@ -1432,8 +1432,8 @@
             const f = new Set;
             for (const h of r.grid.axes) {
                 a(h, ["parameterId", "keys"]);
-                const u = e.parameters.find(m => m.id === h.parameterId);
-                if (!u || f.has(h.parameterId) || !Array.isArray(h.keys) || !h.keys.length || h.keys.some((m, p) => !Number.isFinite(m) || m < u.min || m > u.max || p > 0 && m <= h.keys[p - 1]))
+                const m = e.parameters.find(u => u.id === h.parameterId);
+                if (!m || f.has(h.parameterId) || !Array.isArray(h.keys) || !h.keys.length || h.keys.some((u, p) => !Number.isFinite(u) || u < m.min || u > m.max || p > 0 && u <= h.keys[p - 1]))
                     throw new RangeError("Native axis");
                 f.add(h.parameterId), c *= h.keys.length;
             }
@@ -1441,25 +1441,25 @@
                 throw new RangeError("Native grid budget/completeness");
             const g = new Set;
             for (const h of r.grid.cells) {
-                if (a(h, ["coordinate", "form"]), !Array.isArray(h.coordinate) || h.coordinate.length !== r.grid.axes.length || h.coordinate.some((m, p) => !Number.isInteger(m) || m < 0 || m >= r.grid.axes[p].keys.length) || g.has(h.coordinate.join(",")))
+                if (a(h, ["coordinate", "form"]), !Array.isArray(h.coordinate) || h.coordinate.length !== r.grid.axes.length || h.coordinate.some((u, p) => !Number.isInteger(u) || u < 0 || u >= r.grid.axes[p].keys.length) || g.has(h.coordinate.join(",")))
                     throw new RangeError("Native coordinate");
                 g.add(h.coordinate.join(",")), a(h.form, [], ["origin", "angleDegrees", "scale", "reflectX", "reflectY", "controlPoints", "opacity", "multiplyColor", "screenColor"]);
-                const u = h.form;
-                for (const m of ["angleDegrees", "scale", "opacity"])
-                    if (u[m] !== void 0 && (!Number.isFinite(u[m]) || m === "opacity" && (u[m] < 0 || u[m] > 1)))
+                const m = h.form;
+                for (const u of ["angleDegrees", "scale", "opacity"])
+                    if (m[u] !== void 0 && (!Number.isFinite(m[u]) || u === "opacity" && (m[u] < 0 || m[u] > 1)))
                         throw new RangeError("Native scalar");
-                for (const m of ["reflectX", "reflectY"])
-                    if (u[m] !== void 0 && typeof u[m] != "boolean")
+                for (const u of ["reflectX", "reflectY"])
+                    if (m[u] !== void 0 && typeof m[u] != "boolean")
                         throw new RangeError("Native flag");
-                for (const [m, p] of [["origin", 2], ["multiplyColor", 4], ["screenColor", 4], ["controlPoints", r.type === "warp" ? 2 * (r.rows + 1) * (r.columns + 1) : 0]]) {
-                    const y = u[m];
-                    if (y !== void 0 && (!Array.isArray(y) || y.length !== p || y.some(b => !Number.isFinite(b))))
+                for (const [u, p] of [["origin", 2], ["multiplyColor", 4], ["screenColor", 4], ["controlPoints", r.type === "warp" ? 2 * (r.rows + 1) * (r.columns + 1) : 0]]) {
+                    const y = m[u];
+                    if (y !== void 0 && (!Array.isArray(y) || y.length !== p || y.some(w => !Number.isFinite(w))))
                         throw new RangeError("Native vector");
-                    if ((m === "multiplyColor" || m === "screenColor") && y?.some(b => b < 0 || b > 1))
+                    if ((u === "multiplyColor" || u === "screenColor") && y?.some(w => w < 0 || w > 1))
                         throw new RangeError("Native color range");
                     n += y?.length ?? 0;
                 }
-                if (r.type === "warp" && !u.controlPoints)
+                if (r.type === "warp" && !m.controlPoints)
                     throw new RangeError("Missing native control points");
                 if (n > 2e6)
                     throw new RangeError("Native geometry budget");
@@ -1472,25 +1472,25 @@
                 throw new RangeError("Native blendshape budget");
             const c = new Set;
             for (const f of r.blendShapes) {
-                if (a(f, ["id", "parameterId", "keys", "neutralIndex", "forms"], ["limits"]), !e.parameters.find(h => h.id === f.parameterId) || typeof f.id != "string" || !f.id || c.has(f.id) || !Array.isArray(f.keys) || !Array.isArray(f.forms) || f.keys.length > 64 || f.keys.length !== f.forms.length || !Number.isInteger(f.neutralIndex) || f.neutralIndex < 0 || f.neutralIndex >= f.keys.length || f.keys[f.neutralIndex] !== 0 || f.keys.some((h, u) => !Number.isFinite(h) || u > 0 && h <= f.keys[u - 1]))
+                if (a(f, ["id", "parameterId", "keys", "neutralIndex", "forms"], ["limits"]), !e.parameters.find(h => h.id === f.parameterId) || typeof f.id != "string" || !f.id || c.has(f.id) || !Array.isArray(f.keys) || !Array.isArray(f.forms) || f.keys.length > 64 || f.keys.length !== f.forms.length || !Number.isInteger(f.neutralIndex) || f.neutralIndex < 0 || f.neutralIndex >= f.keys.length || f.keys[f.neutralIndex] !== 0 || f.keys.some((h, m) => !Number.isFinite(h) || m > 0 && h <= f.keys[m - 1]))
                     throw new RangeError("Invalid native blendshape");
                 if (c.add(f.id), f.forms[f.neutralIndex] !== null)
                     throw new RangeError("Native neutral blend form must be null");
                 for (const h of f.forms) {
                     if (h === null)
                         continue;
-                    const u = { ...r, blendShapes: void 0, grid: { axes: [], cells: [{ coordinate: [], form: h }] } };
-                    delete u.blendShapes, He({ ...e, authoring: { ...e.authoring, nativeCascade: { ...o, deformers: [{ ...u, parentId: null }], bindings: [] } } });
+                    const m = { ...r, blendShapes: void 0, grid: { axes: [], cells: [{ coordinate: [], form: h }] } };
+                    delete m.blendShapes, He({ ...e, authoring: { ...e.authoring, nativeCascade: { ...o, deformers: [{ ...m, parentId: null }], bindings: [] } } });
                 }
                 if (f.limits !== void 0) {
                     if (!Array.isArray(f.limits) || f.limits.length > 16)
                         throw new RangeError("Native blend limits");
                     for (const h of f.limits) {
-                        if (a(h, ["parameterId", "points"]), !e.parameters.some(u => u.id === h.parameterId) || !Array.isArray(h.points) || !h.points.length || h.points.length > 64)
+                        if (a(h, ["parameterId", "points"]), !e.parameters.some(m => m.id === h.parameterId) || !Array.isArray(h.points) || !h.points.length || h.points.length > 64)
                             throw new RangeError("Native blend limit");
-                        for (let u = 0; u < h.points.length; u++) {
-                            const m = h.points[u];
-                            if (a(m, ["value", "weight"]), !Number.isFinite(m.value) || !Number.isFinite(m.weight) || m.weight < 0 || m.weight > 1 || u > 0 && m.value <= h.points[u - 1].value)
+                        for (let m = 0; m < h.points.length; m++) {
+                            const u = h.points[m];
+                            if (a(u, ["value", "weight"]), !Number.isFinite(u.value) || !Number.isFinite(u.weight) || u.weight < 0 || u.weight > 1 || m > 0 && u.value <= h.points[m - 1].value)
                                 throw new RangeError("Native blend limit point");
                         }
                     }
@@ -1570,7 +1570,7 @@
                 throw new RangeError("Invalid glue");
             const g = new Set;
             for (const h of r.pairs) {
-                if (n(h, ["a", "b", "weightA", "weightB"]), !Number.isInteger(h.a) || !Number.isInteger(h.b) || h.a < 0 || h.b < 0 || h.a >= c.forms[0].length / 2 || h.b >= f.forms[0].length / 2 || ![h.weightA, h.weightB].every(u => Number.isFinite(u) && u >= 0 && u <= 1) || g.has(`${h.a}:${h.b}`))
+                if (n(h, ["a", "b", "weightA", "weightB"]), !Number.isInteger(h.a) || !Number.isInteger(h.b) || h.a < 0 || h.b < 0 || h.a >= c.forms[0].length / 2 || h.b >= f.forms[0].length / 2 || ![h.weightA, h.weightB].every(m => Number.isFinite(m) && m >= 0 && m <= 1) || g.has(`${h.a}:${h.b}`))
                     throw new RangeError("Invalid glue pair");
                 g.add(`${h.a}:${h.b}`);
             }
@@ -1588,8 +1588,8 @@
                     throw new RangeError("Invalid swing author");
                 if (!["AUTO", "TOP", "BOTTOM", "LEFT", "RIGHT"].includes(g.fulcrum))
                     throw new RangeError("Invalid author fulcrum");
-                const { swingAuthor: h, ...u } = r;
-                if (Ue({ ...e, authoring: { ...o, swings: [{ ...u, swingNative: { ...r.swingNative, shape: { ...g, fulcrum: g.fulcrum === "AUTO" ? "TOP" : g.fulcrum } } }] } }), !r.swingNative)
+                const { swingAuthor: h, ...m } = r;
+                if (Ue({ ...e, authoring: { ...o, swings: [{ ...m, swingNative: { ...r.swingNative, shape: { ...g, fulcrum: g.fulcrum === "AUTO" ? "TOP" : g.fulcrum } } }] } }), !r.swingNative)
                     throw new RangeError("Swing author requires native binding");
             }
             if (!r.swingNative)
@@ -1797,12 +1797,12 @@
                     throw new RangeError("At most four influences");
                 const g = new Set;
                 let h = 0;
-                for (const u of f) {
-                    if (t(u, ["boneId", "weight"]), !o.bones.some(m => m.id === u.boneId) || g.has(u.boneId) || !Number.isFinite(u.weight) || u.weight <= 0 || u.weight > 1)
+                for (const m of f) {
+                    if (t(m, ["boneId", "weight"]), !o.bones.some(u => u.id === m.boneId) || g.has(m.boneId) || !Number.isFinite(m.weight) || m.weight <= 0 || m.weight > 1)
                         throw new RangeError("Invalid skin influence");
-                    g.add(u.boneId), h += u.weight;
+                    g.add(m.boneId), h += m.weight;
                 }
-                if (r.mode === "joint-angle" && f.length > 1 && (f.length !== 2 || o.bones.find(u => u.id === f[1].boneId)?.parentId !== f[0].boneId))
+                if (r.mode === "joint-angle" && f.length > 1 && (f.length !== 2 || o.bones.find(m => m.id === f[1].boneId)?.parentId !== f[0].boneId))
                     throw new RangeError("Joint-angle weights require ordered parent/child");
                 if (f.length && Math.abs(h - 1) > 1e-6)
                     throw new RangeError("Skin weights must sum to one");
@@ -1812,7 +1812,7 @@
             if (t(r, ["id", "name", "values"]), d(r.id), typeof r.name != "string" || !r.values || typeof r.values != "object" || Array.isArray(r.values) || Object.keys(r.values).length > 256)
                 throw new RangeError("Invalid skeleton pose");
             for (const [c, f] of Object.entries(r.values)) {
-                const g = o.bones.find(u => u.id === c), h = e.parameters.find(u => u.id === g?.parameterId);
+                const g = o.bones.find(m => m.id === c), h = e.parameters.find(m => m.id === g?.parameterId);
                 if (!g || !h || typeof f != "number" || !Number.isFinite(f) || f < h.min || f > h.max)
                     throw new RangeError("Invalid pose value");
             }
@@ -1834,12 +1834,12 @@
                     throw new RangeError("Invalid Bezier residual");
                 s.add(g);
                 for (const h of [...c.anchors, ...Object.values(c.handles)])
-                    if (!Array.isArray(h) || h.length !== 2 || h.some(u => !Number.isFinite(u)))
+                    if (!Array.isArray(h) || h.length !== 2 || h.some(m => !Number.isFinite(m)))
                         throw new RangeError("Invalid Bezier point");
                 for (let h = 0; h <= c.rows; h++)
-                    for (let u = 0; u <= c.columns; u++)
-                        for (const m of ["left", "right", "top", "bottom"])
-                            if (!c.handles[`${h}:${u}:${m}`])
+                    for (let m = 0; m <= c.columns; m++)
+                        for (const u of ["left", "right", "top", "bottom"])
+                            if (!c.handles[`${h}:${m}:${u}`])
                                 throw new RangeError("Missing Bezier handle");
             }
         }
@@ -2011,33 +2011,33 @@
                 return [];
             const c = oe(e, { kind: "mesh", id: t.id }, a).positions;
             if (c)
-                for (let m = 0; m < r.length; m++)
-                    r[m] = r[m] + c[m];
+                for (let u = 0; u < r.length; u++)
+                    r[u] = r[u] + c[u];
             const f = [];
             let g = t.parentId;
             for (; g !== null;) {
-                const m = n.get(g);
-                f.push(De({ ...m.transform, angleDegrees: Math.fround(m.transform.angleDegrees + Math.fround((m.angleParameterId === null ? 0 : a[m.angleParameterId]) * m.degreesPerUnit)) })), g = m.parentId;
+                const u = n.get(g);
+                f.push(Le({ ...u.transform, angleDegrees: Math.fround(u.transform.angleDegrees + Math.fround((u.angleParameterId === null ? 0 : a[u.angleParameterId]) * u.degreesPerUnit)) })), g = u.parentId;
             }
             let h = se;
-            for (const m of f)
-                h = he([m.c12, m.c14, m.c15, m.c13, m.ox, m.oy], h);
-            const u = [];
-            for (let m = 0; m < r.length; m += 2) {
-                const p = he(Hr(e, t.id, m / 2, l, a), h);
-                u.push(p);
-                const y = zr(p, r[m], r[m + 1]);
-                r[m] = y[0], r[m + 1] = y[1];
+            for (const u of f)
+                h = he([u.c12, u.c14, u.c15, u.c13, u.ox, u.oy], h);
+            const m = [];
+            for (let u = 0; u < r.length; u += 2) {
+                const p = he(Hr(e, t.id, u / 2, l, a), h);
+                m.push(p);
+                const y = zr(p, r[u], r[u + 1]);
+                r[u] = y[0], r[u + 1] = y[1];
             }
-            if (r.some(m => !Number.isFinite(m)))
+            if (r.some(u => !Number.isFinite(u)))
                 throw new RangeError("Deformation overflow");
-            return [{ id: t.id, positions: r, indices: t.indices, chain: f, vertexTransforms: u }];
+            return [{ id: t.id, positions: r, indices: t.indices, chain: f, vertexTransforms: m }];
         }), d = Tr(e, a);
         for (const t of i) {
             const s = d.find(r => r.id === t.id);
             s && (t.positions = s.positions);
         }
-        return Dr(e, i, a), i;
+        return Lr(e, i, a), i;
     }
     function $e(e, o, a) { const l = o[a] * 2, n = o[a + 1] * 2, i = o[a + 2] * 2; return (e[n] - e[l]) * (e[i + 1] - e[l + 1]) - (e[n + 1] - e[l + 1]) * (e[i] - e[l]); }
     function Xe(e, o, a) { return un(e, a)(o); }
@@ -2079,45 +2079,102 @@
         return Ke(o, !0);
     }
     function Ke(e, o) { return { version: 1, domain: "model_quality", fence: "observation", decision: o ? e.length ? "accept_with_diagnostics" : "accept" : "reject_invalid_document", can_proceed: o, complete: !1, checks: ["structural_validity", "explicit_bone_coverage", "authored_mesh_triangles"], findings: e, summary: { total: e.length, errors: e.filter(a => a.severity === "error").length, warnings: e.filter(a => a.severity === "warning").length, info: e.filter(a => a.severity === "info").length }, valid: o, scope: "Structural validity, explicit bone coverage and authored mesh triangles only; no sampled pose, semantic skeleton spec or aesthetic verdict." }; }
-    function* wn(e, o = "axes") {
+    function wn(e) {
+        const o = new Map, a = (n, i) => { let d = o.get(n); d || o.set(n, d = new Set), d.add(i); }, l = e.authoring;
+        for (const n of e.meshes) {
+            for (const s of n.grid.axes)
+                a(s.parameterId, n.id);
+            for (let s = n.parentId; s;) {
+                const r = e.rotations.find(c => c.id === s);
+                if (!r)
+                    break;
+                r.angleParameterId !== null && a(r.angleParameterId, n.id), s = r.parentId;
+            }
+            for (const s of l?.warps ?? [])
+                if (s.meshIds.includes(n.id)) {
+                    for (const r of s.axes)
+                        a(r.parameterId, n.id);
+                    for (const r of l?.swings ?? [])
+                        if (r.warpId === s.id)
+                            for (const c of r.swingNative?.parameterIds ?? [r.parameterId])
+                                a(c, n.id);
+                }
+            const i = new Set, d = l?.skins?.find(s => s.meshId === n.id);
+            for (const s of d?.vertices ?? [])
+                for (const r of s)
+                    r.weight > 0 && i.add(r.boneId);
+            for (const s of l?.bones ?? [])
+                if (!(!s.drawableIds.includes(n.id) && !i.has(s.id)))
+                    for (let r = s; r; r = l?.bones.find(c => c.id === r?.parentId))
+                        a(r.parameterId, n.id);
+            const t = l?.nativeCascade;
+            for (let s = t?.bindings.find(r => r.meshId === n.id)?.parentId; s;) {
+                const r = t?.deformers.find(c => c.id === s);
+                if (!r)
+                    break;
+                for (const c of r.grid.axes)
+                    a(c.parameterId, n.id);
+                s = r.parentId;
+            }
+            for (const s of l?.objectBlendShapes ?? [])
+                s.target.kind === "mesh" && s.target.id === n.id && s.binding.forms.some(r => r?.positions) && a(s.binding.parameterId, n.id);
+        }
+        return o;
+    }
+    function* yn(e, o = "axes") {
         if (o !== "axes" && o !== "pairs")
             throw new RangeError("Invalid quality sampling mode");
         yield 0;
         const a = pn(e);
         if (!a.valid)
             return { ...a, sampling: { evaluated: 0, truncated: !1 } };
-        const l = o === "pairs" ? 129 : 33;
-        let n = 1;
-        const i = [{}];
-        for (const s of e.parameters)
-            for (const r of [s.min, s.max])
-                r !== s.defaultValue && (n++, i.length < l && i.push({ [s.id]: r }));
-        if (o === "pairs")
-            for (let s = 0; s < e.parameters.length; s++)
-                for (let r = s + 1; r < e.parameters.length; r++) {
-                    const c = e.parameters[s], f = e.parameters[r];
-                    for (const g of [...new Set([c.min, c.max])])
-                        for (const h of [...new Set([f.min, f.max])])
-                            g === c.defaultValue || h === f.defaultValue || (n++, i.length < l && i.push({ [c.id]: g, [f.id]: h }));
+        const l = o === "pairs" ? 129 : 33, n = wn(e), i = e.parameters.map(m => ({ p: m, values: [...new Set([m.min, m.max])].filter(u => u !== m.defaultValue) })), d = [{}], t = i.filter(({ p: m }) => n.has(m.id)), s = i.filter(({ p: m }) => !n.has(m.id)), r = m => { d.length < l && d.push(m); }, c = m => {
+            for (let u = 0; u < 2; u++)
+                for (const { p, values: y } of m) {
+                    const w = y[u];
+                    w !== void 0 && r({ [p.id]: w });
                 }
-        const d = [...a.findings], t = new Map(Ye(e, {}).map(s => [s.id, s]));
-        for (const [s, r] of i.entries()) {
-            yield s / i.length;
+        };
+        c(t);
+        let f = 1 + i.reduce((m, u) => m + u.values.length, 0);
+        if (o === "pairs") {
+            const m = [], u = [];
+            for (const [y, w] of i.entries())
+                for (let b = y + 1; b < i.length; b++) {
+                    const v = i[b];
+                    if (f += w.values.length * v.values.length, !w.values.length || !v.values.length)
+                        continue;
+                    ([...n.get(w.p.id) ?? []].some(A => n.get(v.p.id)?.has(A)) ? m : u).push([w, v]);
+                }
+            const p = y => {
+                for (let w = 0; w < 4 && d.length < l; w++)
+                    for (const [b, v] of y) {
+                        const I = b.values[w >> 1], A = v.values[w % 2];
+                        I !== void 0 && A !== void 0 && r({ [b.p.id]: I, [v.p.id]: A });
+                    }
+            };
+            p(m), c(s), p(u);
+        }
+        else
+            c(s);
+        const g = [...a.findings], h = new Map(Ye(e, {}).map(m => [m.id, m]));
+        for (const [m, u] of d.entries()) {
+            yield m / d.length;
             try {
-                const c = new Map(Ye(e, r).map(f => [f.id, f]));
-                for (const f of e.meshes) {
-                    const g = c.get(f.id), h = t.get(f.id), u = g && h ? Xe(h.positions, g.positions, g.indices) : null, m = !g;
-                    (m || u && (u.flippedTriangles.length || u.collapsedTriangles.length || u.degenerateTriangles.length)) && d.push({ code: m ? "geometry.pose_missing" : "geometry.pose_triangles", severity: "warning", category: "quality", domain: "geometry", target: `mesh:${f.id}`, targets: [`mesh:${f.id}`], message: `Sample ${s} has missing or degraded geometry.`, evidence: { pose: r, missing: m, triangles: u } });
+                const p = new Map(Ye(e, u).map(y => [y.id, y]));
+                for (const y of e.meshes) {
+                    const w = p.get(y.id), b = h.get(y.id), v = w && b ? Xe(b.positions, w.positions, w.indices) : null, I = !w;
+                    (I || v && (v.flippedTriangles.length || v.collapsedTriangles.length || v.degenerateTriangles.length)) && g.push({ code: I ? "geometry.pose_missing" : "geometry.pose_triangles", severity: "warning", category: "quality", domain: "geometry", target: `mesh:${y.id}`, targets: [`mesh:${y.id}`], message: `Sample ${m} has missing or degraded geometry.`, evidence: { pose: u, missing: I, triangles: v } });
                 }
             }
-            catch (c) {
-                d.push({ code: "geometry.pose_evaluation_failed", severity: "warning", category: "coverage", domain: "geometry", target: "project", targets: ["project"], message: String(c), evidence: { pose: r } });
+            catch (p) {
+                g.push({ code: "geometry.pose_evaluation_failed", severity: "warning", category: "coverage", domain: "geometry", target: "project", targets: ["project"], message: String(p), evidence: { pose: u } });
             }
         }
-        return { ...a, findings: d, decision: d.length ? "accept_with_diagnostics" : "accept", summary: { total: d.length, errors: d.filter(s => s.severity === "error").length, warnings: d.filter(s => s.severity === "warning").length, info: d.filter(s => s.severity === "info").length }, checks: [...a.checks, "bounded_parameter_extrema", ...o === "pairs" ? ["bounded_parameter_pairs"] : []], sampling: { evaluated: i.length, truncated: n > l, requested: n, mode: o } };
+        return { ...a, findings: g, decision: g.length ? "accept_with_diagnostics" : "accept", summary: { total: g.length, errors: g.filter(m => m.severity === "error").length, warnings: g.filter(m => m.severity === "warning").length, info: g.filter(m => m.severity === "info").length }, checks: [...a.checks, "bounded_parameter_extrema", ...o === "pairs" ? ["bounded_parameter_pairs"] : []], sampling: { evaluated: d.length, truncated: f > l, requested: f, mode: o } };
     }
-    async function yn(e, o, a) {
-        const l = wn(e, o);
+    async function bn(e, o, a) {
+        const l = yn(e, o);
         let n = l.next();
         for (; !n.done;)
             a.signal.throwIfAborted(), a.progress(n.value, "Scanning parameter poses"), await new Promise(i => setTimeout(i, 0)), a.signal.throwIfAborted(), n = l.next();
@@ -2126,7 +2183,7 @@
     const me = self;
     me.onmessage = async ({ data: e }) => {
         try {
-            const o = await yn(e.document, e.mode, { signal: new AbortController().signal, progress: (a, l) => me.postMessage({ type: "progress", value: a, message: l }) });
+            const o = await bn(e.document, e.mode, { signal: new AbortController().signal, progress: (a, l) => me.postMessage({ type: "progress", value: a, message: l }) });
             me.postMessage({ type: "result", result: o });
         }
         catch (o) {

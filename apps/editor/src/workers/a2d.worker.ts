@@ -1,6 +1,6 @@
 import { importPsd } from '../../../../packages/formats/src/psd';
 import { newWorkspace } from '../../../../packages/formats/src/workspace';
-import { exportRuntimeArchive } from '../../../../packages/formats/src/runtime-archive';
+import { exportRuntimeArchive, type RuntimeExportReport, } from '../../../../packages/formats/src/runtime-archive';
 import { exportWorkspace, importWorkspace, type Workspace, } from '../../../../packages/formats/src/workspace';
 import type { EditorDocument } from '../../../../packages/model/src/document';
 const scope = self as unknown as {
@@ -19,12 +19,17 @@ scope.onmessage = async (e: MessageEvent<{
 }>) => {
     try {
         const r = e.data;
+        let report: RuntimeExportReport | undefined;
         const value = r.op === 'export'
-            ? await exportRuntimeArchive(r.doc)
+            ? await exportRuntimeArchive(r.doc, {
+                onReport: (result) => {
+                    report = result;
+                },
+            })
             : r.op === 'save'
                 ? await exportWorkspace(r.workspace)
                 : await importUiWorkspace(r.bytes);
-        scope.postMessage({ ok: true, value }, value instanceof Uint8Array ? [value.buffer as ArrayBuffer] : []);
+        scope.postMessage({ ok: true, value, report }, value instanceof Uint8Array ? [value.buffer as ArrayBuffer] : []);
     }
     catch (error) {
         scope.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });

@@ -2443,7 +2443,7 @@
             return Math.sqrt(i);
         }), (function (i) { n["kotlin-kotlin-stdlib"] = i(typeof n["kotlin-kotlin-stdlib"] > "u" ? {} : n["kotlin-kotlin-stdlib"]); })(function (i) {
             var s = Math.imul, h = ArrayBuffer.isView, o = Math.clz32;
-            Qt(d, "CharSequence"), Qt(c, "Comparable"), Pe($, "Number"), Pe(Or), Pe(r_, "Char", de, de, [c]), Qt(ot, "Collection"), Qt(oa, "List", de, de, [ot]), Qt(en, "Entry"), Qt(rn, "Map"), Qt(Pa, "Set", de, de, [ot]), nn(k1), Pe(qr, "Enum", de, de, [c]), nn(Jn), Pe(Ir, "Long", de, $, [c]), Qt(Zn, "FunctionAdapter"), Qt(Ks, "Comparator"), ti(No, "Unit"), Pe(Me, "AbstractCollection", de, de, [ot]), Pe(ba, "AbstractMutableCollection", de, Me, [ot]), Pe(Fn, "IteratorImpl"), Pe(ai, "ListIteratorImpl", de, Fn), Pe(Ca, "AbstractMutableList", de, ba, [ot, oa]), Pe(Be, "AbstractMap", de, de, [rn]), Pe(ga, "AbstractMutableMap", de, Be, [rn]), Pe(Ha, "AbstractMutableSet", de, ba, [ot, Pa]), nn(Zs), Qt(ms, "RandomAccess"), Pe(Ur, "ArrayList", Ei, Ca, [ot, oa, ms]), Pe(ha, "HashMap", Oo, ga, [rn]), Pe(yn, "HashMapKeys", de, Ha, [ot, Pa]), Pe(Rt, "HashMapValues", de, ba, [ot]), Pe(Pt, "HashMapEntrySetBase", de, Ha, [ot, Pa]), Pe(Pn, "HashMapEntrySet", de, Pt), Pe(Dn), Pe(ta, "HashMapKeysDefault", de, Ha), Pe(Yr), Pe(Et, "HashMapValuesDefault", de, ba), Pe(Ya, "HashSet", Ni, Ha, [ot, Pa]), nn(qh), Pe(on, "Itr"), Pe(q_, "KeysItr", de, on), Pe(_n, "ValuesItr", de, on), Pe(ro, "EntriesItr", de, on), Pe(fi, "EntryRef", de, de, [en]);
+            Qt(d, "CharSequence"), Qt(c, "Comparable"), Pe($, "Number"), Pe(Or), Pe(r_, "Char", de, de, [c]), Qt(ot, "Collection"), Qt(oa, "List", de, de, [ot]), Qt(en, "Entry"), Qt(rn, "Map"), Qt(Pa, "Set", de, de, [ot]), nn(k1), Pe(qr, "Enum", de, de, [c]), nn(Jn), Pe(Ir, "Long", de, $, [c]), Qt(Zn, "FunctionAdapter"), Qt(Ks, "Comparator"), ti(No, "Unit"), Pe(Me, "AbstractCollection", de, de, [ot]), Pe(ba, "AbstractMutableCollection", de, Me, [ot]), Pe(Fn, "IteratorImpl"), Pe(ai, "ListIteratorImpl", de, Fn), Pe(Ca, "AbstractMutableList", de, ba, [oa, ot]), Pe(Be, "AbstractMap", de, de, [rn]), Pe(ga, "AbstractMutableMap", de, Be, [rn]), Pe(Ha, "AbstractMutableSet", de, ba, [Pa, ot]), nn(Zs), Qt(ms, "RandomAccess"), Pe(Ur, "ArrayList", Ei, Ca, [oa, ot, ms]), Pe(ha, "HashMap", Oo, ga, [rn]), Pe(yn, "HashMapKeys", de, Ha, [Pa, ot]), Pe(Rt, "HashMapValues", de, ba, [ot]), Pe(Pt, "HashMapEntrySetBase", de, Ha, [Pa, ot]), Pe(Pn, "HashMapEntrySet", de, Pt), Pe(Dn), Pe(ta, "HashMapKeysDefault", de, Ha), Pe(Yr), Pe(Et, "HashMapValuesDefault", de, ba), Pe(Ya, "HashSet", Ni, Ha, [Pa, ot]), nn(qh), Pe(on, "Itr"), Pe(q_, "KeysItr", de, on), Pe(_n, "ValuesItr", de, on), Pe(ro, "EntriesItr", de, on), Pe(fi, "EntryRef", de, de, [en]);
             function l(e) {
                 var r;
                 e: {
@@ -2463,7 +2463,7 @@
                 }
                 return r;
             }
-            Qt(Th, "InternalMap"), Pe(pt, "InternalHashMap", ds, de, [Th]), Pe(Ci, "LinkedHashMap", T_, ha, [rn]), Pe(Wa, "LinkedHashSet", to, Ya, [ot, Pa]), Pe(Fi, "Exception", Gh, Error), Pe(la, "RuntimeException", Xh, Fi), Pe(Si, "UnsupportedOperationException", Ga, la), Pe(Oi, "IllegalStateException", no, la), Pe(qi, "IllegalArgumentException", Vr, la), Pe(_, "NoSuchElementException", Ut, la), Pe(E, "IndexOutOfBoundsException", k, la), Pe(O, "ArithmeticException", R, la), Pe(H, "ConcurrentModificationException", L, la), Pe(K, "NoWhenBranchMatchedException", X, la), Pe(Z, "NullPointerException", U, la), Pe(he, "ClassCastException", re, la), Pe(ge, "KClassImpl"), Pe(ke, "PrimitiveKClassImpl", de, ge), ti(we, "NothingKClassImpl", de, ge), Pe(Re, "StringBuilder", me, de, [d]), Pe(Ne, "AbstractIterator"), Pe(Se, "IteratorImpl"), Pe(nr, "ListIteratorImpl", de, Se), nn(Le), Pe(ze, "AbstractList", de, Me, [oa]), Pe(He), Pe(Ye), nn(Ve), Pe(tr, "AbstractSet", de, Me, [Pa]), Pe(Xe, de, de, tr), Pe(Fe, de, de, Me), nn(sr), nn(Cr), Pe(ar, "ArrayDeque", pr, Ca), ti(gr, "EmptyList", de, de, [oa, ms]), ti(Rr, "EmptyIterator"), Pe(Xr, "IndexedValue"), Pe(ut, "IndexingIterable"), Pe(Ct, "IndexingIterator"), Qt(ct, "MapWithDefault", de, de, [rn]), Pe(St, "IntIterator"), Pe(Ot), Pe(At, "ReversedListReadOnly", de, ze), Pe(Mt), Pe(qt, "FilteringSequence"), Pe(Ht), Pe(aa, "FlatteningSequence"), Pe($a, "DistinctSequence"), Pe(pa, "DistinctIterator", de, Ne), ti(xt, "EmptySet", de, de, [Pa]), ti(va, "NaturalOrderComparator", de, de, [Ks]), Pe(zt, "EnumEntriesList", de, ze, [oa, ms]), nn(Xn), Pe(sa, "IntProgression"), Qt(Za, "ClosedRange"), Pe($t, "IntRange", de, sa, [Za]), Pe(Ta, "IntProgressionIterator", de, St), nn(hn), Qt(Kt, "ClosedFloatingPointRange", de, de, [Za]), Pe(Ma, "ClosedFloatRange", de, de, [Kt]), Pe(za, "Pair"), Pe(Qa, "Triple");
+            Qt(Th, "InternalMap"), Pe(pt, "InternalHashMap", ds, de, [Th]), Pe(Ci, "LinkedHashMap", T_, ha, [rn]), Pe(Wa, "LinkedHashSet", to, Ya, [Pa, ot]), Pe(Fi, "Exception", Gh, Error), Pe(la, "RuntimeException", Xh, Fi), Pe(Si, "UnsupportedOperationException", Ga, la), Pe(Oi, "IllegalStateException", no, la), Pe(qi, "IllegalArgumentException", Vr, la), Pe(_, "NoSuchElementException", Ut, la), Pe(E, "IndexOutOfBoundsException", k, la), Pe(O, "ArithmeticException", R, la), Pe(H, "ConcurrentModificationException", L, la), Pe(K, "NoWhenBranchMatchedException", X, la), Pe(Z, "NullPointerException", U, la), Pe(he, "ClassCastException", re, la), Pe(ge, "KClassImpl"), Pe(ke, "PrimitiveKClassImpl", de, ge), ti(we, "NothingKClassImpl", de, ge), Pe(Re, "StringBuilder", me, de, [d]), Pe(Ne, "AbstractIterator"), Pe(Se, "IteratorImpl"), Pe(nr, "ListIteratorImpl", de, Se), nn(Le), Pe(ze, "AbstractList", de, Me, [oa]), Pe(He), Pe(Ye), nn(Ve), Pe(tr, "AbstractSet", de, Me, [Pa]), Pe(Xe, de, de, tr), Pe(Fe, de, de, Me), nn(sr), nn(Cr), Pe(ar, "ArrayDeque", pr, Ca), ti(gr, "EmptyList", de, de, [oa, ms]), ti(Rr, "EmptyIterator"), Pe(Xr, "IndexedValue"), Pe(ut, "IndexingIterable"), Pe(Ct, "IndexingIterator"), Qt(ct, "MapWithDefault", de, de, [rn]), Pe(St, "IntIterator"), Pe(Ot), Pe(At, "ReversedListReadOnly", de, ze), Pe(Mt), Pe(qt, "FilteringSequence"), Pe(Ht), Pe(aa, "FlatteningSequence"), Pe($a, "DistinctSequence"), Pe(pa, "DistinctIterator", de, Ne), ti(xt, "EmptySet", de, de, [Pa]), ti(va, "NaturalOrderComparator", de, de, [Ks]), Pe(zt, "EnumEntriesList", de, ze, [oa, ms]), nn(Xn), Pe(sa, "IntProgression"), Qt(Za, "ClosedRange"), Pe($t, "IntRange", de, sa, [Za]), Pe(Ta, "IntProgressionIterator", de, St), nn(hn), Qt(Kt, "ClosedFloatingPointRange", de, de, [Za]), Pe(Ma, "ClosedFloatRange", de, de, [Kt]), Pe(za, "Pair"), Pe(Qa, "Triple");
             function d() { }
             function c() { }
             function $() { }
@@ -9567,30 +9567,33 @@
             return Ut(i), i;
         }), n["umamo-reference"];
     }).call({}).adaptiveMeshOracle;
-    function qv(n, i) {
+    function qv(n, i, { spacing: s = 12, edgeMode: h = 0, id: o = `mesh:${i.id}` } = {}) {
+        if (!Number.isInteger(s) || s < 4 || s > 64)
+            throw new RangeError("Automatic mesh spacing must be an integer from 4 to 64");
+        if (h !== 0 && h !== 1 && h !== 2)
+            throw new RangeError("Invalid automatic mesh edge mode");
         if (i.kind !== "raster" || !i.textureId)
             throw new RangeError(`Automatic mesh requires raster texture: ${i.id}`);
-        const s = n.textures?.find(x => x.id === i.textureId);
-        if (!s)
+        const l = n.textures?.find(A => A.id === i.textureId);
+        if (!l)
             throw new RangeError(`Missing raster texture: ${i.id}`);
-        const [h, o, l, d] = i.bounds;
-        if (l - h !== s.width || d - o !== s.height)
+        const [d, c, $, f] = i.bounds;
+        if ($ - d !== l.width || f - c !== l.height)
             throw new RangeError(`Automatic mesh requires unscaled raster bounds: ${i.id}`);
-        if (s.width * s.height > 1048576)
+        if (l.width * l.height > 1048576)
             throw new RangeError("Automatic mesh pixel budget");
-        if (!s.rgba.some((x, p) => p % 4 === 3 && x > 0))
+        if (!l.rgba.some((A, M) => M % 4 === 3 && A > 0))
             throw new RangeError(`Empty raster silhouette: ${i.id}`);
-        const c = JSON.parse(Ov(s.width, s.height, Int32Array.from(s.rgba), 12, 0, 0)), $ = c.positions.map((x, p) => x + (p % 2 === 0 ? h : o)), f = c.positions.map((x, p) => x / (p % 2 === 0 ? s.width : s.height)), g = c.indices;
-        if ($.length > 131072)
+        const g = JSON.parse(Ov(l.width, l.height, Int32Array.from(l.rgba), s, h, 0)), w = g.positions.map((A, M) => A + (M % 2 === 0 ? d : c)), x = g.positions.map((A, M) => A / (M % 2 === 0 ? l.width : l.height)), p = g.indices;
+        if (w.length > 131072)
             throw new RangeError("Automatic mesh vertex budget");
-        if (g.length > 196608)
+        if (p.length > 196608)
             throw new RangeError("Automatic mesh triangle budget");
-        if (!g.length)
+        if (!p.length)
             throw new RangeError(`Empty raster silhouette: ${i.id}`);
-        const w = `mesh:${i.id}`;
-        if (n.meshes.some(x => x.id === w))
-            throw new RangeError(`Generated mesh ID collision: ${w}`);
-        return { id: w, parentId: null, textureId: s.id, uvs: new Float32Array(f), grid: { axes: [], cellCount: 1 }, forms: [new Float32Array($)], indices: new Uint16Array(g) };
+        if (n.meshes.some(A => A.id === o))
+            throw new RangeError(`Generated mesh ID collision: ${o}`);
+        return { id: o, parentId: null, textureId: l.id, uvs: new Float32Array(x), grid: { axes: [], cellCount: 1 }, forms: [new Float32Array(w)], indices: new Uint16Array(p) };
     }
     function Rl(n) {
         const i = n.authoring?.generation;

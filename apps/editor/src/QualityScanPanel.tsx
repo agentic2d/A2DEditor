@@ -1,3 +1,4 @@
+import { QualityFindingDetails } from './QualityFindingDetails';
 import { scanQualityBackground } from '../../../packages/edit/src/quality-scan-client';
 import { useEffect, useRef, useState } from 'react';
 import type { EditorDocument } from '../../../packages/model/src/document';
@@ -80,7 +81,7 @@ export function QualityScanPanel({ document: doc, session, }: {
           </output>
           <ul>
             {report.findings.map((finding, index) => (<li key={index}>
-                {finding.code} · {finding.target}：{finding.message}
+                <QualityFindingDetails finding={finding} document={doc} session={session}/>
                 <button disabled={!session || !finding.evidence.pose} onClick={() => {
                     try {
                         if (session!.inspectAutoKey())

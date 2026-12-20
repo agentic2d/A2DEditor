@@ -148,7 +148,7 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
             const clock = playClock.current;
             if (!clock)
                 return;
-            const elapsed = clock.time + (now - clock.wall) / 1000;
+            const elapsed = Math.max(0, clock.time + (now - clock.wall) / 1000);
             const at = motion.loop ? elapsed % motion.duration : Math.min(motion.duration, elapsed);
             seekRef.current(at);
             if (!motion.loop && elapsed >= motion.duration) {

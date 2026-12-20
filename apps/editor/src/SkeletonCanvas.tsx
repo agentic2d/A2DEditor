@@ -1,4 +1,5 @@
 import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
+import { tr } from './i18n';
 import { recordPoseGesture } from '../../../packages/edit/src/record-pose';
 import type { EditCommand } from '../../../packages/edit/src/commands/types';
 import { useEffect, useRef, useState } from 'react';
@@ -55,6 +56,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
         JSON.stringify(state.view),
         JSON.stringify(session?.inspectAutoKey() ?? null),
     ]);
+    useEffect(() => setError(''), [state.tool]);
     useEffect(() => () => {
         active.current?.draft.cancel();
     }, []);
@@ -69,56 +71,51 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
     if (!doc.authoring?.bones.length)
         return null;
     return (<>
-      <div style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            background: '#222d',
-            color: 'white',
-            maxWidth: '100%',
-        }}>
-        <select aria-label="骨骼画布工具" value={enabled ? state.tool : 'select'} onChange={(e) => {
-            cancel();
-            session?.update(session.inspect().revision, { tool: e.target.value });
-        }}>
-          <option value="select">查看骨骼</option>
-          <option value="skin-brush">权重画笔</option>
-          <option value="skeleton-ik">IK 目标拖动</option>
-          <option value="skeleton-target">固定 IK 目标拖动</option>
-        </select>
-        <select aria-label="画笔骨骼" value={bone} onChange={(e) => setBone(e.target.value)}>
-          <option value="">请选择骨骼</option>
-          {doc.authoring.bones.map((b) => (<option key={b.id} value={b.id}>
-              {b.name}
-            </option>))}
-        </select>
-        <select aria-label="IK 骨骼链" value={chain} onChange={(e) => setChain(e.target.value)}>
-          <option value="">请选择链</option>
-          {doc.authoring.chains?.map((c) => (<option key={c.id} value={c.id}>
-              {c.name}
-            </option>))}
-        </select>
-        <label>
-          半径
-          <input aria-label="权重画笔半径" type="number" min={0.001} step="any" value={radius} onChange={(e) => setRadius(Number(e.target.value))}/>
-        </label>
-        <label>
-          强度
-          <input aria-label="权重画笔强度" type="number" min={0} max={1} step="any" value={strength} onChange={(e) => setStrength(Number(e.target.value))}/>
-        </label>
-        <select aria-label="权重画笔模式" value={brushMode} onChange={(e) => setBrushMode(e.target.value)}>
-          <option value="add">增加</option>
-          <option value="subtract">减少</option>
-          <option value="replace">替换</option>
-          <option value="smooth">平滑</option>
-        </select>
-        {brushMode === 'replace' && (<label>
-            替换值
-            <input aria-label="权重画笔替换值" type="number" min={0} max={1} step="any" value={replaceValue} onChange={(e) => setReplaceValue(Number(e.target.value))}/>
-          </label>)}
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <svg aria-label="骨骼蒙皮画布" tabIndex={0} viewBox="0 0 512 512" style={{
+      
+      {enabled && (<div style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                background: '#222d',
+                color: 'white',
+                maxWidth: '100%',
+            }}>
+          {state.tool === 'skin-brush' && (<>
+              <select aria-label={tr('Weight brush bone')} value={bone} onChange={(e) => setBone(e.target.value)}>
+                <option value="">{tr('Choose a bone')}</option>
+                {doc.authoring.bones.map((b) => (<option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>))}
+              </select>
+              <label>
+                {tr('Radius')}
+                <input aria-label={tr('Weight brush radius')} type="number" min={0.001} step="any" value={radius} onChange={(e) => setRadius(Number(e.target.value))}/>
+              </label>
+              <label>
+                {tr('Strength')}
+                <input aria-label={tr('Weight brush strength')} type="number" min={0} max={1} step="any" value={strength} onChange={(e) => setStrength(Number(e.target.value))}/>
+              </label>
+              <select aria-label={tr('Weight brush mode')} value={brushMode} onChange={(e) => setBrushMode(e.target.value)}>
+                <option value="add">{tr('Add')}</option>
+                <option value="subtract">{tr('Subtract')}</option>
+                <option value="replace">{tr('Replace')}</option>
+                <option value="smooth">{tr('Smooth')}</option>
+              </select>
+              {brushMode === 'replace' && (<label>
+                  {tr('Replace value')}
+                  <input aria-label={tr('Weight brush replace value')} type="number" min={0} max={1} step="any" value={replaceValue} onChange={(e) => setReplaceValue(Number(e.target.value))}/>
+                </label>)}
+            </>)}
+          {state.tool === 'skeleton-ik' && (<select aria-label={tr('IK bone chain')} value={chain} onChange={(e) => setChain(e.target.value)}>
+              <option value="">{tr('Choose a chain')}</option>
+              {doc.authoring.chains?.map((c) => (<option key={c.id} value={c.id}>
+                  {c.name}
+                </option>))}
+            </select>)}
+          {state.tool === 'skeleton-target' && (<span>{tr('Drag a fixed IK target handle on the canvas')}</span>)}
+          {error && <p role="alert">{error}</p>}
+        </div>)}
+      <svg aria-label={tr('Skeleton skinning canvas')} tabIndex={0} viewBox="0 0 512 512" style={{
             position: 'absolute',
             inset: 0,
             width: '100%',
@@ -213,7 +210,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
             .filter((b) => b.ikTarget?.enabled)
             .map((b) => {
             const p = xy([b.ikTarget!.x, b.ikTarget!.y]);
-            return (<circle key={`target-${b.id}`} aria-label={`固定 IK 目标柄 ${b.id}`} cx={p[0]} cy={p[1]} r={7} fill="#ff66cc" style={{
+            return (<circle key={`target-${b.id}`} aria-label={tr('Fixed IK target handle {id}', { id: b.id })} cx={p[0]} cy={p[1]} r={7} fill="#ff66cc" style={{
                     pointerEvents: state.tool === 'skeleton-target' && !state.locked ? 'all' : 'none',
                 }} onPointerDown={(e) => {
                     if (e.button !== 0 || state.locked || state.tool !== 'skeleton-target')
@@ -231,15 +228,19 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
                     e.currentTarget.ownerSVGElement!.focus();
                 }}/>);
         })}
-        {skin && bone && (<text aria-label="权重影响图例" x={8} y={18} fill="white" fontSize={12}>
-            权重影响 {bone}：蓝 0 → 红 1
+        {skin && bone && (<text aria-label={tr('Weight influence legend')} x={8} y={18} fill="white" fontSize={12}>
+            {tr('Weight influence {bone}: blue 0 → red 1', { bone })}
           </text>)}
         {skin &&
             evaluated &&
             bone &&
             skin.vertices.map((row, i) => {
                 const p = xy([evaluated.positions[i * 2]!, evaluated.positions[i * 2 + 1]!]), w = row.find((v) => v.boneId === bone)?.weight ?? 0;
-                return (<circle key={i} aria-label={`骨骼 ${bone} 顶点 ${i} 权重 ${w}`} cx={p[0]} cy={p[1]} r={5} fill={`rgb(${Math.round(w * 255)},50,${Math.round((1 - w) * 255)})`}/>);
+                return (<circle key={i} aria-label={tr('Vertex {index} weight {weight} for bone {bone}', {
+                        index: i,
+                        weight: w,
+                        bone,
+                    })} cx={p[0]} cy={p[1]} r={5} fill={`rgb(${Math.round(w * 255)},50,${Math.round((1 - w) * 255)})`}/>);
             })}
       </svg>
     </>);

@@ -96,3 +96,9 @@
   line-height: 20px;
   font-weight: 600;
 }
+
+/* Keep the activation area wider than the close action, even when short
+   translated titles render with a narrow fallback font. */
+.dock-workspace .dv-default-tab-content {
+  min-inline-size: 24px;
+}

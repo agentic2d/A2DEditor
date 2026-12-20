@@ -42,18 +42,20 @@ export function importPsd(bytes: Uint8Array): EditorDocument {
         for (const layer of nodes) {
             if (layers.length >= 256)
                 throw new RangeError('PSD layer budget');
-            if (layer.text ||
-                layer.placedLayer ||
-                layer.vectorFill ||
-                layer.vectorStroke ||
-                layer.vectorMask ||
-                layer.effects ||
-                layer.adjustment ||
-                layer.clipping ||
-                (layer.blendMode && !['normal', 'pass through'].includes(layer.blendMode)))
-                throw new RangeError(`Unsupported PSD compositing: ${layer.name}`);
-            if (layer.children && layer.opacity !== undefined && layer.opacity !== 1)
-                throw new RangeError('PSD group opacity compositing unsupported');
+            const unsupported = [
+                layer.text && 'text',
+                layer.placedLayer && 'smart object',
+                (layer.vectorFill || layer.vectorStroke || layer.vectorMask) && 'vector data',
+                layer.effects && 'layer effects',
+                layer.adjustment && 'adjustment',
+                layer.clipping && 'clipping',
+                layer.blendMode &&
+                    !['normal', 'pass through'].includes(layer.blendMode) &&
+                    `blend mode ${layer.blendMode}`,
+                layer.children && layer.opacity !== undefined && layer.opacity !== 1 && 'group opacity',
+            ].filter(Boolean);
+            if (unsupported.length)
+                throw new RangeError(`Unsupported PSD compositing in layer ${layer.name ?? '(unnamed)'}: ${unsupported.join(', ')}. Rasterize or flatten the affected layer and export the PSD again.`);
             const id = `layer-${layers.length}`, bounds = [layer.left ?? 0, layer.top ?? 0, layer.right ?? 0, layer.bottom ?? 0] as const;
             const source: SourceLayer = {
                 id,

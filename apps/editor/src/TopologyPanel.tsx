@@ -1,4 +1,5 @@
 import { SourceMapFields } from './SourceMapFields';
+import { selectCanvasTool } from './canvas-tools';
 import { SourceMapInitializer } from './SourceMapInitializer';
 import { VertexOrderList } from './VertexOrderList';
 import { useEffect, useRef, useState } from 'react';
@@ -126,11 +127,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
         选择模式
         <select aria-label="拓扑选择模式" value={state.tool.startsWith('topology-') ? state.tool : 'select'} disabled={state.locked || !!preview} onChange={(e) => {
             cancel();
-            session?.update(session.inspect().revision, {
-                tool: e.target.value,
-                topology: null,
-                vertex: null,
-            });
+            selectCanvasTool(interaction, e.target.value);
         }}>
           <option value="select">对象／拖动顶点</option>
           <option value="topology-vertex">顶点</option>

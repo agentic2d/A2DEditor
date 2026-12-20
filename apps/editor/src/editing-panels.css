@@ -103,7 +103,7 @@
 .mesh-canvas-view-picker {
   margin-inline-start: auto;
 }
-.mesh-canvas-view-picker > summary {
+.mesh-canvas-toolbar .mesh-canvas-view-picker > summary {
   cursor: pointer;
   white-space: nowrap;
   padding: 2px 4px;

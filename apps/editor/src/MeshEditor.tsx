@@ -16,6 +16,7 @@ import { insidePolygon, mergeLassoSelection } from '../../../packages/edit/src/l
 import { CanvasNativeTransform } from './CanvasNativeTransform';
 import { CanvasPreciseTransform } from './CanvasPreciseTransform';
 import { CanvasToolSelector } from './CanvasToolSelector';
+import { canvasShortcutTools, selectCanvasTool } from './canvas-tools';
 import { SkeletonEditTools } from './SkeletonEditTools';
 import { BoneRestHandles } from './BoneRestHandles';
 import { SkeletonCanvas } from './SkeletonCanvas';
@@ -657,20 +658,10 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 return;
             }
             const bound = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, `Mouse${e.button + 1}`));
-            const nextTool = ({
-                'canvas.select': 'select',
-                'canvas.lasso': 'lasso-select',
-                'canvas.boneEdit': 'bone-edit',
-                'canvas.bonePose': 'bone-fk',
-                'canvas.brush': 'skin-brush',
-            } as Record<string, string>)[bound ?? ''];
+            const nextTool = canvasShortcutTools[bound ?? ''];
             if (nextTool && session) {
                 e.preventDefault();
-                session.update(session.inspect().revision, {
-                    tool: nextTool,
-                    vertex: null,
-                    topology: null,
-                });
+                selectCanvasTool(interactionSession, nextTool);
                 return;
             }
             if (interaction.tool === 'lasso-select' && !interaction.locked && e.button === 0) {
@@ -928,13 +919,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         }} onKeyDown={(e) => {
             const binding = shortcutBinding(e);
             const action = binding && resolveShortcut(shortcuts, 'CANVAS', binding);
-            const tool = ({
-                'canvas.select': 'select',
-                'canvas.lasso': 'lasso-select',
-                'canvas.boneEdit': 'bone-edit',
-                'canvas.bonePose': 'bone-fk',
-                'canvas.brush': 'skin-brush',
-            } as Record<string, string>)[action ?? ''];
+            const tool = canvasShortcutTools[action ?? ''];
             if (action === 'canvas.resetView' && session) {
                 e.preventDefault();
                 session.update(session.inspect().revision, { view: { zoom: 1, pan: [0, 0] } });
@@ -952,11 +937,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             }
             if (tool && session) {
                 e.preventDefault();
-                session.update(session.inspect().revision, {
-                    tool,
-                    vertex: null,
-                    topology: null,
-                });
+                selectCanvasTool(interactionSession, tool);
                 return;
             }
         }}/>

@@ -1,5 +1,7 @@
 import type { useSession } from './useSession';
-import { sampleAnimationComposite } from '../../../packages/eval/src/expression-timeline';
+import { sampleAnimationComposite, type ExpressionLayer, } from '../../../packages/eval/src/expression-timeline';
+import type { MotionLayer } from '../../../packages/eval/src/motion';
+import type { EditorDocument } from '../../../packages/model/src/document';
 import { standardExpressions } from '../../../packages/edit/src/expression-presets';
 import type { Expression } from '../../../packages/model/src/expression';
 import { tr } from './i18n';
@@ -25,6 +27,12 @@ export function ExpressionControls({ kernel, interaction, }: {
     const [previewMotion, setPreviewMotion] = useState('');
     const [sampleValues, setSampleValues] = useState<Record<string, number> | null>(null);
     const [editing, setEditing] = useState<Expression | null>(null);
+    const composite = (document: EditorDocument, time: number, expressions: readonly ExpressionLayer[], motions: readonly MotionLayer[]): Record<string, number> => sampleAnimationComposite(document, time, expressions.map((layer) => {
+        const expression = document.authoring?.expressions?.find((e) => e.id === layer.expressionId);
+        return layer.stop !== undefined && time > layer.stop + (expression?.fadeOut ?? 0)
+            ? { ...layer, stop: time }
+            : layer;
+    }), motions);
     const run = (request: Record<string, unknown>) => {
         try {
             const result = executeExpressionTool(kernel, {
@@ -54,8 +62,8 @@ export function ExpressionControls({ kernel, interaction, }: {
             const { snapshot, id, stopTime, previewMotion, interaction } = current.current;
             const time = (now - clock.current) / 1000;
             try {
-                const parameters = sampleAnimationComposite(snapshot.document, time, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion ? [{ motionId: previewMotion, time, weight: 1, mode: 'override' }] : []);
                 setSampleTime(time);
+                const parameters = composite(snapshot.document, time, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion ? [{ motionId: previewMotion, time, weight: 1, mode: 'override' }] : []);
                 setSampleValues(parameters);
                 const session = interaction?.session;
                 if (session)
@@ -106,7 +114,7 @@ export function ExpressionControls({ kernel, interaction, }: {
         </select>
         <button onClick={() => {
             try {
-                const parameters = sampleAnimationComposite(snapshot.document, sampleTime, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion
+                const parameters = composite(snapshot.document, sampleTime, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion
                     ? [{ motionId: previewMotion, time: sampleTime, weight: 1, mode: 'override' }]
                     : []);
                 setSampleValues(parameters);

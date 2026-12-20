@@ -1,4 +1,5 @@
 import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
+import { tr } from './i18n';
 import { bezierBlendFrame } from '../../../packages/edit/src/bezier-blend-frame';
 import { bezierBasis, moveBezierAnchor, moveBezierHandle, type BezierWarpState, } from '../../../packages/edit/src/bezier-warp';
 import { useEffect, useRef, useState } from 'react';
@@ -127,7 +128,7 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
         })));
     }
     return (<>
-      <output aria-label="当前形态编辑目标" style={{
+      <output aria-label={tr('Current shape edit target')} style={{
             position: 'absolute',
             top: 0,
             left: 0,
@@ -136,27 +137,29 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
             color: 'white',
         }}>
         {binding
-            ? `附加形：${binding.id} · 槽位 ${blendCell}`
+            ? tr('Additive form: {id} · slot {slot}', { id: binding.id, slot: blendCell })
             : atKey
-                ? `基础关键形：${node.id} · 槽位 ${cell}`
-                : `插值预览：${node.id}（不可写入）`}
+                ? tr('Base keyform: {id} · slot {slot}', { id: node.id, slot: cell })
+                : tr('Interpolated preview: {id} (not writable)', { id: node.id })}
       </output>
-      {binding && !editableBlend && <p>目标附加形没有有效贡献；请定位或调整预览参数</p>}
-      {!atKey && (<p style={{ position: 'absolute', bottom: 0 }}>
-          请选择关键形后编辑控制柄（不在插值姿态写入）
+      {binding && !editableBlend && (<p>
+          {tr('Additive shape has no valid contribution; locate it or adjust preview parameters')}
         </p>)}
-      <select aria-label="主画布 Bézier 附加形" value={blendTarget} style={{ position: 'absolute', left: 170, top: 0 }} onChange={(e) => {
+      {!atKey && (<p style={{ position: 'absolute', bottom: 0 }}>
+          {tr('Select a keyform before editing handles (interpolated poses are not written)')}
+        </p>)}
+      <select aria-label={tr('Main canvas Bézier additive shape')} value={blendTarget} style={{ position: 'absolute', left: 170, top: 0 }} onChange={(e) => {
             cancel();
             setBlendTarget(e.target.value);
         }}>
-        <option value="">基础关键形</option>
+        <option value="">{tr('Base keyform')}</option>
         {node.blendShapes?.flatMap((b) => b.forms.map((f, i) => f && i !== b.neutralIndex ? (<option key={`${b.id}:${i}`} value={`${b.id}:${i}`}>
                 {b.id} / {i}
               </option>) : null))}
       </select>
       <label style={{ position: 'absolute', left: 0, top: 0 }}>
-        原生关键形
-        <select aria-label="原生关键形" value={selectedCell} onChange={(e) => {
+        {tr('Native keyform')}
+        <select aria-label={tr('Native keyform')} value={selectedCell} onChange={(e) => {
             cancel();
             const next = Number(e.target.value);
             setCell(next);
@@ -167,7 +170,7 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
             session?.updatePreviewParameters(parameters, state.time);
         }}>
           {node.grid.cells.map((c, i) => (<option key={i} value={i}>
-              {c.coordinate.join(',') || '默认'}
+              {c.coordinate.join(',') || tr('Default')}
             </option>))}
         </select>
       </label>
@@ -175,9 +178,9 @@ export function NativeHandles({ workspace, doc, interaction, onDraft, }: {
             cancel();
             session?.updatePreviewParameters(desired ?? frame.values, state.time);
         }}>
-        定位所选关键形
+        {tr('Locate selected keyform')}
       </button>
-      <svg aria-label="原生变形控制柄" viewBox="0 0 512 512" style={{
+      <svg aria-label={tr('Native deformer handles')} viewBox="0 0 512 512" style={{
             position: 'absolute',
             inset: 0,
             width: '100%',

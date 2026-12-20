@@ -1,3 +1,6 @@
+import type { RuntimeExportReport } from '../../../packages/formats/src/runtime-archive';
+import { QualityFindingDetails } from './QualityFindingDetails';
+import type { EditorSession } from '../../../packages/edit/src/session';
 import { InfoTip } from './InfoTip';
 import { modelPreflight } from '../../../packages/edit/src/preflight';
 import { qualityReport } from '../../../packages/edit/src/quality-report';
@@ -12,13 +15,14 @@ export type FileCommand = 'open' | 'save' | 'export';
 export type FileCommands = {
     run: (command: FileCommand) => void;
 };
-export function A2dFiles({ commands, onBusyChange, onChooseFile, document, workspace, onImport, }: {
+export function A2dFiles({ commands, onBusyChange, onChooseFile, document, workspace, onImport, session, }: {
     commands: Ref<FileCommands>;
     onBusyChange: (busy: boolean) => void;
     onChooseFile: () => void;
     document: EditorDocument;
     workspace: Workspace;
     onImport: (workspace: Workspace) => void;
+    session: EditorSession | null;
 }) {
     const quality = qualityReport(document);
     const [status, setStatus] = useState(tr('Local processing')), [preview, setPreview] = useState<string | null>(null), [busy, setBusy] = useState(false), [filename, setFilename] = useState(''), [pending, setPending] = useState<{
@@ -26,6 +30,10 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
         document: EditorDocument;
     } | null>(null);
     const [error, setError] = useState('');
+    const [exportReport, setExportReport] = useState<{
+        document: EditorDocument;
+        report: RuntimeExportReport;
+    }>();
     const archiveInput = useRef<HTMLInputElement>(null);
     const task = useRef<Worker | null>(null), revision = useRef(document), current = useRef(document), url = useRef<string | null>(null), generation = useRef(new FileOperationGeneration());
     current.current = document;
@@ -62,6 +70,7 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
         bytes: Uint8Array;
     }) => {
         setError('');
+        setExportReport(undefined);
         if (request.op !== 'import') {
             const report = modelPreflight(document, request.op === 'export' ? 'a2dr' : 'a2dw');
             if (!report.allowed) {
@@ -92,6 +101,7 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
             ok: boolean;
             value: Workspace | Uint8Array;
             error?: string;
+            report?: RuntimeExportReport;
         }>) => {
             if (task.current !== worker || !generation.current.accepts(ticket))
                 return;
@@ -119,6 +129,8 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
                 link.href = url.current;
                 link.download = request.op === 'save' ? 'model.a2dw' : 'model.a2d';
                 link.click();
+                if (request.op === 'export' && e.data.report)
+                    setExportReport({ document: request.doc, report: e.data.report });
                 setStatus(tr('Download started'));
             }
         };
@@ -197,10 +209,29 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
         <p>检查范围：结构、显式骨骼覆盖与已保存网格形态；不代表完整模型验收。</p>
         <ul>
           {quality.findings.map((finding, index) => (<li key={index}>
-              {finding.severity} · {finding.code} · {finding.targets.join(', ')}：{finding.message}
+              <QualityFindingDetails finding={finding} document={document} session={session}/>
             </li>))}
         </ul>
       </details>
+      {exportReport?.document === document && (<section aria-label={tr('Runtime export report')}>
+          <h4>{tr('Runtime export report')}</h4>
+          <p>
+            {tr({
+                sampled: 'Runtime sampled interpolation',
+                legacy: 'Runtime requires extension support',
+                native: 'Runtime native geometry',
+                unreported: 'Runtime fidelity not reported',
+            }[exportReport.report.mode] as import('./i18n').MessageKey)}
+          </p>
+          {!!exportReport.report.requiredCapabilities.length && (<p>
+              {tr('Runtime required capabilities', {
+                    capabilities: exportReport.report.requiredCapabilities.join(', '),
+                })}
+            </p>)}
+          {!!exportReport.report.reasons.length && (<ul>
+              {exportReport.report.reasons.map((reason) => (<li key={reason}>{reason}</li>))}
+            </ul>)}
+        </section>)}
       <InfoTip text={tr('Workspace format help')}/>
       <div className="file-actions">
         <button disabled={busy} onClick={() => run('save')}>
@@ -229,6 +260,25 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
       {pending && (<fieldset className="file-confirmation" disabled={busy}>
           <legend>{tr('Confirm workspace replacement')}</legend>
           <p>{tr('Workspace replacement warning')}</p>
+          {(() => {
+                const incoming = pending.workspace.history.present;
+                const inspection = qualityReport(incoming);
+                return (<>
+                <p>
+                  {tr('Incoming workspace counts', {
+                        layers: incoming.authoring?.layers.length ?? 0,
+                        meshes: incoming.meshes.length,
+                        findings: inspection.summary.total,
+                    })}
+                </p>
+                {!!inspection.findings.length && (<ul>
+                    {inspection.findings.map((finding, index) => (<li key={index}>
+                        <QualityFindingDetails finding={finding} document={incoming} session={null}/>
+                      </li>))}
+                  </ul>)}
+              </>);
+            })()}
+
           <button onClick={() => {
                 setPending(null);
                 if (pending.document !== current.current) {

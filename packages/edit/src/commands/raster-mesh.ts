@@ -1,7 +1,11 @@
 import { adaptiveMeshOracle } from '../../../../packages/mesh-runtime/generated/index.js';
 import type { EditorDocument, EditableMesh } from '../../../model/src/document';
 import type { SourceLayer } from '../../../model/src/authoring';
-export function rasterMesh(d: EditorDocument, layer: SourceLayer): EditableMesh {
+export function rasterMesh(d: EditorDocument, layer: SourceLayer, { spacing = 12, edgeMode = 0, id = `mesh:${layer.id}` } = {}): EditableMesh {
+    if (!Number.isInteger(spacing) || spacing < 4 || spacing > 64)
+        throw new RangeError('Automatic mesh spacing must be an integer from 4 to 64');
+    if (edgeMode !== 0 && edgeMode !== 1 && edgeMode !== 2)
+        throw new RangeError('Invalid automatic mesh edge mode');
     if (layer.kind !== 'raster' || !layer.textureId)
         throw new RangeError(`Automatic mesh requires raster texture: ${layer.id}`);
     const t = d.textures?.find((t) => t.id === layer.textureId);
@@ -14,10 +18,9 @@ export function rasterMesh(d: EditorDocument, layer: SourceLayer): EditableMesh 
         throw new RangeError('Automatic mesh pixel budget');
     if (!t.rgba.some((value, i) => i % 4 === 3 && value > 0))
         throw new RangeError(`Empty raster silhouette: ${layer.id}`);
-    const result = JSON.parse(adaptiveMeshOracle(t.width, t.height, Int32Array.from(t.rgba), 12, 0, 0)) as {
+    const result = JSON.parse(adaptiveMeshOracle(t.width, t.height, Int32Array.from(t.rgba), spacing, edgeMode, 0)) as {
         positions: number[];
         indices: number[];
-        boundaryLoops: number[][];
     };
     const vertices = result.positions.map((v, i) => v + (i % 2 === 0 ? left : top));
     const uvs = result.positions.map((v, i) => v / (i % 2 === 0 ? t.width : t.height));
@@ -28,7 +31,6 @@ export function rasterMesh(d: EditorDocument, layer: SourceLayer): EditableMesh 
         throw new RangeError('Automatic mesh triangle budget');
     if (!indices.length)
         throw new RangeError(`Empty raster silhouette: ${layer.id}`);
-    const id = `mesh:${layer.id}`;
     if (d.meshes.some((m) => m.id === id))
         throw new RangeError(`Generated mesh ID collision: ${id}`);
     return {

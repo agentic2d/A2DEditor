@@ -6,6 +6,7 @@ import { skeletonFkValue } from '../../../packages/edit/src/skeleton-fk';
 import { EditDraft } from '../../../packages/edit/src/draft';
 import { parseCommand } from '../../../packages/edit/src/commands/registry';
 import { useEffect, useRef, useState } from 'react';
+import { exitCanvasTool, selectCanvasTool } from './canvas-tools';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import type { EditorDocument } from '../../../packages/model/src/document';
 import type { useSession } from './useSession';
@@ -22,15 +23,10 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
     const { state, session } = interaction;
     const mode = state.tool.startsWith('bone-') ? state.tool.slice(5) : 'off';
     const setMode = (value: string) => {
-        session?.update(session.inspect().revision, {
-            tool: value === 'off' ? 'select' : `bone-${value}`,
-            vertex: null,
-            topology: null,
-        });
-        if (value === 'off') {
-            window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'editor' }));
-            requestAnimationFrame(() => document.getElementById('editor-canvas-tool')?.focus());
-        }
+        if (value === 'off')
+            exitCanvasTool(interaction);
+        else
+            selectCanvasTool(interaction, `bone-${value}`);
     };
     const [id, setId] = useState(''), [bindings, setBindings] = useState<string[]>([]), [error, setError] = useState('');
     const gesture = useRef<{

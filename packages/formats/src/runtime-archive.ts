@@ -30,10 +30,16 @@ import { evaluateAppearance, evaluatePartAppearance } from '../../eval/src/appea
 import { createGrid } from '../../model/src/grid';
 import { samplePositions } from '../../eval/src/grid';
 import { layerAppearance } from '../../model/src/authoring';
+export interface RuntimeExportReport {
+    mode: 'sampled' | 'native' | 'legacy' | 'unreported';
+    reasons: string[];
+    requiredCapabilities: string[];
+}
 export async function exportRuntimeArchive(doc: EditorDocument, options: {
     geometry?: 'native' | 'sampled' | 'legacy';
     requireLossless?: boolean;
     preserveWarpLocals?: boolean;
+    onReport?: (report: RuntimeExportReport) => void;
 } = {}): Promise<Uint8Array> {
     validateDocument(doc);
     if (doc.p1Effects || doc.authoring?.parameterSprings?.length)
@@ -92,7 +98,23 @@ export async function exportRuntimeArchive(doc: EditorDocument, options: {
         .filter(([path]) => path !== 'manifest.json')
         .map(async ([path, data]) => ({ path, bytes: data.length, sha256: await sha256(data) })));
     files.set('manifest.json', new TextEncoder().encode(JSON.stringify(manifest)));
-    return wrapA2D(encodeZip(files), 'A2DR');
+    const bytesWithManifest = wrapA2D(encodeZip(files), 'A2DR');
+    if (options.onReport) {
+        const entry = files.get('lowering.json');
+        const lowering = entry ? JSON.parse(new TextDecoder().decode(entry)) : undefined;
+        options.onReport({
+            mode: legacy
+                ? 'legacy'
+                : lowering?.fidelity?.mode === 'sampled'
+                    ? 'sampled'
+                    : lowering?.fidelity?.nativeGeometry === true
+                        ? 'native'
+                        : 'unreported',
+            reasons: !legacy && Array.isArray(lowering?.fidelity?.reasons) ? lowering.fidelity.reasons : [],
+            requiredCapabilities: model.requires ?? [],
+        });
+    }
+    return bytesWithManifest;
 }
 async function exportRuntimeArchiveUnscaled(doc: EditorDocument, options: {
     geometry?: 'native' | 'sampled' | 'legacy';

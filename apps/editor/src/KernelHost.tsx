@@ -103,7 +103,7 @@ function KernelHostContent({ workspace, statusHost, }: {
             project: (<section id="editor-files" aria-label={tr('File operations')}>
               <h2>{tr('Import and export')}</h2>
               <InfoTip text={tr('Workspace help')}/>
-              <A2dFiles commands={fileCommands} onBusyChange={setFileBusy} onChooseFile={() => window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'project' }))} document={snapshot.document} workspace={{ projectId: snapshot.projectId, history: workspace.linearHistory() }} onImport={(next) => {
+              <A2dFiles session={session} commands={fileCommands} onBusyChange={setFileBusy} onChooseFile={() => window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'project' }))} document={snapshot.document} workspace={{ projectId: snapshot.projectId, history: workspace.linearHistory() }} onImport={(next) => {
                     workspace.replace(workspace.inspect().revision, next.projectId, next.history);
                     session?.update(session.inspect().revision, {
                         parameters: {},
@@ -111,7 +111,7 @@ function KernelHostContent({ workspace, statusHost, }: {
                         vertex: null,
                     });
                 }}/>
-              <SourceMeshSetup kernel={workspace} document={snapshot.document}/>
+              <SourceMeshSetup kernel={workspace} document={snapshot.document} revision={snapshot.revision}/>
               <details open>
                 <summary>{tr('Material directory')}</summary>
                 <MaterialFolder key={snapshot.projectId} workspace={workspace} model={snapshot.document}/>

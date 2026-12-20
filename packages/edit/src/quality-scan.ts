@@ -2,6 +2,65 @@ import type { EditorDocument } from '../../model/src/document';
 import { evaluateDocument } from '../../eval/src/document';
 import { inspectTriangles } from '../../eval/src/geometry-safety';
 import { qualityReport, type QualityFinding } from './quality-report';
+function geometryDrivers(doc: EditorDocument): Map<string, Set<string>> {
+    const drivers = new Map<string, Set<string>>();
+    const add = (id: string, meshId: string) => {
+        let ids = drivers.get(id);
+        if (!ids)
+            drivers.set(id, (ids = new Set()));
+        ids.add(meshId);
+    };
+    const a = doc.authoring;
+    for (const mesh of doc.meshes) {
+        for (const axis of mesh.grid.axes)
+            add(axis.parameterId, mesh.id);
+        for (let id = mesh.parentId; id;) {
+            const parent = doc.rotations.find((r) => r.id === id);
+            if (!parent)
+                break;
+            if (parent.angleParameterId !== null)
+                add(parent.angleParameterId, mesh.id);
+            id = parent.parentId;
+        }
+        for (const warp of a?.warps ?? []) {
+            if (!warp.meshIds.includes(mesh.id))
+                continue;
+            for (const axis of warp.axes)
+                add(axis.parameterId, mesh.id);
+            for (const swing of a?.swings ?? [])
+                if (swing.warpId === warp.id)
+                    for (const p of swing.swingNative?.parameterIds ?? [swing.parameterId])
+                        add(p, mesh.id);
+        }
+        const influencingBones = new Set<string>();
+        const skin = a?.skins?.find((binding) => binding.meshId === mesh.id);
+        for (const row of skin?.vertices ?? [])
+            for (const influence of row)
+                if (influence.weight > 0)
+                    influencingBones.add(influence.boneId);
+        for (const bone of a?.bones ?? []) {
+            if (!bone.drawableIds.includes(mesh.id) && !influencingBones.has(bone.id))
+                continue;
+            for (let parent: typeof bone | undefined = bone; parent; parent = a?.bones.find((b) => b.id === parent?.parentId))
+                add(parent.parameterId, mesh.id);
+        }
+        const native = a?.nativeCascade;
+        for (let id = native?.bindings.find((b) => b.meshId === mesh.id)?.parentId; id;) {
+            const node = native?.deformers.find((n) => n.id === id);
+            if (!node)
+                break;
+            for (const axis of node.grid.axes)
+                add(axis.parameterId, mesh.id);
+            id = node.parentId;
+        }
+        for (const blend of a?.objectBlendShapes ?? [])
+            if (blend.target.kind === 'mesh' &&
+                blend.target.id === mesh.id &&
+                blend.binding.forms.some((f) => f?.positions))
+                add(blend.binding.parameterId, mesh.id);
+    }
+    return drivers;
+}
 function* qualitySteps(doc: EditorDocument, mode: 'axes' | 'pairs' = 'axes') {
     if (mode !== 'axes' && mode !== 'pairs')
         throw new RangeError('Invalid quality sampling mode');
@@ -10,29 +69,57 @@ function* qualitySteps(doc: EditorDocument, mode: 'axes' | 'pairs' = 'axes') {
     if (!report.valid)
         return { ...report, sampling: { evaluated: 0, truncated: false } };
     const budget = mode === 'pairs' ? 129 : 33;
-    let requested = 1;
+    const drivers = geometryDrivers(doc);
+    const parameters = doc.parameters.map((p) => ({
+        p,
+        values: [...new Set([p.min, p.max])].filter((v) => v !== p.defaultValue),
+    }));
     const poses: Record<string, number>[] = [{}];
-    for (const p of doc.parameters)
-        for (const value of [p.min, p.max]) {
-            if (value !== p.defaultValue) {
-                requested++;
-                if (poses.length < budget)
-                    poses.push({ [p.id]: value });
+    const bound = parameters.filter(({ p }) => drivers.has(p.id));
+    const other = parameters.filter(({ p }) => !drivers.has(p.id));
+    const push = (pose: Record<string, number>) => {
+        if (poses.length < budget)
+            poses.push(pose);
+    };
+    const axes = (items: typeof parameters) => {
+        for (let i = 0; i < 2; i++)
+            for (const { p, values } of items) {
+                const value = values[i];
+                if (value !== undefined)
+                    push({ [p.id]: value });
             }
-        }
-    if (mode === 'pairs')
-        for (let i = 0; i < doc.parameters.length; i++)
-            for (let j = i + 1; j < doc.parameters.length; j++) {
-                const a = doc.parameters[i]!, b = doc.parameters[j]!;
-                for (const x of [...new Set([a.min, a.max])])
-                    for (const y of [...new Set([b.min, b.max])]) {
-                        if (x === a.defaultValue || y === b.defaultValue)
-                            continue;
-                        requested++;
-                        if (poses.length < budget)
-                            poses.push({ [a.id]: x, [b.id]: y });
-                    }
+    };
+    axes(bound);
+    let requested = 1 + parameters.reduce((n, p) => n + p.values.length, 0);
+    if (mode === 'pairs') {
+        const shared: [
+            (typeof parameters)[number],
+            (typeof parameters)[number]
+        ][] = [];
+        const remaining: typeof shared = [];
+        for (const [i, a] of parameters.entries())
+            for (let j = i + 1; j < parameters.length; j++) {
+                const b = parameters[j]!;
+                requested += a.values.length * b.values.length;
+                if (!a.values.length || !b.values.length)
+                    continue;
+                const together = [...(drivers.get(a.p.id) ?? [])].some((id) => drivers.get(b.p.id)?.has(id));
+                (together ? shared : remaining).push([a, b]);
             }
+        const pairSamples = (pairs: typeof shared) => {
+            for (let i = 0; i < 4 && poses.length < budget; i++)
+                for (const [a, b] of pairs) {
+                    const x = a.values[i >> 1], y = b.values[i % 2];
+                    if (x !== undefined && y !== undefined)
+                        push({ [a.p.id]: x, [b.p.id]: y });
+                }
+        };
+        pairSamples(shared);
+        axes(other);
+        pairSamples(remaining);
+    }
+    else
+        axes(other);
     const findings: QualityFinding[] = [...report.findings];
     const reference = new Map(evaluateDocument(doc, {}).map((mesh) => [mesh.id, mesh]));
     for (const [index, pose] of poses.entries()) {
