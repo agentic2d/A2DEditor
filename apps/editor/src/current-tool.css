@@ -1,0 +1,116 @@
+.mesh-work-tools {
+  color: #d7d9dc;
+  font-size: 13px;
+  line-height: 1.5;
+  min-inline-size: 0;
+  padding: 0 2px 10px;
+}
+.mesh-work-tools :is(select, input, textarea, fieldset, button) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.mesh-work-tools :is(select, input:not([type='checkbox']), button) {
+  min-height: 26px;
+  font-size: 12px;
+}
+.mesh-work-tools :is(.tool-row, .weight-tool label) {
+  margin: 6px 0;
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.mesh-work-tools :is(.tool-row, .weight-tool, .bone-tool-settings) :is(input, select) {
+  width: 100%;
+}
+.mesh-work-tools .bone-tool-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mesh-work-tools p {
+  margin: 6px 0;
+  color: #adbac8;
+  font-size: 12px;
+}
+.mesh-work-tools [role='alert'] {
+  color: #ffb1a7;
+}
+.mesh-work-tools fieldset {
+  margin: 6px 0;
+  padding: 7px;
+  border: 1px solid #43464c;
+}
+.mesh-work-tools summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: #c9d6e5;
+}
+.mesh-work-tools > details,
+.current-tool-header {
+  border-block-start: 1px solid #3c4147;
+}
+.mesh-work-tools > details > summary {
+  font-weight: 600;
+}
+.current-tool-header {
+  padding: 4px 0 8px;
+  border-top: 0;
+  border-bottom: 1px solid #3c4147;
+  margin-bottom: 8px;
+}
+.current-tool-header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.current-tool-header strong {
+  font-size: 14px;
+  color: #f1f3f6;
+}
+.current-tool-header > div > span {
+  min-width: 0;
+  max-width: 48%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+  background: #293a48;
+  color: #a3d6ff;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.current-tool-header > div > span:empty {
+  display: none;
+}
+#editor-topology section {
+  margin: 0 0 10px;
+  padding: 0;
+  background: none;
+}
+#editor-topology .topology-fields > select {
+  width: 100%;
+}
+#editor-topology section > button {
+  margin: 3px 4px 0 0;
+}
+#editor-topology section > button:only-of-type {
+  width: 100%;
+}
+#editor-keyforms fieldset {
+  min-inline-size: 0;
+}
+.tool-keys {
+  display: flex;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tool-keys kbd {
+  border: 1px solid #545962;
+  border-radius: 3px;
+  padding: 0 3px;
+  margin-right: 3px;
+  color: #d5e1ea;
+}

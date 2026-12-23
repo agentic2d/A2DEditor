@@ -1,3 +1,7 @@
+import { openBoneDialog } from './BoneCreationDialog';
+import { createPortal } from 'react-dom';
+import { BoneChainPicker, currentBoneChain } from './BoneChainPicker';
+import { showPropertyGroup } from './RememberedGroup';
 import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { tr } from './i18n';
 import { recordPoseGesture } from '../../../packages/edit/src/record-pose';
@@ -11,7 +15,8 @@ import { screenToCanvas } from '../../../packages/edit/src/pick';
 import { weightBrushCommand } from '../../../packages/edit/src/weight-brush';
 import { posedSkeletonGeometry as skeletonGeometry } from '../../../packages/eval/src/skeleton-posed';
 import { evaluateDocument } from '../../../packages/eval/src/document';
-export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewParameters, }: {
+export function SkeletonCanvas({ settingsHost, workspace, doc, interaction, onDraft, previewParameters, }: {
+    settingsHost: HTMLElement;
     workspace: EditorWorkspace;
     doc: EditorDocument;
     interaction: ReturnType<typeof useSession>;
@@ -19,7 +24,9 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
     onDraft: (doc: EditorDocument | null) => void;
 }) {
     const { state, session } = interaction;
-    const [bone, setBone] = useState(''), [chain, setChain] = useState(''), [radius, setRadius] = useState(0.2), [strength, setStrength] = useState(0.3), [brushMode, setBrushMode] = useState('add'), [replaceValue, setReplaceValue] = useState(1), [error, setError] = useState('');
+    const [bone, setBone] = useState(''), [radius, setRadius] = useState(0.2), [strength, setStrength] = useState(0.3), [brushMode, setBrushMode] = useState('add'), [replaceValue, setReplaceValue] = useState(1), [error, setError] = useState('');
+    const chain = currentBoneChain(doc, interaction.chainId);
+    const ik = state.tool === 'skeleton-ik';
     const active = useRef<{
         draft: EditDraft;
         base: EditorDocument;
@@ -51,67 +58,81 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
         state.documentRevision,
         state.locked,
         state.tool,
+        chain?.id,
         JSON.stringify(state.selection),
         JSON.stringify(state.parameters),
         JSON.stringify(state.view),
         JSON.stringify(session?.inspectAutoKey() ?? null),
     ]);
-    useEffect(() => setError(''), [state.tool]);
+    useEffect(() => setError(''), [state.tool, chain?.id]);
     useEffect(() => () => {
         active.current?.draft.cancel();
     }, []);
-    const geometry = skeletonGeometry(doc, previewParameters ?? state.parameters), mesh = doc.meshes.find((m) => state.selection.includes(m.id)), skin = doc.authoring?.skins?.find((s) => s.meshId === mesh?.id), evaluated = mesh
+    const geometry = skeletonGeometry(doc, previewParameters ?? state.parameters), mesh = doc.meshes.find((m) => state.selection.includes(m.id)), skin = doc.authoring?.skins?.find((s) => s.meshId === mesh?.id), evaluated = state.tool === 'skin-brush' && skin && bone && mesh
         ? evaluateDocument(doc, state.parameters).find((m) => m.id === mesh.id)
         : undefined;
     const xy = (p: readonly number[]) => [
         (p[0]! * state.view.zoom + state.view.pan[0] + 1) * 256,
         (1 - p[1]! * state.view.zoom - state.view.pan[1]) * 256,
     ];
-    const enabled = state.tool === 'skin-brush' || state.tool === 'skeleton-ik' || state.tool === 'skeleton-target';
+    const enabled = state.tool === 'skin-brush' || ik || state.tool === 'skeleton-target';
+    const tip = ik && chain ? geometry.find((g) => g.id === chain.boneIds.at(-1)) : undefined;
+    const endpoint = tip && xy(tip.tail);
     if (!doc.authoring?.bones.length)
-        return null;
+        return ik ? (<div className="chain-ik-bar">
+        <span>{tr('Create bones first')}</span>
+        <button onClick={() => openBoneDialog()}>{tr('Go to bone creation')}</button>
+      </div>) : null;
     return (<>
       
-      {enabled && (<div style={{
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                background: '#222d',
-                color: 'white',
-                maxWidth: '100%',
-            }}>
-          {state.tool === 'skin-brush' && (<>
+      {state.tool === 'skin-brush' &&
+            createPortal(<div className="weight-tool">
+            <label className="tool-row">
+              {tr('Weight brush bone')}
               <select aria-label={tr('Weight brush bone')} value={bone} onChange={(e) => setBone(e.target.value)}>
                 <option value="">{tr('Choose a bone')}</option>
                 {doc.authoring.bones.map((b) => (<option key={b.id} value={b.id}>
                     {b.name}
                   </option>))}
               </select>
-              <label>
-                {tr('Radius')}
-                <input aria-label={tr('Weight brush radius')} type="number" min={0.001} step="any" value={radius} onChange={(e) => setRadius(Number(e.target.value))}/>
-              </label>
-              <label>
-                {tr('Strength')}
-                <input aria-label={tr('Weight brush strength')} type="number" min={0} max={1} step="any" value={strength} onChange={(e) => setStrength(Number(e.target.value))}/>
-              </label>
+            </label>
+            <label>
+              {tr('Radius')}
+              <input aria-label={tr('Weight brush radius')} type="number" min={0.001} step="any" value={radius} onChange={(e) => setRadius(Number(e.target.value))}/>
+            </label>
+            <label>
+              {tr('Strength')}
+              <input aria-label={tr('Weight brush strength')} type="number" min={0} max={1} step="any" value={strength} onChange={(e) => setStrength(Number(e.target.value))}/>
+            </label>
+            <label className="tool-row">
+              {tr('Weight brush mode')}
               <select aria-label={tr('Weight brush mode')} value={brushMode} onChange={(e) => setBrushMode(e.target.value)}>
                 <option value="add">{tr('Add')}</option>
                 <option value="subtract">{tr('Subtract')}</option>
                 <option value="replace">{tr('Replace')}</option>
                 <option value="smooth">{tr('Smooth')}</option>
               </select>
-              {brushMode === 'replace' && (<label>
-                  {tr('Replace value')}
-                  <input aria-label={tr('Weight brush replace value')} type="number" min={0} max={1} step="any" value={replaceValue} onChange={(e) => setReplaceValue(Number(e.target.value))}/>
-                </label>)}
+            </label>
+            {brushMode === 'replace' && (<label>
+                {tr('Replace value')}
+                <input aria-label={tr('Weight brush replace value')} type="number" min={0} max={1} step="any" value={replaceValue} onChange={(e) => setReplaceValue(Number(e.target.value))}/>
+              </label>)}
+            {error && <p role="alert">{error}</p>}
+          </div>, settingsHost)}
+      {enabled && state.tool !== 'skin-brush' && (<div className={ik ? 'chain-ik-bar' : 'skeleton-canvas-bar'} style={endpoint && endpoint[1]! > 370 ? { top: 0, bottom: 'auto' } : undefined}>
+          {ik && (<>
+              {doc.authoring.chains?.length ? (<BoneChainPicker doc={doc} interaction={interaction} label={tr('IK bone chain')}/>) : null}
+              <button onClick={() => showPropertyGroup('bone-chains')}>
+                {tr('Manage bone chains')}
+              </button>
+              <span>
+                {tr(chain
+                    ? 'Chain drag tip'
+                    : doc.authoring.chains?.length
+                        ? 'Choose a chain'
+                        : 'No IK chain')}
+              </span>
             </>)}
-          {state.tool === 'skeleton-ik' && (<select aria-label={tr('IK bone chain')} value={chain} onChange={(e) => setChain(e.target.value)}>
-              <option value="">{tr('Choose a chain')}</option>
-              {doc.authoring.chains?.map((c) => (<option key={c.id} value={c.id}>
-                  {c.name}
-                </option>))}
-            </select>)}
           {state.tool === 'skeleton-target' && (<span>{tr('Drag a fixed IK target handle on the canvas')}</span>)}
           {error && <p role="alert">{error}</p>}
         </div>)}
@@ -123,7 +144,11 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
             pointerEvents: enabled && !state.locked ? 'all' : 'none',
             touchAction: 'none',
         }} onPointerDown={(e) => {
-            if (e.button !== 0 || !enabled || state.locked || state.tool === 'skeleton-target')
+            if (e.button !== 0 ||
+                !enabled ||
+                state.locked ||
+                state.tool === 'skeleton-target' ||
+                (ik && !chain))
                 return;
             e.stopPropagation();
             cancel();
@@ -170,7 +195,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
                                 : brushMode === 'subtract', state.parameters, replaceValue)
                         : {
                             type: 'skeleton.ik',
-                            chainId: chain,
+                            chainId: chain!.id,
                             target,
                             iterations: 32,
                             tolerance: 0.001,
@@ -201,11 +226,14 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
         {Array.from(geometry, (g) => {
             const h = xy(g.head), t = xy(g.tail);
             return (<g key={g.id}>
-              <line x1={h[0]} y1={h[1]} x2={t[0]} y2={t[1]} stroke={state.selection.includes(g.id) ? '#ffdd44' : '#55ccff'} strokeWidth={4}/>
+              <line x1={h[0]} y1={h[1]} x2={t[0]} y2={t[1]} stroke={(ik ? chain?.boneIds.includes(g.id) : state.selection.includes(g.id))
+                    ? '#ffdd44'
+                    : '#55ccff'} strokeWidth={4}/>
               <circle cx={h[0]} cy={h[1]} r={5} fill="#55ccff"/>
             </g>);
         })}
 
+        {endpoint && (<circle aria-label={tr('Chain tip handle')} cx={endpoint[0]} cy={endpoint[1]} r={7} stroke="#ffdd44" strokeWidth={3} fill="#342d17" style={{ cursor: state.locked ? 'default' : 'grab' }}/>)}
         {doc.authoring.bones
             .filter((b) => b.ikTarget?.enabled)
             .map((b) => {
@@ -228,7 +256,7 @@ export function SkeletonCanvas({ workspace, doc, interaction, onDraft, previewPa
                     e.currentTarget.ownerSVGElement!.focus();
                 }}/>);
         })}
-        {skin && bone && (<text aria-label={tr('Weight influence legend')} x={8} y={18} fill="white" fontSize={12}>
+        {state.tool === 'skin-brush' && skin && bone && (<text aria-label={tr('Weight influence legend')} x={8} y={18} fill="white" fontSize={12}>
             {tr('Weight influence {bone}: blue 0 → red 1', { bone })}
           </text>)}
         {skin &&

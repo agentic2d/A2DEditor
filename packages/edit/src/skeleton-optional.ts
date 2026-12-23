@@ -34,7 +34,7 @@ export function optionalSkeletonCommands(doc: EditorDocument, prefix: string, ro
         }
         return commands;
     }
-    const removal = bones.filter((b) => ids.includes(b.id) || b.role === (role === 'tail' ? 'TAIL' : 'WING'));
+    const removal = bones.filter((b) => ids.includes(b.id));
     const removeIds = removal.map((b) => b.id);
     for (const b of removal) {
         if (b.drawableIds.length ||

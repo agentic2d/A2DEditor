@@ -1,6 +1,5 @@
 import type { EditorKernel } from '../../edit/src/kernel';
-import { sampleMotion } from '../../eval/src/motion';
-import { exportRuntimeArchive } from '../../formats/src/runtime-archive';
+import { createSdkMotionRenderer } from './sdk-motion-renderer';
 export type PlaybackCommand = {
     mode: string;
     motionId?: string;
@@ -57,60 +56,15 @@ export class SdkPlayback {
             };
             this.emit();
             try {
-                const bytes = await exportRuntimeArchive(snapshot.document, { geometry: 'native' });
-                if (generation !== this.generation)
-                    return this.status();
-                const url = new URL(`${(import.meta as ImportMeta & {
-                    env: {
-                        BASE_URL: string;
-                    };
-                }).env.BASE_URL}sdk/a2d-framework.min.js`, location.href);
-                const { loadA2D } = await import(url.href);
-                const runtime = await loadA2D(bytes, { wasmUrl: new URL('a2d-core.wasm', url).href });
+                const controller = new AbortController();
+                this.release = () => controller.abort();
+                const renderer = await createSdkMotionRenderer(snapshot.document, motion.id, this.canvas, controller.signal);
                 if (generation !== this.generation) {
-                    runtime.dispose();
+                    renderer.dispose();
                     return this.status();
                 }
-                this.release = () => runtime.dispose();
-                const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true });
-                if (!gl)
-                    throw new Error('SDK playback requires WebGL2');
-                await runtime.framework.createRenderer(gl);
-                if (generation !== this.generation)
-                    return this.status();
-                const model = runtime.model;
-                model.parameters.values.set(model.parameters.defaultValues);
-                model.update();
-                const bounds = [Infinity, Infinity, -Infinity, -Infinity];
-                for (const vertices of model.drawables.vertexPositions as Float32Array[]) {
-                    for (let i = 0; i < vertices.length; i += 2) {
-                        bounds[0] = Math.min(bounds[0]!, vertices[i]!);
-                        bounds[1] = Math.min(bounds[1]!, vertices[i + 1]!);
-                        bounds[2] = Math.max(bounds[2]!, vertices[i]!);
-                        bounds[3] = Math.max(bounds[3]!, vertices[i + 1]!);
-                    }
-                }
-                const span = Math.max(bounds[2]! - bounds[0]!, bounds[3]! - bounds[1]!);
-                if (!Number.isFinite(span) || span <= 0)
-                    throw new Error('SDK playback has no geometry');
-                const matrix = new Float32Array(16);
-                matrix[0] = matrix[5] = 1.9 / span;
-                matrix[10] = matrix[15] = 1;
-                matrix[12] = (-(bounds[0]! + bounds[2]!) * matrix[0]!) / 2;
-                matrix[13] = (-(bounds[1]! + bounds[3]!) * matrix[5]!) / 2;
-                this.draw = () => {
-                    model.parameters.values.set(model.parameters.defaultValues);
-                    for (const [id, value] of Object.entries(sampleMotion(snapshot.document, motion.id, this.state.time))) {
-                        const index = model.parameters.ids.indexOf(id);
-                        if (index >= 0)
-                            model.parameters.values[index] = value;
-                    }
-                    model.update();
-                    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-                    gl.clearColor(0, 0, 0, 0);
-                    gl.clear(gl.COLOR_BUFFER_BIT);
-                    runtime.framework.draw(matrix);
-                };
+                this.release = renderer.dispose;
+                this.draw = () => renderer.draw(this.state.time);
                 this.state.phase = 'playing';
                 this.last = performance.now();
                 const tick = (now: number) => {

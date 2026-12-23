@@ -1,4 +1,6 @@
 import type { EditorDocument, RotationNode } from '../../model/src/document';
+const maxNodesPerKind = 128;
+const rotationKey = (id: string, fraction: number) => JSON.stringify([id, fraction]);
 export function lowerJointAngleSkin(doc: EditorDocument): EditorDocument | null {
     const a = doc.authoring;
     if (!a?.skins?.length ||
@@ -14,6 +16,7 @@ export function lowerJointAngleSkin(doc: EditorDocument): EditorDocument | null 
         a.skins.some((s) => s.mode !== 'joint-angle'))
         return null;
     const rotations: RotationNode[] = [...doc.rotations];
+    const boneRotations = new Map<string, string>();
     const meshes = [...doc.meshes];
     const layers = [...a.layers];
     const glues = [...(a.glues ?? [])];
@@ -51,10 +54,12 @@ export function lowerJointAngleSkin(doc: EditorDocument): EditorDocument | null 
             if (!(total > 0))
                 return null;
             const fraction = weights.length === 1 ? 1 : last.weight / total;
-            const key = JSON.stringify([child.id, fraction]);
+            const key = rotationKey(child.id, fraction);
             const group = groups.get(key) ?? { childId: child.id, fraction, vertices: [] };
             group.vertices.push(index);
             groups.set(key, group);
+            if (groups.size > 1 && meshes.length + groups.size > maxNodesPerKind)
+                return null;
         }
         for (const group of groups.values()) {
             const child = a.bones.find((b) => b.id === group.childId)!;
@@ -67,12 +72,21 @@ export function lowerJointAngleSkin(doc: EditorDocument): EditorDocument | null 
             let parentId: string | null = null;
             let head: readonly number[] = [0, 0];
             for (const bone of chain) {
+                const fraction = bone === child ? group.fraction : 1;
+                const key = rotationKey(bone.id, fraction);
+                const existing = boneRotations.get(key);
+                if (existing !== undefined) {
+                    parentId = existing;
+                    head = bone.head;
+                    continue;
+                }
                 const id = fresh();
+                boneRotations.set(key, id);
                 rotations.push({
                     id,
                     parentId,
                     angleParameterId: bone.parameterId,
-                    degreesPerUnit: bone.direction * (bone === child ? group.fraction : 1),
+                    degreesPerUnit: bone.direction * fraction,
                     transform: {
                         angleDegrees: 0,
                         scale: 1,
@@ -148,7 +162,9 @@ export function lowerJointAngleSkin(doc: EditorDocument): EditorDocument | null 
             }
         }
     }
-    if (meshes.length > 128 || rotations.length > 128 || glues.length > 128)
+    if (meshes.length > maxNodesPerKind ||
+        rotations.length > maxNodesPerKind ||
+        glues.length > maxNodesPerKind)
         return null;
     return {
         ...doc,

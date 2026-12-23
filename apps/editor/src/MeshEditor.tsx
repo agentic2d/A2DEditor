@@ -1,14 +1,19 @@
+import { canvasBrushPose } from '../../../packages/edit/src/canvas-brush-pose';
+import { CanvasBoneTransform } from './CanvasBoneTransform';
+import { CurrentTool, KeyformSection } from './CurrentTool';
+import { toolSelection, type SelectionAction } from '../../../packages/edit/src/tool-selection';
 import { createPortal } from 'react-dom';
 import { CanvasCancelProvider, useCanvasCancelScope } from './useCanvasCancelScope';
 import './editing-panels.css';
-import { collapseCanvasBrushRelease, popCanvasBrushSample, resetCanvasBrushSamples, } from '../../../packages/edit/src/canvas-brush-samples';
-import { previewWorldWarpBrush, worldWarpHover } from '../../../packages/edit/src/world-warp-brush';
+import { collapseCanvasBrushRelease, resetCanvasBrushSamples, } from '../../../packages/edit/src/canvas-brush-samples';
+import { BrushQueue } from './brush-queue';
+import { worldWarpHover } from '../../../packages/edit/src/world-warp-brush';
 import { adjustGeometryBrush, type BrushAdjustAxis } from '../../../packages/edit/src/brush-adjust';
 import { InfoTip } from './InfoTip';
 import { canvasBrushSelection } from '../../../packages/edit/src/canvas-brush-selection';
 import './canvas-brush.css';
-import { CanvasBrushOptions, defaultCanvasBrush } from './CanvasBrushOptions';
-import { previewWorldPullBrush, worldBrushHoverWeights, EmptyWorldBrushStep, } from '../../../packages/edit/src/world-pull-brush';
+import { CanvasBrushOptions, defaultCanvasBrush, stepBrush } from './CanvasBrushOptions';
+import { worldBrushHoverWeights } from '../../../packages/edit/src/world-pull-brush';
 import { sampleMotion } from '../../../packages/eval/src/motion';
 import { useShortcuts } from './ShortcutSettings';
 import { shortcutBinding, pointerBinding, resolveShortcut, } from '../../../packages/edit/src/shortcut-registry';
@@ -16,7 +21,7 @@ import { insidePolygon, mergeLassoSelection } from '../../../packages/edit/src/l
 import { CanvasNativeTransform } from './CanvasNativeTransform';
 import { CanvasPreciseTransform } from './CanvasPreciseTransform';
 import { CanvasToolSelector } from './CanvasToolSelector';
-import { canvasShortcutTools, selectCanvasTool } from './canvas-tools';
+import { canvasShortcutTools, canvasVariants, selectCanvasTool } from './canvas-tools';
 import { SkeletonEditTools } from './SkeletonEditTools';
 import { BoneRestHandles } from './BoneRestHandles';
 import { SkeletonCanvas } from './SkeletonCanvas';
@@ -24,6 +29,13 @@ import { pickMeshElement } from '../../../packages/edit/src/topology-ui';
 import { WorkspaceHistory } from './WorkspaceHistory';
 import { TopologyPanel } from './TopologyPanel';
 import { NativeHandles } from './NativeHandles';
+import type { WarpEditLevels } from '../../../packages/edit/src/warp-controls';
+import { DeformerGuides } from './DeformerGuides';
+import { CanvasPickMenu, type PickMenuState } from './CanvasPickMenu';
+import { pickCandidatesAt } from '../../../packages/edit/src/canvas-pick';
+import { useCanvasFraming, type FrameTarget } from './useCanvasFraming';
+import { zoomAbout } from '../../../packages/edit/src/frame-view';
+import { DeformerPlacement } from './DeformerPlacement';
 import { layerAppearance } from '../../../packages/model/src/authoring';
 import { evaluateAppearance } from '../../../packages/eval/src/appearance';
 import { tr } from './i18n';
@@ -31,7 +43,8 @@ import { CanvasRenderLoop } from '../../../packages/render-webgl/src/canvas-rend
 import { CanvasPointer } from './canvas-pointer';
 import { type useSession } from './useSession';
 import { drawDocument } from '../../../packages/render-webgl/src/document';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, } from 'react';
+import { DockPanelVisible } from './DockWorkspace';
 import { type EditorDocument } from '../../../packages/model/src/document';
 import { evaluateDocument } from '../../../packages/eval/src/document';
 import { MeshRenderer } from '../../../packages/render-webgl/src/mesh';
@@ -47,8 +60,10 @@ function modelViewport(element: HTMLElement) {
         height: side,
     };
 }
-export function MeshEditor({ workspace, interactionSession, formPreview, keyformTools, toolHost, historyHost, statusHost, }: {
+export function MeshEditor({ finishing, setFinishing, workspace, interactionSession, formPreview, keyformTools, toolHost, historyHost, statusHost, }: {
     workspace: EditorWorkspace;
+    finishing: boolean;
+    setFinishing: (value: boolean) => void;
     formPreview?: EditorDocument | null;
     keyformTools: ReactNode;
     toolHost: HTMLElement;
@@ -57,7 +72,13 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
     interactionSession: ReturnType<typeof useSession>;
 }) {
     const [anchorLayer, setAnchorLayer] = useState<SVGGElement | null>(null);
+    const [blendTarget, setBlendTarget] = useState('');
+    const [warpLevels, setWarpLevels] = useState<WarpEditLevels>();
     const [previewMode, setPreviewMode] = useState(false);
+    useEffect(() => {
+        if (interactionSession.placement)
+            setPreviewMode(false);
+    }, [interactionSession.placement]);
     const [background, setBackground] = useState('dark');
     const [compactView, setCompactView] = useState(() => matchMedia('(max-width: 959px)').matches);
     useEffect(() => {
@@ -66,6 +87,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         query.addEventListener('change', update);
         return () => query.removeEventListener('change', update);
     }, []);
+    const brushOutline = useRef<SVGGElement>(null);
     const [brushCursor, setBrushCursor] = useState<readonly [
         number,
         number
@@ -78,6 +100,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         start: typeof defaultCanvasBrush;
         pixelsPerWorld: number;
     } | null>(null);
+    const [snapBrush, setSnapBrush] = useState(true);
     const [brushSettings, setBrushSettings] = useState(defaultCanvasBrush);
     const cancelBrushAdjust = () => {
         const adjust = brushAdjust.current;
@@ -93,13 +116,22 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         id: number;
         revision: number;
         sessionRevision: number;
+        pose: Readonly<Record<string, number>>;
         samples: number[][];
         modifiers: boolean[];
         preserve: boolean[];
-        pending: {
-            commands: (ReturnType<typeof previewWorldPullBrush>['command'] | ReturnType<typeof previewWorldWarpBrush>['commands'][number])[];
-        } | null;
+        queue: BrushQueue;
     } | null>(null);
+    const stopBrush = () => {
+        brushGesture.current?.queue.reset();
+        brushGesture.current = null;
+        setFinishing(false);
+    };
+    useEffect(() => () => {
+        brushGesture.current?.queue.reset();
+        setFinishing(false);
+        brushGesture.current = null;
+    }, []);
     const [snapshot, setSnapshot] = useState(() => workspace.inspect());
     useEffect(() => workspace.subscribe(() => setSnapshot(workspace.inspect())), [workspace]);
     const history = useMemo(() => workspace.linearHistory(), [workspace, snapshot]);
@@ -133,16 +165,16 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         cancelBrushAdjust();
         drag.current?.transaction.cancel();
         drag.current = null;
-        brushGesture.current = null;
         pointer.current.cancel();
         lasso.current = null;
         setLassoPath([]);
-        setDraft(null);
+        if (!brushGesture.current)
+            setDraft(null);
     }, [snapshot.revision, interaction.locked, interaction.tool, poseKey, viewKey]);
     useEffect(() => {
         const cancelOnBlur = () => {
             cancelBrushAdjust();
-            brushGesture.current = null;
+            stopBrush();
             drag.current?.transaction.cancel();
             drag.current = null;
             pointer.current.cancel();
@@ -183,12 +215,37 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             ...interaction.parameters,
             ...sampleMotion(draft, session.inspectAutoKey()!.motionId, session.inspectAutoKey()!.time),
         }
-        : interaction.parameters, worldMeshes = evaluateDocument(doc, parameters).filter((m) => layerAppearance(doc, m.id).visible && evaluateAppearance(doc, m.id, parameters).visible), meshes = worldMeshes.map((m) => ({
+        : interaction.parameters;
+    const drawPoseKey = parameters === interaction.parameters ? poseKey : JSON.stringify(parameters);
+    const worldMeshes = useMemo(() => evaluateDocument(doc, parameters).filter((m) => layerAppearance(doc, m.id).visible && evaluateAppearance(doc, m.id, parameters).visible), [doc, drawPoseKey]), meshes = useMemo(() => worldMeshes.map((m) => ({
         ...m,
         positions: Float32Array.from(m.positions, (v, i) => v * interaction.view.zoom + interaction.view.pan[i % 2]!),
-    })), mesh = meshes.find((m) => m.id === interaction.vertex?.meshId);
-    const latestDraw = useRef({ doc, parameters, view: interaction.view, background });
-    latestDraw.current = { doc, parameters, view: interaction.view, background };
+    })), [worldMeshes, viewKey]), mesh = meshes.find((m) => m.id === interaction.vertex?.meshId);
+    const topologyTool = interaction.tool === 'select' || interaction.tool.startsWith('topology-');
+    const selectedDeformer = interaction.selection.length === 1
+        ? doc.authoring?.nativeCascade?.deformers.find((n) => n.id === interaction.selection[0])
+        : undefined;
+    const rotationSelected = selectedDeformer?.type === 'rotation';
+    const warpTool = selectedDeformer?.type === 'warp' && interaction.tool === 'native-edit';
+    const transformTool = topologyTool ||
+        interaction.tool === 'bone-edit' ||
+        interaction.tool === 'native-edit' ||
+        interaction.tool === 'lasso-select';
+    const hasKeyforms = doc.meshes.some((m) => interaction.selection.includes(m.id)) ||
+        doc.authoring?.nativeCascade?.deformers.some((n) => interaction.selection.includes(n.id));
+    const changeSelection = (action: SelectionAction) => {
+        if (!session || interaction.locked || draft || finishing)
+            return;
+        try {
+            session.update(interaction.revision, toolSelection(doc, interaction, meshes.map((m) => m.id), action));
+        }
+        catch (error) {
+            setStatus(String(error));
+        }
+    };
+    const visible = useContext(DockPanelVisible);
+    const latestDraw = useRef({ doc, parameters, view: interaction.view, background, visible });
+    latestDraw.current = { doc, parameters, view: interaction.view, background, visible };
     const renderLoop = useRef<CanvasRenderLoop | null>(null);
     const [generation, setGeneration] = useState(0);
     useEffect(() => {
@@ -198,6 +255,8 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             if (!active)
                 return;
             const latest = latestDraw.current;
+            if (!latest.visible)
+                return;
             try {
                 active.setBackground(latest.background === 'light'
                     ? [0.86, 0.88, 0.91, 1]
@@ -237,7 +296,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         const lost = (e: Event) => {
             e.preventDefault();
             cancelBrushAdjust();
-            brushGesture.current = null;
+            stopBrush();
             drag.current?.transaction.cancel();
             drag.current = null;
             setDraft(null);
@@ -273,16 +332,38 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         };
     }, []);
     useEffect(() => {
-        renderLoop.current?.request();
-    }, [doc, parameters, interaction.view, generation, background]);
+        if (visible)
+            renderLoop.current?.request();
+    }, [doc, drawPoseKey, viewKey, generation, background, visible]);
     useEffect(() => {
         if (brushGesture.current &&
             (brushGesture.current.revision !== snapshot.revision ||
                 brushGesture.current.sessionRevision !== interaction.revision)) {
-            brushGesture.current = null;
+            stopBrush();
             setDraft(null);
         }
     }, [snapshot.revision, interaction.revision]);
+    const brushPose = useMemo(() => interaction.tool.startsWith('brush-')
+        ? canvasBrushPose(snapshot.document, interaction.selection, interaction.parameters, interaction.parameterLocks, snapBrush)
+        : null, [snapshot, interaction, snapBrush]);
+    const brushHint = () => {
+        if (!brushPose)
+            return '';
+        switch (brushPose.kind) {
+            case 'selection':
+                return tr(rotationSelected ? 'Use handles for a rotation' : 'Select meshes or a warp to brush');
+            case 'locked':
+                return tr('Unlock brush parameter', { id: brushPose.parameterId });
+            case 'off-key':
+                return tr('Brush needs a key', { id: brushPose.parameterId });
+            case 'no-common-key':
+                return tr('Brush has no shared key', { id: brushPose.parameterId });
+            case 'ready': {
+                const keys = Object.entries(brushPose.changes).map(([id, value]) => id + ' → ' + Number(value.toFixed(6)));
+                return keys.length ? tr('Brush will snap on press', { keys: keys.join('、') }) : '';
+            }
+        }
+    };
     const warpHover = useMemo(() => {
         if (!brushCursor ||
             !interaction.tool.startsWith('brush-') ||
@@ -333,12 +414,12 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 strength,
                 connected,
                 samples: [brushCursor, brushCursor],
-            });
+            }, doc === history.present ? worldMeshes : undefined);
         }
         catch {
             return {};
         }
-    }, [brushCursor, brushSettings, interaction, snapshot]);
+    }, [brushCursor, brushSettings, interaction, snapshot, worldMeshes]);
     const brushPoint = (event: React.PointerEvent<HTMLCanvasElement>): [
         number,
         number
@@ -348,6 +429,10 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             (point[0]! - interaction.view.pan[0]) / interaction.view.zoom,
             (point[1]! - interaction.view.pan[1]) / interaction.view.zoom,
         ];
+    };
+    const brushTransform = ([x, y]: readonly number[]) => {
+        const { zoom, pan } = interaction.view;
+        return `translate(${(x! * zoom + pan[0] + 1) * 256} ${(1 - y! * zoom - pan[1]) * 256}) rotate(${-brushSettings.angleDegrees})`;
     };
     const activePointerId = () => brushAdjust.current?.id ??
         brushGesture.current?.id ??
@@ -373,10 +458,10 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
     };
     const brushMove = (event: React.PointerEvent<HTMLCanvasElement>, final = false) => {
         const gesture = brushGesture.current;
-        if (!gesture)
+        if (!gesture || gesture.queue.released)
             return;
         try {
-            if (workspace.inspect().revision !== gesture.revision ||
+            if (snapshot.revision !== gesture.revision ||
                 session?.inspect().revision !== gesture.sessionRevision)
                 throw new Error(tr('Document changed; preview again before confirming.'));
             const next = brushPoint(event), last = gesture.samples.at(-1)!;
@@ -391,7 +476,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 next[0] === gesture.samples[0]![0] &&
                 next[1] === gesture.samples[0]![1]) {
                 resetCanvasBrushSamples(gesture, next, event.shiftKey, event.ctrlKey);
-                gesture.pending = null;
+                gesture.queue.reset();
                 setDraft(null);
                 return;
             }
@@ -407,10 +492,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 ? snapshot.document.authoring?.nativeCascade?.deformers.find((node) => node.id === interaction.selection[0] && node.type === 'warp')
                 : undefined;
             if (warp) {
-                const pose = {
-                    ...Object.fromEntries(snapshot.document.parameters.map((p) => [p.id, p.defaultValue])),
-                    ...interaction.parameters,
-                };
+                const pose = gesture.pose;
                 const coordinate = warp.grid.axes.map((axis) => {
                     const index = axis.keys.indexOf(pose[axis.parameterId]!);
                     if (index < 0)
@@ -423,27 +505,28 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                     : interaction.tool === 'brush-inflate'
                         ? 'INFLATE'
                         : 'PULL';
-                const result = previewWorldWarpBrush(snapshot.document, {
-                    targetId: warp.id,
-                    coordinate,
-                    parameters: pose,
-                    samplePreserveChildren: action === 'PULL' && !gesture.modifiers.some(Boolean)
-                        ? [gesture.preserve[0], event.ctrlKey]
-                        : gesture.preserve,
-                    tip: { ...tip, radius },
-                    strength,
-                    connected,
-                    brushAction: action,
-                    ...(action === 'INFLATE' ? { shrink } : {}),
-                    ...(action === 'PULL' && gesture.modifiers.some(Boolean)
-                        ? { sampleSmooth: gesture.modifiers }
-                        : {}),
-                    samples: action === 'PULL' && !gesture.modifiers.some(Boolean)
-                        ? [gesture.samples[0], next]
-                        : gesture.samples,
+                gesture.queue.submit({
+                    warp: true,
+                    request: {
+                        targetId: warp.id,
+                        coordinate,
+                        parameters: pose,
+                        samplePreserveChildren: action === 'PULL' && !gesture.modifiers.some(Boolean)
+                            ? [gesture.preserve[0], event.ctrlKey]
+                            : gesture.preserve,
+                        tip: { ...tip, radius },
+                        strength,
+                        connected,
+                        brushAction: action,
+                        ...(action === 'INFLATE' ? { shrink } : {}),
+                        ...(action === 'PULL' && gesture.modifiers.some(Boolean)
+                            ? { sampleSmooth: gesture.modifiers }
+                            : {}),
+                        samples: action === 'PULL' && !gesture.modifiers.some(Boolean)
+                            ? [gesture.samples[0]!, next]
+                            : gesture.samples,
+                    },
                 });
-                gesture.pending = { commands: result.commands };
-                setDraft(result.document);
                 return;
             }
             if (!interaction.selection.length ||
@@ -456,41 +539,32 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 : interaction.tool === 'brush-inflate'
                     ? 'INFLATE'
                     : 'PULL';
-            const result = previewWorldPullBrush(snapshot.document, {
-                ...selection,
-                parameters: {
-                    ...Object.fromEntries(snapshot.document.parameters.map((p) => [p.id, p.defaultValue])),
-                    ...interaction.parameters,
+            if (gesture.samples.length < 2 || (final && next[0] === last[0] && next[1] === last[1]))
+                return;
+            const brushAction = action === 'PULL' && event.shiftKey ? 'SMOOTH' : action;
+            gesture.queue.submit({
+                warp: false,
+                request: {
+                    ...selection,
+                    parameters: gesture.pose,
+                    tip: { ...tip, radius },
+                    strength,
+                    connected,
+                    brushAction,
+                    ...(action === 'INFLATE' ? { shrink } : {}),
+                    samples: [brushAction === 'PULL' ? gesture.samples[0]! : last, next],
                 },
-                tip: { ...tip, radius },
-                strength,
-                connected,
-                brushAction: action,
-                ...(action === 'INFLATE' ? { shrink } : {}),
-                ...(action === 'PULL' && gesture.modifiers.some(Boolean)
-                    ? { sampleSmooth: gesture.modifiers }
-                    : {}),
-                samples: action === 'PULL' && !gesture.modifiers.some(Boolean)
-                    ? [gesture.samples[0], next]
-                    : gesture.samples,
             });
-            gesture.pending = result;
-            setDraft(result.document);
-            setStatus(tr('Brush draft; release to commit.'));
         }
         catch (error) {
-            if (error instanceof EmptyWorldBrushStep && gesture.pending) {
-                popCanvasBrushSample(gesture);
-                return;
-            }
-            brushGesture.current = null;
+            stopBrush();
             setDraft(null);
             setStatus(String(error));
         }
     };
     const cancel = () => {
         cancelBrushAdjust();
-        brushGesture.current = null;
+        stopBrush();
         drag.current?.transaction.cancel();
         drag.current = null;
         pointer.current.cancel();
@@ -498,9 +572,12 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         setLassoPath([]);
         setDraft(null);
     };
-    const [boneSettingsHost] = useState(() => document.createElement('div'));
+    const [keyformHost, setKeyformHost] = useState<HTMLDivElement | null>(null);
+    const [settingsHost] = useState(() => document.createElement('div'));
     const autoKey = session?.inspectAutoKey();
     const canvasCancelScope = useCanvasCancelScope();
+    const frameView = useCanvasFraming(workspace, canvas, doc, worldMeshes, interactionSession, shortcuts, () => !!draft || finishing || canvasCancelScope.pointer.active || activePointerId() !== undefined, setStatus);
+    const [sliderMax, setSliderMax] = useState(4);
     useLayoutEffect(() => {
         canvasCancelScope.pointer.release();
     }, [canvasCancelScope, interaction.tool]);
@@ -511,6 +588,133 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
         if (starting)
             event.preventDefault();
     };
+    const hold = useRef<string | null>(null);
+    const viewport = useRef<HTMLDivElement>(null);
+    const overlay = useRef<HTMLDivElement>(null);
+    const [pickMenu, setPickMenu] = useState<PickMenuState | null>(null);
+    const canPick = !previewMode &&
+        (interaction.tool === 'select' || interaction.tool === 'native-edit') &&
+        !interaction.locked &&
+        !draft &&
+        !finishing &&
+        visible;
+    const altPick = !resolveShortcut(shortcuts, 'CANVAS', 'Alt+Mouse1') &&
+        !resolveShortcut(shortcuts, 'CANVAS', 'Alt+DragMouse1');
+    useLayoutEffect(() => {
+        setPickMenu(null);
+    }, [
+        canPick,
+        snapshot.revision,
+        interaction.tool,
+        JSON.stringify(interaction.selection),
+        drawPoseKey,
+        viewKey,
+    ]);
+    const dismissPickMenu = (restoreFocus: boolean) => {
+        setPickMenu(null);
+        if (restoreFocus)
+            canvas.current?.focus({ preventScroll: true });
+    };
+    const openPickMenuAt = (x: number, y: number, target: EventTarget) => {
+        const canvasElement = canvas.current;
+        if (!canvasElement ||
+            !canPick ||
+            canvasCancelScope.pointer.active ||
+            activePointerId() !== undefined)
+            return;
+        const guideId = target instanceof Element
+            ? target.closest('[data-guide-id]')?.getAttribute('data-guide-id')
+            : undefined;
+        const point = screenToCanvas(modelViewport(canvasElement), x, y);
+        const candidates = pickCandidatesAt(meshes, doc.authoring?.nativeCascade, point, guideId ?? undefined);
+        setPickMenu(candidates.length ? { x, y, candidates } : null);
+    };
+    useEffect(() => {
+        const element = viewport.current!;
+        const keyDown = (event: KeyboardEvent) => {
+            if (event.defaultPrevented ||
+                event.isComposing ||
+                event.repeat ||
+                !(element.matches(':hover') || element.contains(document.activeElement)) ||
+                document.activeElement?.matches('input:not([type=range]), textarea, select, [contenteditable=true]'))
+                return;
+            const binding = shortcutBinding(event);
+            if (binding && resolveShortcut(shortcuts, 'CANVAS', binding) === 'canvas.panHold') {
+                event.preventDefault();
+                hold.current = event.code;
+            }
+        };
+        const clear = () => {
+            hold.current = null;
+        };
+        const keyUp = (event: KeyboardEvent) => {
+            if (event.code === hold.current)
+                clear();
+        };
+        window.addEventListener('keydown', keyDown);
+        window.addEventListener('keyup', keyUp);
+        window.addEventListener('blur', clear);
+        return () => {
+            window.removeEventListener('keydown', keyDown);
+            window.removeEventListener('keyup', keyUp);
+            window.removeEventListener('blur', clear);
+            clear();
+        };
+    }, [shortcuts]);
+    useEffect(() => {
+        const element = viewport.current!;
+        const wheel = (e: WheelEvent) => {
+            if (!session || !canvas.current || (!e.deltaY && !e.deltaX))
+                return;
+            const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+            const direction = horizontal
+                ? e.deltaX < 0
+                    ? 'WheelLeft'
+                    : 'WheelRight'
+                : e.deltaY < 0
+                    ? 'WheelUp'
+                    : 'WheelDown';
+            const action = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, direction));
+            if (action !== 'canvas.zoomIn' && action !== 'canvas.zoomOut')
+                return;
+            e.preventDefault();
+            if (activePointerId() !== undefined || canvasCancelScope.pointer.active)
+                return;
+            canvas.current.focus({ preventScroll: true });
+            const { view, revision } = session.inspect();
+            const delta = Math.abs(horizontal ? e.deltaX : e.deltaY);
+            const steps = e.deltaMode === 0 ? Math.min(2, delta / 100) : 1;
+            const point = screenToCanvas(modelViewport(canvas.current), e.clientX, e.clientY);
+            const next = zoomAbout(view, view.zoom * 1.2 ** (action === 'canvas.zoomIn' ? steps : -steps), point);
+            if (next.zoom !== view.zoom)
+                session.update(revision, { view: next });
+        };
+        element.addEventListener('wheel', wheel, { passive: false });
+        return () => element.removeEventListener('wheel', wheel);
+    }, [session, shortcuts, canvasCancelScope]);
+    const shortcutText = (action: string) => shortcuts['canvas.' + action]
+        ?.map((binding) => binding
+        .replace('DragMouse1', '左键拖动')
+        .replace('DragMouse2', '中键拖动')
+        .replace('DragMouse3', '右键拖动')
+        .replace('WheelUp', '滚轮向上')
+        .replace('WheelDown', '滚轮向下')
+        .replace('WheelLeft', '滚轮向左')
+        .replace('WheelRight', '滚轮向右')
+        .replace('Space', '空格'))
+        .join(' / ') || tr('No canvas binding');
+    const navigationHelp = tr('Canvas navigation help', {
+        pan: [
+            shortcuts['canvas.panDrag']?.length && shortcutText('panDrag'),
+            shortcuts['canvas.panHold']?.length && tr('Hold to pan', { hold: shortcutText('panHold') }),
+        ]
+            .filter(Boolean)
+            .join(' / ') || tr('No canvas binding'),
+        zoomIn: shortcutText('zoomIn'),
+        zoomOut: shortcutText('zoomOut'),
+        reset: shortcutText('resetView'),
+        frame: shortcutText('frameView'),
+    });
     const viewControls = (<div className="mesh-canvas-view">
       <label>
         {tr('Canvas background')}
@@ -522,10 +726,29 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
       </label>
       <label>
         {tr('View zoom')}
-        <input aria-label={tr('View zoom')} type="range" min="0.25" max="4" step="0.25" value={interaction.view.zoom} onChange={(e) => session?.update(session.inspect().revision, {
-            view: { ...interaction.view, zoom: Number(e.target.value) },
+        <input aria-label={tr('View zoom')} type="range" min="0.05" max={Math.max(sliderMax, Math.ceil(interaction.view.zoom))} step="0.01" aria-valuetext={tr('View with zoom', { zoom: Math.round(interaction.view.zoom * 100) })} onPointerDown={(e) => setSliderMax(Number(e.currentTarget.max))} onLostPointerCapture={() => setSliderMax(4)} onKeyDown={(event) => {
+            const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+            if (!direction || !session)
+                return;
+            event.preventDefault();
+            const { view, revision } = session.inspect();
+            session.update(revision, {
+                view: zoomAbout(view, view.zoom + direction * 0.25),
+            });
+        }} value={interaction.view.zoom} onChange={(e) => session?.update(session.inspect().revision, {
+            view: zoomAbout(interaction.view, Number(e.target.value)),
         })}/>
       </label>
+      <select aria-label={tr('Canvas framing')} className="canvas-framing" value="" onChange={(e) => frameView(e.target.value as FrameTarget)} disabled={!session || !!draft || finishing}>
+        <option disabled value="">
+          {Math.round(interaction.view.zoom * 100)}%
+        </option>
+        <option value="selection" disabled={!interaction.selection.length}>
+          {tr('Frame canvas selection')}
+        </option>
+        <option value="model">{tr('Fit entire model')}</option>
+        <option value="reset">{tr('Reset canvas view')}</option>
+      </select>
       <label className={compactView ? undefined : 'canvas-icon-toggle'}>
         <input type="checkbox" aria-label={tr('Lock dragging')} checked={interaction.locked} onChange={(e) => session?.update(session.inspect().revision, { locked: e.target.checked })}/>
         {compactView ? (tr('Lock dragging')) : (<>
@@ -563,13 +786,24 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             ? 'Mesh editing help'
             : interaction.tool.startsWith('topology-')
                 ? 'Pick mesh elements on the canvas and apply changes in Mesh operations.'
-                : interaction.tool === 'native-edit'
-                    ? 'Drag a visible deformer handle at an editable key.'
-                    : interaction.tool === 'lasso-select'
-                        ? 'Draw a loop around the objects to select.'
-                        : interaction.tool === 'select'
-                            ? 'Click to select a mesh or drag a vertex.'
-                            : 'Use the skeleton handles and tool controls for the active bone operation.')}/>
+                : interaction.tool === 'create-warp'
+                    ? 'Canvas guide create-warp'
+                    : interaction.tool === 'create-rotation'
+                        ? 'Canvas guide create-rotation'
+                        : interaction.tool === 'native-edit'
+                            ? 'Drag a visible deformer handle at an editable key.'
+                            : interaction.tool === 'lasso-select'
+                                ? 'Draw a loop around the objects to select.'
+                                : interaction.tool === 'select'
+                                    ? 'Click to select a mesh or drag a vertex.'
+                                    : 'Use the skeleton handles and tool controls for the active bone operation.') +
+            ' ' +
+            navigationHelp +
+            (canPick && rotationSelected ? ' ' + tr('Rotation handle gestures') : '') +
+            (canPick && warpTool ? ' ' + tr('Warp handle gestures') : '') +
+            (canPick
+                ? ' ' + tr(altPick ? 'Overlap pick help' : 'Keyboard overlap pick help')
+                : '')}/>
         </span>
         {compactView ? (<details className="mesh-canvas-view-picker">
             <summary>
@@ -577,9 +811,91 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             </summary>
             {viewControls}
           </details>) : (viewControls)}
+        <div className="canvas-keyform-controls" ref={setKeyformHost}/>
       </header>
       <div className="mesh-work-area">
-        <div className="mesh-edit-viewport" data-background={background} onPointerDownCapture={(event) => gatePointer(event, true)} onPointerMoveCapture={gatePointer} onPointerUpCapture={gatePointer} onPointerCancelCapture={gatePointer} onLostPointerCaptureCapture={gatePointer} onKeyDownCapture={(event) => {
+        {pickMenu && canPick && overlay.current && (<CanvasPickMenu menu={pickMenu} overlay={overlay.current} doc={doc} meshes={meshes} state={interaction} onDismiss={dismissPickMenu} onSelect={(id) => {
+                if (session)
+                    session.update(session.inspect().revision, {
+                        selection: [id],
+                        vertex: null,
+                        topology: null,
+                    });
+                dismissPickMenu(true);
+            }}/>)}
+        <div className="mesh-edit-viewport" data-background={background} ref={viewport} onPointerDownCapture={(e) => {
+            gatePointer(e, true);
+            const target = canvas.current;
+            if (e.isPropagationStopped() || !target || !session || activePointerId() !== undefined)
+                return;
+            if (canPick &&
+                altPick &&
+                !hold.current &&
+                e.button === 0 &&
+                pointerBinding(e, 'Mouse1') === 'Alt+Mouse1' &&
+                !(e.target instanceof Element && e.target.closest('[data-alt-drag]'))) {
+                e.preventDefault();
+                e.stopPropagation();
+                openPickMenuAt(e.clientX, e.clientY, e.target);
+                return;
+            }
+            const drag = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, 'DragMouse' + (e.button + 1)));
+            const click = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, 'Mouse' + (e.button + 1)));
+            if ((click === 'canvas.resetView' || click === 'canvas.frameView') && !hold.current) {
+                frameView(click === 'canvas.frameView' ? 'selection' : 'reset');
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            if (!(hold.current && e.button === 0) && (drag !== 'canvas.panDrag' || click))
+                return;
+            target.focus({ preventScroll: true });
+            panGesture.current = {
+                id: e.pointerId,
+                x: e.clientX,
+                y: e.clientY,
+                pan: interaction.view.pan,
+            };
+            canvasCancelScope.pointer.take(target, e.pointerId);
+            e.preventDefault();
+            e.stopPropagation();
+        }} onContextMenuCapture={(e) => {
+            if (resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, 'DragMouse3')) ===
+                'canvas.panDrag' ||
+                ['canvas.resetView', 'canvas.frameView'].includes(resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, 'Mouse3')) ?? ''))
+                e.preventDefault();
+        }} onPointerMoveCapture={gatePointer} onPointerUpCapture={gatePointer} onPointerCancelCapture={gatePointer} onLostPointerCaptureCapture={gatePointer} onKeyDownCapture={(event) => {
+            if (warpTool &&
+                canPick &&
+                !formPreview &&
+                !canvasCancelScope.pointer.active &&
+                (event.key === '1' || event.key === '2') &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                !event.shiftKey &&
+                !event.defaultPrevented &&
+                !event.nativeEvent.isComposing &&
+                !event.repeat &&
+                event.target instanceof Element &&
+                event.currentTarget.contains(event.target) &&
+                !resolveShortcut(shortcuts, 'CANVAS', event.key)) {
+                event.preventDefault();
+                event.stopPropagation();
+                setWarpLevels(event.key === '1' ? 'points' : 'bezier');
+                canvas.current?.focus({ preventScroll: true });
+                return;
+            }
+            if (canPick &&
+                event.shiftKey &&
+                event.key === 'F10' &&
+                event.target instanceof Element) {
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = event.target.getBoundingClientRect();
+                openPickMenuAt(rect.left + rect.width / 2, rect.top + rect.height / 2, event.target);
+                return;
+            }
             if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing)
                 return;
             const id = activePointerId();
@@ -601,13 +917,12 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             event.preventDefault();
             event.stopPropagation();
         }}>
-          <canvas ref={canvas} data-revision={snapshot.revision} width={512} height={512} aria-label={tr(previewMode ? 'Canvas preview' : 'Editable mesh canvas')} style={{ touchAction: 'none' }} tabIndex={0} onPointerDown={(e) => {
+          <canvas ref={canvas} aria-busy={finishing} data-revision={snapshot.revision} width={512} height={512} aria-label={tr(previewMode ? 'Canvas preview' : 'Editable mesh canvas')} style={{ touchAction: 'none' }} tabIndex={0} onPointerDown={(e) => {
             if (previewMode || activePointerId() !== undefined)
                 return;
-            const brushAdjustAction = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e.nativeEvent, `DragMouse${e.button + 1}`));
+            const gesture = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, 'DragMouse' + (e.button + 1)));
             if (interaction.tool.startsWith('brush-') &&
-                (brushAdjustAction === 'canvas.brushAdjustDrag' ||
-                    brushAdjustAction === 'canvas.brushAngleDrag') &&
+                (gesture === 'canvas.brushAdjustDrag' || gesture === 'canvas.brushAngleDrag') &&
                 !brushGesture.current) {
                 e.currentTarget.focus();
                 e.preventDefault();
@@ -615,8 +930,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                     id: e.pointerId,
                     x: e.clientX,
                     y: e.clientY,
-                    axis: brushAdjustAction === 'canvas.brushAngleDrag' &&
-                        brushSettings.shape !== 'CIRCLE'
+                    axis: gesture === 'canvas.brushAngleDrag' && brushSettings.shape !== 'CIRCLE'
                         ? 'angle'
                         : 'none',
                     start: { ...brushSettings },
@@ -631,27 +945,51 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                     setStatus(tr('Disable animation recording before geometry brushing.'));
                     return;
                 }
+                if (!session || !brushPose || brushPose.kind !== 'ready') {
+                    setStatus(brushHint());
+                    return;
+                }
+                if (session.inspect().revision !== interaction.revision) {
+                    setStatus(tr('Document changed; preview again before confirming.'));
+                    return;
+                }
+                const active = Object.keys(brushPose.changes).length
+                    ? session.updatePreviewParameters({ ...interaction.parameters, ...brushPose.changes }, interaction.time)
+                    : interaction;
+                const pose = {
+                    ...Object.fromEntries(snapshot.document.parameters.map((p) => [p.id, p.defaultValue])),
+                    ...active.parameters,
+                };
+                setBrushCursor(brushPoint(e));
+                const queue: BrushQueue = new BrushQueue(snapshot.document, setDraft, (result) => {
+                    const stroke = brushGesture.current;
+                    if (stroke?.queue !== queue)
+                        return;
+                    stopBrush();
+                    setDraft(null);
+                    try {
+                        if (result && 'error' in result) {
+                            setStatus(result.error);
+                            return;
+                        }
+                        if (result &&
+                            'document' in result &&
+                            session?.inspect().revision === stroke.sessionRevision)
+                            workspace.commitPrepared(stroke.revision, result.document, result.label);
+                    }
+                    catch (error) {
+                        setStatus(String(error));
+                    }
+                });
                 brushGesture.current = {
                     id: e.pointerId,
-                    revision: workspace.inspect().revision,
-                    sessionRevision: session?.inspect().revision ?? -1,
+                    revision: snapshot.revision,
+                    sessionRevision: active.revision,
+                    pose,
                     samples: [brushPoint(e)],
                     modifiers: [e.shiftKey],
                     preserve: [e.ctrlKey],
-                    pending: null,
-                };
-                canvasCancelScope.pointer.take(e.currentTarget, e.pointerId);
-                e.preventDefault();
-                return;
-            }
-            const gesture = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, `DragMouse${e.button + 1}`));
-            const clickAction = resolveShortcut(shortcuts, 'CANVAS', pointerBinding(e, `Mouse${e.button + 1}`));
-            if (gesture === 'canvas.panDrag' && !clickAction && session) {
-                panGesture.current = {
-                    id: e.pointerId,
-                    x: e.clientX,
-                    y: e.clientY,
-                    pan: interaction.view.pan,
+                    queue,
                 };
                 canvasCancelScope.pointer.take(e.currentTarget, e.pointerId);
                 e.preventDefault();
@@ -675,6 +1013,23 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 };
                 setLassoPath([[...point]]);
                 canvasCancelScope.pointer.take(e.currentTarget, e.pointerId);
+                return;
+            }
+            if (interaction.tool === 'native-edit' &&
+                e.button === 0 &&
+                session &&
+                !interaction.locked &&
+                !draft &&
+                !finishing) {
+                const point = screenToCanvas(modelViewport(e.currentTarget), e.clientX, e.clientY);
+                const hit = [...meshes]
+                    .reverse()
+                    .find((m) => hitTriangles(m.positions, m.indices, point));
+                session.update(session.inspect().revision, {
+                    selection: hit ? [hit.id] : [],
+                    vertex: null,
+                    topology: null,
+                });
                 return;
             }
             if ((gesture !== 'canvas.moveDrag' &&
@@ -755,6 +1110,20 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             if (owner === undefined || owner === e.pointerId)
                 setBrushCursor(null);
         }} onPointerMove={(e) => {
+            const pan = panGesture.current;
+            if (pan?.id === e.pointerId && session) {
+                const rect = modelViewport(e.currentTarget);
+                session.update(session.inspect().revision, {
+                    view: {
+                        ...interaction.view,
+                        pan: [
+                            pan.pan[0] + ((e.clientX - pan.x) * 2) / rect.width,
+                            pan.pan[1] - ((e.clientY - pan.y) * 2) / rect.height,
+                        ],
+                    },
+                });
+                return;
+            }
             if (previewMode)
                 return;
             const owner = activePointerId();
@@ -764,27 +1133,13 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 updateBrushAdjustment(e);
                 return;
             }
-            if (interaction.tool.startsWith('brush-'))
-                setBrushCursor(brushPoint(e));
             if (brushGesture.current?.id === e.pointerId) {
+                brushOutline.current?.setAttribute('transform', brushTransform(brushPoint(e)));
                 brushMove(e);
                 return;
             }
-            const pan = panGesture.current;
-            if (pan?.id === e.pointerId && session) {
-                session.update(session.inspect().revision, {
-                    view: {
-                        ...interaction.view,
-                        pan: [
-                            pan.pan[0] +
-                                ((e.clientX - pan.x) * 512) / modelViewport(e.currentTarget).width,
-                            pan.pan[1] +
-                                ((e.clientY - pan.y) * 512) / modelViewport(e.currentTarget).height,
-                        ],
-                    },
-                });
-                return;
-            }
+            if (interaction.tool.startsWith('brush-'))
+                setBrushCursor(brushPoint(e));
             if (lasso.current?.pointerId === e.pointerId) {
                 const point = screenToCanvas(modelViewport(e.currentTarget), e.clientX, e.clientY);
                 lasso.current.points.push([...point]);
@@ -828,17 +1183,12 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 return;
             }
             if (brushGesture.current?.id === e.pointerId) {
+                setBrushCursor(brushPoint(e));
                 brushMove(e, true);
-                const gesture = brushGesture.current;
-                brushGesture.current = null;
-                try {
-                    if (gesture?.pending)
-                        workspace.execute(gesture.revision, gesture.pending.commands);
+                if (brushGesture.current) {
+                    setFinishing(true);
+                    brushGesture.current.queue.release();
                 }
-                catch (error) {
-                    setStatus(String(error));
-                }
-                setDraft(null);
                 if (e.currentTarget.hasPointerCapture(e.pointerId))
                     e.currentTarget.releasePointerCapture(e.pointerId);
                 return;
@@ -901,6 +1251,8 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             if (pointer.current.owns(e.pointerId))
                 cancel();
         }} onLostPointerCapture={(e) => {
+            if (brushGesture.current?.queue.released)
+                return;
             if (activePointerId() !== e.pointerId)
                 return;
             if (brushGesture.current || brushAdjust.current)
@@ -922,17 +1274,47 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
             const tool = canvasShortcutTools[action ?? ''];
             if (action === 'canvas.resetView' && session) {
                 e.preventDefault();
-                session.update(session.inspect().revision, { view: { zoom: 1, pan: [0, 0] } });
+                frameView('reset');
                 return;
             }
             if (previewMode)
                 return;
+            const canAdjust = !interaction.locked &&
+                !draft &&
+                !formPreview &&
+                !finishing &&
+                activePointerId() === undefined &&
+                !canvasCancelScope.pointer.active;
+            if (canAdjust && action && interaction.tool.startsWith('brush-')) {
+                const next = stepBrush(brushSettings, action, (modelViewport(e.currentTarget).width / 2) * interaction.view.zoom);
+                if (next) {
+                    e.preventDefault();
+                    setBrushSettings(next);
+                    return;
+                }
+            }
+            if (canAdjust &&
+                !action &&
+                /^[1-5]$/.test(e.key) &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !e.altKey &&
+                !e.shiftKey &&
+                !e.repeat) {
+                const variant = canvasVariants(interaction.tool)[Number(e.key) - 1];
+                if (variant) {
+                    e.preventDefault();
+                    if (interaction.tool.startsWith('brush-'))
+                        setBrushSettings({ ...brushSettings, shape: variant });
+                    else if (variant !== interaction.tool)
+                        selectCanvasTool(interactionSession, variant);
+                    return;
+                }
+            }
             if ((action === 'canvas.selectAll' || action === 'canvas.clearSelection') &&
                 session) {
                 e.preventDefault();
-                session.update(session.inspect().revision, {
-                    selection: action === 'canvas.selectAll' ? meshes.map((m) => m.id) : [],
-                });
+                changeSelection(action === 'canvas.selectAll' ? 'all' : 'none');
                 return;
             }
             if (tool && session) {
@@ -941,7 +1323,7 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 return;
             }
         }}/>
-          {!previewMode && (<div className="mesh-model-overlay">
+          {!previewMode && (<div className="mesh-model-overlay" ref={overlay}>
               <svg aria-hidden="true" viewBox="0 0 512 512" style={{
                 position: 'absolute',
                 inset: 0,
@@ -952,11 +1334,8 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                 {interaction.tool.startsWith('brush-') &&
                 brushCursor &&
                 (() => {
-                    const cx = (brushCursor[0] * interaction.view.zoom + interaction.view.pan[0] + 1) * 256;
-                    const cy = (1 - brushCursor[1] * interaction.view.zoom - interaction.view.pan[1]) * 256;
                     const radius = brushSettings.radius * interaction.view.zoom * 256;
-                    const angle = -brushSettings.angleDegrees;
-                    return (<g data-testid="brush-cursor" transform={`translate(${cx} ${cy}) rotate(${angle})`} fill="none" stroke="#ffffff" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 1px 1px #000)' }}>
+                    return (<g data-testid="brush-cursor" ref={brushOutline} transform={brushTransform(brushCursor)} fill="none" stroke="#ffffff" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 1px 1px #000)' }}>
                         {brushSettings.shape === 'CIRCLE' ? (<circle r={radius}/>) : brushSettings.shape === 'LINE' ? (<line x1={-radius * brushSettings.aspect} x2={radius * brushSettings.aspect}/>) : (<rect x={-radius * brushSettings.aspect} y={-radius} width={radius * brushSettings.aspect * 2} height={radius * 2}/>)}
                         {brushSettings.shape === 'CIRCLE' && brushSettings.hardness > 0 && (<circle r={radius * brushSettings.hardness} strokeDasharray="3 3"/>)}
                       </g>);
@@ -982,7 +1361,8 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                     return (<circle key={`reach:${item.id}:${index}`} data-testid="brush-hover-weight" data-weight={weight} cx={(item.positions[2 * index]! + 1) * 256} cy={(1 - item.positions[2 * index + 1]!) * 256} r={4 + reach * 4} fill="#ffb640" fillOpacity={0.2 + reach * 0.6} stroke="#ffe7a6"/>);
                 }))}
                 {meshes
-                .filter((m) => interaction.selection.includes(m.id))
+                .filter((m) => interaction.tool !== 'create-rotation' &&
+                interaction.selection.includes(m.id))
                 .map((m) => (<g key={m.id}>
                       {Array.from({ length: m.indices.length / 3 }, (_, i) => (<polygon key={i} points={Array.from(m.indices.slice(i * 3, i * 3 + 3), (v) => `${(m.positions[v * 2]! + 1) * 256},${(1 - m.positions[v * 2 + 1]!) * 256}`).join(' ')} fill="none" stroke="#ffd84d" strokeWidth="2"/>))}
                     </g>))}
@@ -1016,41 +1396,52 @@ export function MeshEditor({ workspace, interactionSession, formPreview, keyform
                     .join(' ')} fill="rgba(80,150,255,0.1)" stroke="#69f"/>
                 </svg>)}
               <CanvasCancelProvider value={canvasCancelScope}>
-                <SkeletonCanvas previewParameters={parameters} workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
+                <SkeletonCanvas settingsHost={settingsHost} previewParameters={parameters} workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
+                <SkeletonEditTools settingsHost={settingsHost} previewParameters={parameters} workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
+                
                 <BoneRestHandles workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
-                <SkeletonEditTools settingsHost={boneSettingsHost} previewParameters={parameters} workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
-                <NativeHandles workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
+                {interaction.tool === 'native-edit' && (<DeformerGuides doc={doc} pose={parameters} interaction={interactionSession} settingsHost={settingsHost} busy={!!draft || finishing} focusCanvas={() => canvas.current?.focus({ preventScroll: true })}/>)}
+                <NativeHandles onAltClick={altPick ? openPickMenuAt : undefined} blendTarget={blendTarget} setBlendTarget={setBlendTarget} settingsHost={settingsHost} levels={warpLevels} setLevels={setWarpLevels} controlsHost={keyformHost} workspace={workspace} doc={doc} interaction={interactionSession} onDraft={setDraft}/>
+                {(interaction.tool === 'create-warp' || interaction.tool === 'create-rotation') && (<DeformerPlacement key={interaction.tool} workspace={workspace} revision={snapshot.revision} doc={snapshot.document} interaction={interactionSession} controlsHost={keyformHost} settingsHost={settingsHost} meshes={worldMeshes} visible={visible} busy={!!draft || !!formPreview || finishing || !!autoKey}/>)}
               </CanvasCancelProvider>
             </div>)}
         </div>
       </div>
       {createPortal(<aside className="mesh-work-tools" aria-label={tr('Mesh workspace tools')}>
-          {!previewMode && interaction.tool.startsWith('brush-') && (<CanvasBrushOptions inflate={interaction.tool === 'brush-inflate'} value={brushSettings} onChange={(value) => {
+          <CurrentTool interaction={interactionSession} doc={snapshot.document} preview={previewMode} onSelect={changeSelection} busy={!!draft || finishing}/>
+          {!previewMode && interaction.tool.startsWith('brush-') && (<CanvasBrushOptions snap={snapBrush} onSnap={setSnapBrush} poseHint={brushHint()} keys={tr('Brush adjustment keys', {
+                    radius: shortcutText('tipRadiusDown') + ' / ' + shortcutText('tipRadiusUp'),
+                    hardness: shortcutText('tipHardnessDown') + ' / ' + shortcutText('tipHardnessUp'),
+                    angle: shortcutText('tipAngleDown') + ' / ' + shortcutText('tipAngleUp'),
+                })} inflate={interaction.tool === 'brush-inflate'} value={brushSettings} onChange={(value) => {
                     cancel();
                     setBrushSettings(value);
                 }}/>)}
-          <div ref={(node) => node?.append(boneSettingsHost)}/>
-          <div id="editor-topology">
-            <TopologyPanel workspace={workspace} interaction={interactionSession} onPreview={setDraft}/>
-          </div>
-          {!previewMode && (<details>
+          <div ref={(node) => node?.append(settingsHost)}/>
+          {!previewMode && topologyTool && (<div id="editor-topology">
+              <TopologyPanel workspace={workspace} document={snapshot.document} interaction={interactionSession} onPreview={setDraft}/>
+            </div>)}
+          {!previewMode && (<details hidden={!transformTool}>
               <summary>{tr('Precise canvas transform')}</summary>
+              <CanvasBoneTransform key={JSON.stringify(interaction.selection)} doc={history.present} workspace={workspace} interaction={interactionSession} revision={snapshot.revision} disabled={draft !== null || !!formPreview || !!autoKey}/>
               {!previewMode && (<CanvasCancelProvider value={canvasCancelScope}>
                   <CanvasPreciseTransform anchorOverlay={anchorLayer && { element: anchorLayer, view: interaction.view }} meshes={worldMeshes} workspace={workspace} session={session} state={interaction} revision={snapshot.revision} disabled={draft !== null || !!formPreview || !!autoKey}/>
                 </CanvasCancelProvider>)}
-              {!previewMode && (<CanvasNativeTransform doc={history.present} workspace={workspace} interaction={interactionSession} revision={snapshot.revision} disabled={draft !== null || !!formPreview || !!autoKey}/>)}
+              {!previewMode && (<CanvasNativeTransform blendTarget={blendTarget} doc={history.present} workspace={workspace} interaction={interactionSession} revision={snapshot.revision} disabled={draft !== null || !!formPreview || !!autoKey}/>)}
             </details>)}
-          <div id="editor-keyforms">{keyformTools}</div>
+          {!previewMode && transformTool && hasKeyforms && (<KeyformSection>{keyformTools}</KeyformSection>)}
         </aside>, toolHost)}
       {statusHost &&
             createPortal(<>
             
-            {(previewMode || autoKey || draft) && (<output aria-label={tr('Canvas mode')} role="status">
-                {previewMode
-                        ? tr('Canvas preview')
-                        : autoKey
-                            ? tr('Canvas recording', { motion: autoKey.motionId, time: autoKey.time })
-                            : tr('Canvas draft')}
+            {(previewMode || autoKey || draft || finishing) && (<output aria-label={tr('Canvas mode')} role="status">
+                {finishing
+                        ? tr('Finishing brush stroke')
+                        : previewMode
+                            ? tr('Canvas preview')
+                            : autoKey
+                                ? tr('Canvas recording', { motion: autoKey.motionId, time: autoKey.time })
+                                : tr('Canvas draft')}
               </output>)}
             <p className={status === tr('Editable mesh ready') ? 'canvas-ready-status' : undefined} role="status" aria-label={tr('Edit status')}>
               {status}

@@ -49,6 +49,7 @@ export interface NativeCascade {
         geometryOverrides?: CascadeGeometryOverride;
         blendShapes?: readonly CascadeBlendShape[];
         baseAngle?: number;
+        handleLength?: number;
         rows?: number;
         columns?: number;
         bilinear?: boolean;
@@ -66,6 +67,7 @@ export interface NativeCascade {
     bindings: readonly {
         meshId: string;
         parentId: string | null;
+        skinPose?: Readonly<Record<string, number>>;
     }[];
 }
 export function validateNativeCascade(doc: EditorDocument): void {
@@ -95,6 +97,7 @@ export function validateNativeCascade(doc: EditorDocument): void {
             'enabled',
             'visible',
             'baseAngle',
+            'handleLength',
             'rows',
             'columns',
             'bilinear',
@@ -119,6 +122,12 @@ export function validateNativeCascade(doc: EditorDocument): void {
             throw new RangeError('Native parent ID');
         if (n.baseAngle !== undefined && !Number.isFinite(n.baseAngle))
             throw new RangeError('Native base angle');
+        if (n.handleLength !== undefined &&
+            (n.type !== 'rotation' ||
+                typeof n.handleLength !== 'number' ||
+                !Number.isFinite(Math.fround(n.handleLength)) ||
+                n.handleLength < 1e-4))
+            throw new RangeError('Invalid rotation placement');
         if (n.type === 'warp' &&
             (!Number.isInteger(n.rows) ||
                 !Number.isInteger(n.columns) ||
@@ -379,15 +388,26 @@ export function validateNativeCascade(doc: EditorDocument): void {
         visit(n.id);
     const meshes = new Set<string>();
     for (const b of rig.bindings) {
-        exact(b, ['meshId', 'parentId']);
+        exact(b, ['meshId', 'parentId'], ['skinPose']);
+        if (b.skinPose !== undefined) {
+            if (!b.skinPose ||
+                typeof b.skinPose !== 'object' ||
+                Array.isArray(b.skinPose) ||
+                Object.entries(b.skinPose).some(([id, value]) => {
+                    const p = doc.parameters.find((p) => p.id === id);
+                    return (!p ||
+                        typeof value !== 'number' ||
+                        !Number.isFinite(value) ||
+                        value < p.min ||
+                        value > p.max);
+                }))
+                throw new RangeError('Invalid skin bind pose');
+        }
         const m = doc.meshes.find((m) => m.id === b.meshId);
         if (!m || meshes.has(b.meshId) || (b.parentId !== null && !ids.has(b.parentId)))
             throw new RangeError('Native binding');
         meshes.add(b.meshId);
-        if (m.parentId !== null ||
-            doc.authoring?.skins?.some((s) => s.meshId === m.id) ||
-            doc.authoring?.bones.some((v) => v.drawableIds.includes(m.id)) ||
-            doc.authoring?.warps?.some((w) => w.meshIds.includes(m.id)))
+        if (m.parentId !== null || doc.authoring?.warps?.some((w) => w.meshIds.includes(m.id)))
             throw new RangeError('Ambiguous native/legacy geometry binding');
     }
 }

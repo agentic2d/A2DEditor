@@ -1,271 +1,260 @@
-import type { useSession } from './useSession';
-import { sampleAnimationComposite, type ExpressionLayer, } from '../../../packages/eval/src/expression-timeline';
-import type { MotionLayer } from '../../../packages/eval/src/motion';
-import type { EditorDocument } from '../../../packages/model/src/document';
-import { standardExpressions } from '../../../packages/edit/src/expression-presets';
-import type { Expression } from '../../../packages/model/src/expression';
-import { tr } from './i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { EditorKernel } from '../../../packages/edit/src/kernel';
+import type { EditorSession } from '../../../packages/edit/src/session';
+import type { WorkspaceSnapshot } from '../../../packages/edit/src/workspace';
 import { executeExpressionTool } from '../../../packages/edit/src/expression-tool';
-export function ExpressionControls({ kernel, interaction, }: {
+import { standardExpressions } from '../../../packages/edit/src/expression-presets';
+import { captureExpression, type Expression } from '../../../packages/model/src/expression';
+import { EditorDialog } from './EditorDialog';
+import { ExpressionEditor, type ExpressionDraft } from './ExpressionEditor';
+import { ExpressionPlayer } from './ExpressionPlayer';
+import { InfoTip } from './InfoTip';
+import { tr } from './i18n';
+import './expression.css';
+type Props = {
     kernel: EditorKernel;
-    interaction?: ReturnType<typeof useSession>;
-}) {
-    const [snapshot, setSnapshot] = useState(() => kernel.inspect());
-    useEffect(() => kernel.subscribe(() => setSnapshot(kernel.inspect())), [kernel]);
-    const [id, setId] = useState('expression');
-    const [name, setName] = useState('Expression');
-    const [json, setJson] = useState('');
+    snapshot: WorkspaceSnapshot;
+    session: EditorSession | null;
+};
+type Write = {
+    mode: 'put';
+    expression: Expression;
+} | {
+    mode: 'import';
+    id: string;
+    name: string;
+    json: string;
+} | {
+    mode: 'remove';
+    id: string;
+} | {
+    mode: 'apply';
+    id: string;
+    weight: number;
+};
+function newId(list: readonly Expression[], base = 'expression') {
+    let id = base;
+    for (let i = 2; list.some((e) => e.id === id); i++)
+        id = base.slice(0, 250) + '-' + i;
+    return id;
+}
+function downloadExpression(id: string, json: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = (id.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'expression') + '.exp3.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+}
+export function ExpressionControls(props: Props) {
+    const [generation, setGeneration] = useState(0);
+    useEffect(() => props.kernel.subscribeChanges(({ kind }) => {
+        if (kind === 'replace')
+            setGeneration((n) => n + 1);
+    }), [props.kernel]);
+    return <ExpressionPanel key={generation} {...props}/>;
+}
+function ExpressionPanel({ kernel, snapshot, session }: Props) {
+    const doc = snapshot.document;
+    const list = doc.authoring?.expressions ?? [];
+    const presets = useMemo(() => standardExpressions(doc.parameters.map((p) => p.id)), [doc]);
+    const [presetId, setPresetId] = useState('');
+    const preset = presets.find((e) => e.id === presetId) ?? presets[0];
+    const [selection, setSelection] = useState('');
+    const [query, setQuery] = useState('');
+    const matches = list.filter((e) => (e.name + ' ' + e.id).toLowerCase().includes(query.trim().toLowerCase()));
+    const current = matches.find((e) => e.id === selection) ?? matches[0];
+    const [draft, setDraft] = useState<ExpressionDraft>();
+    const [confirm, setConfirm] = useState<{
+        request: Write;
+        target: Expression;
+        revision: number;
+    }>();
     const [error, setError] = useState('');
-    const [playing, setPlaying] = useState(false);
-    const clock = useRef(0);
-    const manualStop = useRef<number | null>(null);
-    const frame = useRef(0);
-    const [sampleTime, setSampleTime] = useState(0);
-    const [stopTime, setStopTime] = useState(1);
-    const [previewMotion, setPreviewMotion] = useState('');
-    const [sampleValues, setSampleValues] = useState<Record<string, number> | null>(null);
-    const [editing, setEditing] = useState<Expression | null>(null);
-    const composite = (document: EditorDocument, time: number, expressions: readonly ExpressionLayer[], motions: readonly MotionLayer[]): Record<string, number> => sampleAnimationComposite(document, time, expressions.map((layer) => {
-        const expression = document.authoring?.expressions?.find((e) => e.id === layer.expressionId);
-        return layer.stop !== undefined && time > layer.stop + (expression?.fadeOut ?? 0)
-            ? { ...layer, stop: time }
-            : layer;
-    }), motions);
-    const run = (request: Record<string, unknown>) => {
+    const [message, setMessage] = useState<{
+        revision: number;
+        text: string;
+    }>();
+    const clear = () => {
+        setError('');
+        setMessage(undefined);
+    };
+    const commit = (request: Write) => {
+        clear();
+        setConfirm(undefined);
         try {
-            const result = executeExpressionTool(kernel, {
-                request: {
-                    ...request,
-                    ...(!['list', 'get', 'export', 'sample', 'presets'].includes(String(request.mode))
-                        ? { state: snapshot.head }
-                        : {}),
-                },
-            });
-            setError('');
-            return result;
+            executeExpressionTool(kernel, { request: { ...request, state: snapshot.head } });
+            setDraft(undefined);
+            const id = request.mode === 'put' ? request.expression.id : request.id;
+            if (request.mode === 'apply' && session && current) {
+                const { parameters, time } = session.inspect();
+                const remaining = { ...parameters };
+                for (const p of current.parameters)
+                    delete remaining[p.parameterId];
+                if (Object.keys(remaining).length !== Object.keys(parameters).length)
+                    session.updatePreviewParameters(remaining, time);
+                setMessage({ revision: snapshot.revision + 1, text: tr('Expression applied to defaults') });
+            }
+            else if (request.mode === 'remove') {
+                const index = matches.findIndex((e) => e.id === id);
+                setSelection((matches[index + 1] ?? matches[index - 1])?.id ?? '');
+                if (matches.length <= 1)
+                    setQuery('');
+            }
+            else {
+                setSelection(id);
+                setQuery('');
+            }
         }
         catch (e) {
-            setError(String(e));
-            return undefined;
+            setError(tr('Expression operation failed: {error}', { error: String(e) }));
         }
     };
-    const current = useRef({ snapshot, id, stopTime, previewMotion, interaction });
-    current.current = { snapshot, id, stopTime, previewMotion, interaction };
-    useEffect(() => {
-        if (!playing)
+    const save = (expression: Expression, json?: string) => {
+        const { id, name } = expression;
+        const request: Write = json === undefined ? { mode: 'put', expression } : { mode: 'import', id, name, json };
+        const target = list.find((item) => item.id === id);
+        if (target && draft?.kind !== 'edit')
+            setConfirm({ request, target, revision: snapshot.revision });
+        else
+            commit(request);
+    };
+    const action = (value: string) => {
+        clear();
+        const revision = snapshot.revision;
+        const id = newId(list);
+        const name = tr('Untitled expression');
+        const blank = { id, name, fadeIn: 0.5, fadeOut: 0.5, parameters: [] };
+        if (value === 'blank')
+            setDraft({ kind: 'new', initial: blank, revision });
+        if (value === 'current' || value === 'defaults') {
+            const pose = value === 'current' ? session?.inspect().parameters : undefined;
+            setDraft({ kind: 'new', initial: captureExpression(doc, id, name, pose), revision });
+        }
+        if (value === 'import')
+            setDraft({ kind: 'json', initial: blank, json: '', revision });
+        if (!current)
             return;
-        clock.current = performance.now();
-        manualStop.current = null;
-        const tick = (now: number) => {
-            const { snapshot, id, stopTime, previewMotion, interaction } = current.current;
-            const time = (now - clock.current) / 1000;
+        if (value === 'copy') {
+            setDraft({
+                kind: 'new',
+                initial: {
+                    ...current,
+                    id: newId(list, current.id.slice(0, 250) + '-copy'),
+                    name: tr('Copy of {name}', { name: current.name }).slice(0, 256),
+                },
+                revision,
+            });
+        }
+        if (value === 'edit')
+            setDraft({ kind: 'edit', initial: current, revision });
+        if (value === 'delete')
+            setConfirm({ request: { mode: 'remove', id: current.id }, target: current, revision });
+        if (value === 'json' || value === 'export') {
             try {
-                setSampleTime(time);
-                const parameters = composite(snapshot.document, time, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion ? [{ motionId: previewMotion, time, weight: 1, mode: 'override' }] : []);
-                setSampleValues(parameters);
-                const session = interaction?.session;
-                if (session)
-                    session.updatePreviewParameters(parameters, time);
-                const expression = snapshot.document.authoring?.expressions?.find((e) => e.id === id);
-                if (time >= (manualStop.current ?? stopTime) + (expression?.fadeOut ?? 0)) {
-                    setPlaying(false);
-                    return;
-                }
-                frame.current = requestAnimationFrame(tick);
+                const { json } = executeExpressionTool(kernel, {
+                    request: { mode: 'export', id: current.id },
+                }) as {
+                    json: string;
+                };
+                if (value === 'export')
+                    downloadExpression(current.id, json);
+                else
+                    setDraft({ kind: 'json', initial: current, json, revision });
             }
             catch (e) {
-                setError(String(e));
-                setPlaying(false);
+                setError(tr('Expression operation failed: {error}', { error: String(e) }));
             }
-        };
-        frame.current = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(frame.current);
-    }, [playing]);
-    return (<section aria-label={tr('Expressions')}>
-      <h3>{tr('Expressions')}</h3>
-      {standardExpressions(snapshot.document.parameters.map((p) => p.id)).map((expression) => (<button key={expression.id} onClick={() => run({ mode: 'put', expression })}>
-          添加预设 {expression.name}
-        </button>))}
-      <button aria-label="持续播放表情" onClick={() => {
-            if (playing)
-                manualStop.current = (performance.now() - clock.current) / 1000;
-            else
-                setPlaying(true);
-        }}>
-        {playing ? '停止表情播放' : '播放表情到模型预览'}
-      </button>
-      <output aria-label="表情播放状态">{playing ? 'playing' : 'stopped'}</output>
-      <fieldset aria-label="表情动画组合采样">
-        <label>
-          采样秒
-          <input aria-label="表情采样时间" type="number" min="0" value={sampleTime} onChange={(e) => setSampleTime(Number(e.target.value))}/>
-        </label>
-        <label>
-          停止秒
-          <input aria-label="表情停止时间" type="number" min="0" value={stopTime} onChange={(e) => setStopTime(Number(e.target.value))}/>
-        </label>
-        <select aria-label="表情底层动画" value={previewMotion} onChange={(e) => setPreviewMotion(e.target.value)}>
-          <option value="">默认姿态</option>
-          {snapshot.document.authoring?.motions?.map((m) => (<option key={m.id} value={m.id}>
-              {m.name}
-            </option>))}
-        </select>
-        <button onClick={() => {
-            try {
-                const parameters = composite(snapshot.document, sampleTime, [{ expressionId: id, start: 0, stop: manualStop.current ?? stopTime }], previewMotion
-                    ? [{ motionId: previewMotion, time: sampleTime, weight: 1, mode: 'override' }]
-                    : []);
-                setSampleValues(parameters);
-                setError('');
-            }
-            catch (e) {
-                setError(String(e));
-            }
-        }}>
-          采样表情动画组合
-        </button>
-        {sampleValues && (<output aria-label="表情组合采样结果">{JSON.stringify(sampleValues)}</output>)}
-      </fieldset>
-      {editing && (<fieldset aria-label="表情结构化编辑">
-          <label>
-            名称
-            <input aria-label="编辑表情名称" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })}/>
-          </label>
-          <label>
-            淡入
-            <input aria-label="表情淡入" type="number" value={editing.fadeIn} onChange={(e) => setEditing({ ...editing, fadeIn: Number(e.target.value) })}/>
-          </label>
-          <label>
-            淡出
-            <input aria-label="表情淡出" type="number" value={editing.fadeOut} onChange={(e) => setEditing({ ...editing, fadeOut: Number(e.target.value) })}/>
-          </label>
-          {editing.parameters.map((parameter, index) => (<div key={parameter.parameterId}>
-              <span>{parameter.parameterId}</span>
-              <select aria-label={`表情混合 ${parameter.parameterId}`} value={parameter.blend} onChange={(e) => setEditing({
-                    ...editing,
-                    parameters: editing.parameters.map((p, i) => i === index
-                        ? { ...p, blend: e.target.value as 'Add' | 'Multiply' | 'Overwrite' }
-                        : p),
-                })}>
-                {['Add', 'Multiply', 'Overwrite'].map((b) => (<option key={b}>{b}</option>))}
-              </select>
-              <input aria-label={`表情值 ${parameter.parameterId}`} type="number" value={parameter.value} onChange={(e) => setEditing({
-                    ...editing,
-                    parameters: editing.parameters.map((p, i) => i === index ? { ...p, value: Number(e.target.value) } : p),
-                })}/>
-              <button onClick={() => setEditing({
-                    ...editing,
-                    parameters: editing.parameters.filter((_, i) => i !== index),
-                })}>
-                移除 {parameter.parameterId}
+        }
+    };
+    const removing = confirm?.request.mode === 'remove';
+    return (<section className="expression-panel" aria-label={tr('Expressions')}>
+      {draft ? (<ExpressionEditor draft={draft} snapshot={snapshot} session={session} onCancel={() => {
+                clear();
+                setDraft(undefined);
+            }} onSave={save}/>) : (<>
+          <div className="expr-bar">
+            <h3>
+              {tr('Project expressions')} <span>{list.length}</span>
+            </h3>
+            <select aria-label={tr('New / import')} value="" onChange={(e) => action(e.target.value)}>
+              <option value="" disabled>
+                {tr('New / import')}
+              </option>
+              <option value="current" disabled={!session || doc.parameters.length > 256}>
+                {tr('Capture current pose')}
+              </option>
+              <option value="defaults" disabled={doc.parameters.length > 256}>
+                {tr('Capture default pose')}
+              </option>
+              <option value="blank">{tr('Blank expression')}</option>
+              <option value="import">{tr('Import exp3')}</option>
+            </select>
+            <InfoTip text={tr('Expression panel help')}/>
+          </div>
+          {preset && (<div className="expr-bar expr-presets">
+              <label>
+                {tr('Standard presets')}
+                <select aria-label={tr('Standard presets')} value={preset.id} onChange={(e) => setPresetId(e.target.value)}>
+                  {presets.map((e) => (<option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>))}
+                </select>
+              </label>
+              <button type="button" aria-label={tr('Add preset')} onClick={() => save(preset)}>
+                {tr('Add preset to list')}
               </button>
-            </div>))}
-          <select aria-label="添加表情参数" value="" onChange={(e) => {
-                const p = snapshot.document.parameters.find((p) => p.id === e.target.value);
-                if (p)
-                    setEditing({
-                        ...editing,
-                        parameters: [
-                            ...editing.parameters,
-                            { parameterId: p.id, blend: 'Overwrite', value: p.defaultValue },
-                        ],
-                    });
+            </div>)}
+          {(list.length > 8 || query) && (<input type="search" aria-label={tr('Search expressions')} placeholder={tr('Search expressions')} value={query} onChange={(e) => setQuery(e.target.value)}/>)}
+          {current ? (<>
+              <select className="expr-list" size={Math.max(3, Math.min(6, matches.length))} aria-label={tr('Expression list')} value={current.id} onChange={(e) => {
+                    clear();
+                    setSelection(e.target.value);
+                }}>
+                {matches.map((e) => (<option key={e.id} value={e.id} title={e.name + ' · ' + e.id}>
+                    {e.name}
+                    {e.name !== e.id && '  ·  ' + e.id}
+                  </option>))}
+              </select>
+              <div className="expr-bar">
+                <button type="button" onClick={() => action('edit')}>
+                  {tr('Edit expression parameters')}
+                </button>
+                <select aria-label={tr('Expression actions')} value="" onChange={(e) => action(e.target.value)}>
+                  <option value="" disabled>
+                    {tr('More actions')}
+                  </option>
+                  <option value="copy">{tr('Duplicate expression')}</option>
+                  <option value="json">{tr('Edit JSON')}</option>
+                  <option value="export">{tr('Export exp3')}</option>
+                  <option value="delete">{tr('Delete expression')}</option>
+                </select>
+              </div>
+              <div className="expr-meta">
+                {tr('Expression summary', {
+                    count: current.parameters.length,
+                    in: current.fadeIn,
+                    out: current.fadeOut,
+                })}
+              </div>
+              <ExpressionPlayer key={current.id} session={session} doc={doc} expression={current} onApply={(weight) => commit({ mode: 'apply', id: current.id, weight })}/>
+            </>) : (<div className="expr-empty">
+              {list.length ? tr('No matching expressions') : tr('No project expressions')}
+            </div>)}
+        </>)}
+      {error && <div role="alert">{error}</div>}
+      {message?.revision === snapshot.revision && <div role="status">{message.text}</div>}
+      {confirm && (<EditorDialog title={removing ? tr('Delete expression') : tr('Replace expression')} cancelLabel={tr('Cancel')} onCancel={() => setConfirm(undefined)} confirm={{
+                label: removing ? tr('Delete') : tr('Replace'),
+                action: () => commit(confirm.request),
+                disabled: confirm.revision !== snapshot.revision,
             }}>
-            <option value="">选择参数</option>
-            {snapshot.document.parameters
-                .filter((p) => !editing.parameters.some((v) => v.parameterId === p.id))
-                .map((p) => (<option key={p.id}>{p.id}</option>))}
-          </select>
-          <button onClick={() => {
-                if (run({ mode: 'put', expression: editing }))
-                    setEditing(null);
-            }}>
-            保存表情编辑
-          </button>
-          <button onClick={() => setEditing(null)}>取消表情编辑</button>
-        </fieldset>)}
-      <label>
-        {tr('Expression ID')}
-        <input value={id} onChange={(e) => setId(e.target.value)}/>
-      </label>
-      <label>
-        {tr('Expression name')}
-        <input value={name} onChange={(e) => setName(e.target.value)}/>
-      </label>
-      <button onClick={() => run({ mode: 'capture', id, name })}>{tr('Capture expression')}</button>
-      <label>
-        {tr('Expression exp3 JSON')}
-        <textarea value={json} onChange={(e) => setJson(e.target.value)}/>
-      </label>
-      <label>
-        {tr('Import exp3 file')}
-        <input type="file" accept=".json" onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f)
-                return;
-            if (f.size > 256000) {
-                setError('Expression JSON budget');
-                return;
-            }
-            try {
-                setJson(await f.text());
-            }
-            catch (error) {
-                setError(String(error));
-            }
-        }}/>
-      </label>
-      <button onClick={() => run({ mode: 'import', id, name, json })}>
-        {tr('Import / replace expression')}
-      </button>
-      {(snapshot.document.authoring?.expressions ?? []).map((expression) => (<div key={expression.id}>
-          <span>
-            {expression.name} ({expression.id})
-          </span>
-          <button aria-label={`Apply expression ${expression.id}`} onClick={() => run({ mode: 'apply', id: expression.id, weight: 1 })}>
-            {tr('Apply')}
-          </button>
-          <button aria-label={`Edit expression ${expression.id}`} onClick={() => {
-                const result = run({ mode: 'export', id: expression.id }) as {
-                    json: string;
-                } | undefined;
-                if (result) {
-                    setId(expression.id);
-                    setName(expression.name);
-                    setJson(result.json);
-                }
-            }}>
-            {tr('Edit JSON')}
-          </button>
-          <button aria-label={`Export expression ${expression.id}`} onClick={() => {
-                const result = run({ mode: 'export', id: expression.id }) as {
-                    json: string;
-                } | undefined;
-                if (!result)
-                    return;
-                const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }));
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'expression.exp3.json';
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 0);
-            }}>
-            {tr('Export exp3')}
-          </button>
-          <button aria-label={`Delete expression ${expression.id}`} onClick={() => run({ mode: 'remove', id: expression.id })}>
-            {tr('Delete')}
-          </button>
-        </div>))}
-      <p>
-        Apply commits a blended pose over current defaults; repeated Add/Multiply applications
-        accumulate. Undo restores the prior pose. Fade times are exported metadata, not a playback
-        timer.
-      </p>
-      {(snapshot.document.authoring?.expressions ?? []).map((e) => (<button key={e.id} aria-label={`结构化编辑表情 ${e.id}`} onClick={() => setEditing(structuredClone(e))}>
-          编辑 {e.name} 参数
-        </button>))}
-      {error && <p role="alert">{error}</p>}
+          <p>
+            {tr(removing ? 'Delete expression prompt' : 'Replace expression prompt', {
+                id: confirm.target.id,
+                name: confirm.target.name,
+            })}
+          </p>
+          {confirm.revision !== snapshot.revision && (<div role="alert">{tr('Expression draft outdated')}</div>)}
+        </EditorDialog>)}
     </section>);
 }

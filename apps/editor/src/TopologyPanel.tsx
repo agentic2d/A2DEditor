@@ -10,12 +10,13 @@ import { EditDraft } from '../../../packages/edit/src/draft';
 import { parseCommand } from '../../../packages/edit/src/commands/registry';
 import { topologyImpact } from '../../../packages/edit/src/topology-ui';
 import { coveredVertexIndices } from '../../../packages/edit/src/mesh-selection-topology';
-export function TopologyPanel({ workspace, interaction, onPreview, }: {
+export function TopologyPanel({ workspace, document: doc, interaction, onPreview, }: {
     workspace: EditorWorkspace;
+    document: EditorDocument;
     interaction: ReturnType<typeof useSession>;
     onPreview: (doc: EditorDocument | null) => void;
 }) {
-    const { state, session } = interaction, doc = workspace.inspect().document;
+    const { state, session } = interaction;
     const meshes = doc.meshes.filter((m) => state.selection.includes(m.id)), mesh = meshes[0];
     const [newId, setNewId] = useState('');
     const [chosenMode, setMode] = useState<string | null>(null), [order, setOrder] = useState(''), [sources, setSources] = useState(''), [indices, setIndices] = useState('');
@@ -47,7 +48,8 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
         JSON.stringify(Array.from({ length: mesh?.forms[0]?.length ? mesh.forms[0].length / 2 : 0 }, (_, i) => i));
     const selected = state.topology && mesh && state.topology.meshId === mesh.id ? state.topology!.elements : [];
     useEffect(() => setMode(null), [state.tool]);
-    const mode = chosenMode ?? (state.tool === 'topology-edge' ? 'split' : 'delete');
+    const mode = chosenMode ??
+        (state.tool === 'topology-edge' ? 'split' : state.tool === 'select' ? '' : 'delete');
     const vertices = mesh ? Array.from(coveredVertexIndices(selected, mesh.indices)) : [];
     const enabled = !!mesh &&
         (mode === 'object-merge'
@@ -122,8 +124,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
             if (e.key === 'Escape')
                 cancel();
         }}>
-      <h3>Mesh 拓扑</h3>
-      <label>
+      <label className="tool-row">
         选择模式
         <select aria-label="拓扑选择模式" value={state.tool.startsWith('topology-') ? state.tool : 'select'} disabled={state.locked || !!preview} onChange={(e) => {
             cancel();
@@ -135,16 +136,21 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
           <option value="topology-face">面</option>
         </select>
       </label>
-      <p>
-        Ctrl／Cmd／Shift 切换多选；所选元素：{selected.length}，关联顶点：
-        {vertices.join(', ') || '无'}
-      </p>
-      <fieldset disabled={state.locked || !!preview}>
-        <legend>操作与保护策略</legend>
+      {state.tool.startsWith('topology-') && (<p>
+          Ctrl／Cmd／Shift 切换多选
+          <br />
+          所选元素：{selected.length}，关联顶点：
+          {vertices.length > 12 ? vertices.length + ' 个' : vertices.join(', ') || '无'}
+        </p>)}
+      <fieldset className="topology-fields" disabled={state.locked || !!preview || !mesh}>
+        <legend>网格拓扑</legend>
         <select aria-label="拓扑操作" value={mode} onChange={(e) => {
             cancel();
             setMode(e.target.value);
         }}>
+          <option disabled value="">
+            选择拓扑操作…
+          </option>
           <option value="object-split">选中面拆分为新对象</option>
           
           <option value="delete">删除所选顶点（含相邻面）</option>
@@ -161,7 +167,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
         {mode === 'reindex' && mesh && (<>
             {meshes.length !== 1 && <p role="alert">顶点重排需要单选一个网格。</p>}
             <VertexOrderList key={`${mesh.id}:${state.documentRevision}`} count={mesh.forms[0]!.length / 2} value={order} onChange={setOrder}/>
-            <details>
+            <details hidden={!mode}>
               <summary>高级：直接编辑索引 JSON</summary>
               <label>
                 来源索引 JSON
@@ -188,7 +194,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
               FromOld、AverageOf、LerpOf、BarycentricOf、WeightedOf；局部创作映射不保证世界外观无损。
             </p>
           </>)}
-        <details>
+        <details hidden={!mode}>
           <summary>保护策略</summary>
           <label>
             接缝
@@ -218,7 +224,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
           </label>
         </details>
       </fieldset>
-      {(!mesh || !enabled || state.locked) && (<p role="note">
+      {(!mesh || (mode && !enabled) || state.locked) && (<p role="note">
           {state.locked
                 ? '当前交互已锁定。'
                 : !mesh
@@ -229,12 +235,17 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
                             ? '边细分需要恰好一条边。'
                             : mode === 'reindex'
                                 ? '重排需要单选网格。'
-                                : '请提供适用选区或完整输入；提交前由内核校验依赖。'}
+                                : mode === 'delete' || mode === 'duplicate'
+                                    ? '切换到顶点、边或面模式并选择要操作的元素。'
+                                    : '请提供适用选区或完整输入。'}
         </p>)}
-      <ul>
-        {topologyImpact(doc, meshes.map((m) => m.id)).map((s) => (<li key={s}>{s}</li>))}
-      </ul>
-      <button disabled={!enabled || state.locked || !!preview} onClick={() => {
+      {mesh && (<details hidden={!mode}>
+          <summary>查看修改影响</summary>
+          <ul>
+            {topologyImpact(doc, meshes.map((m) => m.id)).map((s) => (<li key={s}>{s}</li>))}
+          </ul>
+        </details>)}
+      <button hidden={!mode} disabled={!enabled || state.locked || !!preview} onClick={() => {
             try {
                 cancel();
                 const d = new EditDraft(workspace);
@@ -299,9 +310,7 @@ export function TopologyPanel({ workspace, interaction, onPreview, }: {
             确认拓扑修改
           </button>
         </>)}
-      <button disabled={!preview} onClick={cancel}>
-        取消拓扑预览
-      </button>
+      {preview && <button onClick={cancel}>取消拓扑预览</button>}
       {error && <p role="alert">{error}</p>}
     </section>);
 }

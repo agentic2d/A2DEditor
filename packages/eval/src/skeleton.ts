@@ -1,8 +1,12 @@
 import type { EditorDocument } from '../../model/src/document';
 import { apply, compose, IDENTITY, type Affine } from '../../model/src/transform';
-export function boneMatrices(doc: EditorDocument, values: Readonly<Record<string, number>>): Map<string, Affine> {
+export function boneMatrices(doc: EditorDocument, values: Readonly<Record<string, number>>, carried?: ReadonlySet<string>): Map<string, Affine> {
     const bones = doc.authoring?.bones ?? [], result = new Map<string, Affine>();
     function matrix(id: string): Affine {
+        if (carried?.has(id)) {
+            result.set(id, IDENTITY);
+            return IDENTITY;
+        }
         const cached = result.get(id);
         if (cached)
             return cached;
@@ -62,4 +66,20 @@ export function skeletonGeometry(doc: EditorDocument, values: Readonly<Record<st
         head: apply(matrices.get(b.id)!, ...b.head),
         tail: apply(matrices.get(b.id)!, ...b.tail),
     }));
+}
+export function boneDeformerId(bone: import('../../model/src/authoring').Bone, ids: {
+    has(id: string): boolean;
+}) {
+    const conventional = `DeformSkel_${bone.id.replace(/[^\p{L}\p{N}_]/gu, '')}`;
+    const role = (bone.role ?? '').toUpperCase();
+    const automatic = ['UPPER_BODY', 'LOWER_BODY'].includes(role)
+        ? ids.has('DeformSkelTorso')
+            ? 'DeformSkelTorso'
+            : undefined
+        : ids.has(conventional)
+            ? conventional
+            : ['THIGH', 'SHIN', 'FOOT', 'LEG', 'CALF'].includes(role) && ids.has('DeformLegs')
+                ? 'DeformLegs'
+                : undefined;
+    return bone.deformerId ?? automatic;
 }

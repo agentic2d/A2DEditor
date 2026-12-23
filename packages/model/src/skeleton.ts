@@ -1,4 +1,10 @@
+import type { Bone } from './authoring';
 import type { EditorDocument } from './document';
+export const MAX_CHAIN_BONES = 32;
+export function connectedBones(parent: Bone, child: Bone) {
+    return (child.parentId === parent.id &&
+        Math.hypot(child.head[0] - parent.tail[0], child.head[1] - parent.tail[1]) <= 1e-5);
+}
 export interface BoneChain {
     id: string;
     name: string;
@@ -19,6 +25,16 @@ export interface SkeletonPose {
     name: string;
     values: Readonly<Record<string, number>>;
 }
+export function reservedSkeletonIds(doc: EditorDocument) {
+    return new Set([
+        ...doc.parameters,
+        ...doc.rotations,
+        ...doc.meshes,
+        ...(doc.textures ?? []),
+        ...(doc.authoring?.bones ?? []),
+        ...(doc.authoring?.layers ?? []),
+    ].map((n) => n.id));
+}
 export function validateSkeleton(doc: EditorDocument): void {
     const a = doc.authoring;
     if (!a)
@@ -31,14 +47,7 @@ export function validateSkeleton(doc: EditorDocument): void {
         skins.length > 256 ||
         poses.length > 128)
         throw new RangeError('Skeleton collection budget');
-    const ids = new Set([
-        ...doc.parameters,
-        ...doc.rotations,
-        ...doc.meshes,
-        ...(doc.textures ?? []),
-        ...a.bones,
-        ...a.layers,
-    ].map((n) => n.id));
+    const ids = reservedSkeletonIds(doc);
     const id = (value: string) => {
         if (typeof value !== 'string' || !value || value.length > 240 || ids.has(value))
             throw new RangeError('Skeleton duplicate ID');
@@ -57,7 +66,7 @@ export function validateSkeleton(doc: EditorDocument): void {
         if (typeof c.name !== 'string' ||
             !Array.isArray(c.boneIds) ||
             c.boneIds.length < 2 ||
-            c.boneIds.length > 32 ||
+            c.boneIds.length > MAX_CHAIN_BONES ||
             ![1, -1].includes(c.bend) ||
             new Set(c.boneIds).size !== c.boneIds.length)
             throw new RangeError('Invalid bone chain');
@@ -67,7 +76,7 @@ export function validateSkeleton(doc: EditorDocument): void {
                 throw new RangeError('Missing chain bone');
             if (i) {
                 const p = a.bones.find((b) => b.id === c.boneIds[i - 1])!;
-                if (b.parentId !== p.id || Math.hypot(b.head[0] - p.tail[0], b.head[1] - p.tail[1]) > 1e-5)
+                if (!connectedBones(p, b))
                     throw new RangeError('Chain must be connected and ordered');
             }
         }

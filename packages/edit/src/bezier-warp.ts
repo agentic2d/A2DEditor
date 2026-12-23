@@ -145,3 +145,43 @@ export function initBezierControls(points: readonly number[], rows: number, colu
 export function bezierBasis(points: readonly number[]): string {
     return JSON.stringify(points);
 }
+export function bezierControlUV(state: BezierWarpState, control: string | number): Point {
+    if (typeof control === 'number')
+        return [
+            (control % (state.columns + 1)) / state.columns,
+            Math.floor(control / (state.columns + 1)) / state.rows,
+        ];
+    const [row, column] = control.split(':').map(Number);
+    return [column! / state.columns, row! / state.rows];
+}
+export function transformBezierControls(state: BezierWarpState, rows: number, columns: number, points: readonly number[], transform: (p: Point, uv: Point) => Point): BezierWarpState {
+    const next: BezierWarpState = {
+        rows: state.rows,
+        columns: state.columns,
+        anchors: state.anchors.map((p, i) => transform(p, bezierControlUV(state, i))),
+        handles: Object.fromEntries(Object.entries(state.handles).map(([key, p]) => [
+            key,
+            transform(p, bezierControlUV(state, key)),
+        ])),
+    };
+    const sampled = bakeBezierWarp(next, rows, columns);
+    if (sampled.length !== points.length)
+        throw new RangeError('Stale Bezier lattice');
+    return { ...next, residual: points.map((v, i) => v - sampled[i]!) };
+}
+export function pruneOrphanBezierControls(doc: import('../../model/src/document').EditorDocument) {
+    const a = doc.authoring;
+    if (!a?.bezierWarps?.length)
+        return doc;
+    const nodes = new Map(a.nativeCascade?.deformers.map((n) => [n.id, n]));
+    const bezierWarps = a.bezierWarps.filter((r) => {
+        const node = nodes.get(r.id);
+        return (node?.type === 'warp' &&
+            (r.blendId
+                ? node.blendShapes?.find((b) => b.id === r.blendId)?.forms[r.cell]
+                : node.grid.cells[r.cell]));
+    });
+    return bezierWarps.length === a.bezierWarps.length
+        ? doc
+        : { ...doc, authoring: { ...a, bezierWarps } };
+}

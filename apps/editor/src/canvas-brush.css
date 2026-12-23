@@ -1,32 +1,55 @@
 .canvas-brush-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid #48515d;
-  background: #242930;
-  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
-.canvas-brush-options > label {
+.brush-option-heading {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
+}
+.brush-option-heading button {
+  margin-inline-start: auto;
+}
+.canvas-brush-options .brush-adjustment {
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr) 5.4em;
+  align-items: center;
+  gap: 6px;
+}
+.canvas-brush-options .brush-adjustment input {
+  width: 100%;
   margin: 0;
-  font-size: 12px;
+  accent-color: #77baf2;
 }
-.canvas-brush-options input[type='number'] {
-  width: 84px;
+.canvas-brush-options .brush-adjustment input[type='number'] {
+  text-align: right;
+  padding: 2px 4px;
 }
-.canvas-brush-options input[type='checkbox'] {
-  width: auto;
-}
-.canvas-brush-options details {
-  flex-basis: 100%;
-}
-.canvas-brush-options details .brush-controls {
-  margin-top: 8px;
+.canvas-brush-options label {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .canvas-brush-options label[hidden] {
   display: none;
+}
+.canvas-brush-options input[type='checkbox'] {
+  margin: 0;
+}
+.canvas-brush-options .brush-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.canvas-brush-options details {
+  border-top: 1px solid #3c4147;
+}
+.mesh-work-tools .canvas-brush-options input[type='checkbox'] {
+  width: auto;
+  flex: 0 0 auto;
+}
+.canvas-brush-options label:not(.tool-row) {
+  justify-content: flex-start;
 }

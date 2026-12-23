@@ -60,15 +60,12 @@ export const expressionCommands = ['put', 'remove', 'apply'].map((mode) => ({
         const list = a.expressions ?? [];
         if (c.type === 'expression.put') {
             validateExpression(c.expression, doc);
+            const expressions = [...list];
+            const index = expressions.findIndex((e) => e.id === c.expression.id);
+            expressions[index === -1 ? expressions.length : index] = structuredClone(c.expression);
             return {
                 ...doc,
-                authoring: {
-                    ...a,
-                    expressions: [
-                        ...list.filter((e) => e.id !== c.expression.id),
-                        structuredClone(c.expression),
-                    ],
-                },
+                authoring: { ...a, expressions },
             };
         }
         const e = list.find((e) => e.id === c.id);

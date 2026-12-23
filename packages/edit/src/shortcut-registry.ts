@@ -13,6 +13,9 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
         scope: 'CANVAS',
         bindings: ['DragMouse2', 'DragMouse3'],
     },
+    { id: 'canvas.panHold', label: '按住并用左键平移画布', scope: 'CANVAS', bindings: ['Space'] },
+    { id: 'canvas.zoomIn', label: '画布放大', scope: 'CANVAS', bindings: ['WheelUp'] },
+    { id: 'canvas.zoomOut', label: '画布缩小', scope: 'CANVAS', bindings: ['WheelDown'] },
     { id: 'canvas.moveDrag', label: '画布移动拖动', scope: 'CANVAS', bindings: ['DragMouse1'] },
     {
         id: 'canvas.brushAdjustDrag',
@@ -28,12 +31,19 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
     },
     { id: 'settings', label: '打开快捷键设置', scope: 'APP', bindings: ['Ctrl+Comma'] },
     { id: 'canvas.resetView', label: '重置画布视图', scope: 'CANVAS', bindings: ['Home'] },
+    { id: 'canvas.frameView', label: 'Frame canvas selection', scope: 'CANVAS', bindings: ['F'] },
     { id: 'canvas.selectAll', label: '选择全部对象', scope: 'CANVAS', bindings: ['Ctrl+A'] },
     { id: 'canvas.clearSelection', label: '清空对象选择', scope: 'CANVAS', bindings: ['Alt+A'] },
     { id: 'canvas.select', label: '选择工具', scope: 'CANVAS', bindings: ['V'] },
     { id: 'canvas.lasso', label: '套索工具', scope: 'CANVAS', bindings: ['L'] },
     { id: 'canvas.boneEdit', label: '骨骼编辑', scope: 'CANVAS', bindings: ['Alt+W'] },
     { id: 'canvas.bonePose', label: '骨骼姿态', scope: 'CANVAS', bindings: ['Shift+W'] },
+    { id: 'canvas.tipRadiusDown', label: '减小笔刷半径', scope: 'CANVAS', bindings: ['['] },
+    { id: 'canvas.tipRadiusUp', label: '增大笔刷半径', scope: 'CANVAS', bindings: [']'] },
+    { id: 'canvas.tipHardnessDown', label: '降低笔刷硬度', scope: 'CANVAS', bindings: ['Shift+['] },
+    { id: 'canvas.tipHardnessUp', label: '提高笔刷硬度', scope: 'CANVAS', bindings: ['Shift+]'] },
+    { id: 'canvas.tipAngleDown', label: '减小笔尖角度', scope: 'CANVAS', bindings: ['Alt+['] },
+    { id: 'canvas.tipAngleUp', label: '增大笔尖角度', scope: 'CANVAS', bindings: ['Alt+]'] },
     { id: 'canvas.brush', label: '蒙皮笔刷', scope: 'CANVAS', bindings: ['B'] },
     {
         id: 'timeline.zoom',
@@ -72,7 +82,7 @@ export type ShortcutMap = Record<string, string[]>;
 export const defaultShortcuts = (): ShortcutMap => Object.fromEntries(shortcutDefinitions.map((d) => [d.id, [...d.bindings]]));
 export function normalizeBinding(binding: string): string {
     const parts = binding.split('+'), key = parts.pop()!;
-    if (!/^(?:[A-Z0-9]|ArrowLeft|ArrowRight|Home|End|Space|Escape|Delete|Backspace|F(?:[1-9]|1[0-2])|Comma|DragMouse[1-5]|Mouse[1-5]|WheelUp|WheelDown|WheelLeft|WheelRight)$/.test(key) ||
+    if (!/^(?:[A-Z0-9]|ArrowLeft|ArrowRight|\[|\]|Home|End|Space|Escape|Delete|Backspace|F(?:[1-9]|1[0-2])|Comma|DragMouse[1-5]|Mouse[1-5]|WheelUp|WheelDown|WheelLeft|WheelRight)$/.test(key) ||
         parts.some((p) => !['Ctrl', 'Shift', 'Alt'].includes(p)) ||
         new Set(parts).size !== parts.length)
         throw new RangeError('无效快捷键');
@@ -94,12 +104,15 @@ export function validateShortcuts(input: unknown): ShortcutMap {
         if (!id.endsWith('Drag') && result[id]!.some((b) => b.includes('DragMouse')))
             throw new RangeError('该操作不是拖动');
         const pointerOnly = [
+            'canvas.zoomIn',
+            'canvas.zoomOut',
             'timeline.zoom',
             'timeline.valueZoom',
             'timeline.pan',
             'timeline.valuePan',
         ].includes(id);
-        if (result[id]!.some((b) => b.includes('Mouse')) && !id.startsWith('canvas.'))
+        if (result[id]!.some((b) => b.includes('Mouse')) &&
+            (!id.startsWith('canvas.') || id === 'canvas.panHold' || id.startsWith('canvas.tip')))
             throw new RangeError('该操作不支持鼠标按钮');
         if (result[id]!.some((b) => (pointerOnly ? !b.includes('Wheel') : b.includes('Wheel'))))
             throw new RangeError('输入类型不适合该操作');
@@ -125,13 +138,17 @@ export function shortcutBinding(event: {
 }): string | undefined {
     if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key))
         return;
-    const key = event.key === ','
-        ? 'Comma'
-        : event.code === 'Space'
-            ? 'Space'
-            : event.key.length === 1
-                ? event.key.toUpperCase()
-                : event.key;
+    const key = event.key === '{'
+        ? '['
+        : event.key === '}'
+            ? ']'
+            : event.key === ','
+                ? 'Comma'
+                : event.code === 'Space'
+                    ? 'Space'
+                    : event.key.length === 1
+                        ? event.key.toUpperCase()
+                        : event.key;
     try {
         return normalizeBinding(`${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${event.altKey ? 'Alt+' : ''}${key}`);
     }

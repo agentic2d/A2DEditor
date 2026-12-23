@@ -3,17 +3,21 @@ import { tr } from './i18n';
 import { createPortal } from 'react-dom';
 import { InfoTip } from './InfoTip';
 import { SdkPlayback, type PlaybackCommand } from '../../../packages/render-webgl/src/sdk-playback';
-import { capturePreviewPage } from '../../../packages/render-webgl/src/page-capture';
+import { renderModelPreview, usePreviewCapture } from './ModelPreview';
+import { RenderVideoExport } from './RenderVideoExport';
 import { useEffect, useRef, useState } from 'react';
 import { connectRenderer, type RendererConnection } from './vendor/renderer.js';
-import { renderSdkPreview } from '../../../packages/render-webgl/src/sdk-preview';
-import { renderPreview } from '../../../packages/render-webgl/src/preview';
+import { parseRelayConfiguration, relayConfigUrl, resolveRelayBase, type RelayConfiguration, } from './relay-discovery';
 import { createMcpHandler } from '../../../packages/edit/src/mcp';
 import type { EditorKernel, EditorSession } from '../../../packages/edit/src/index';
-export function McpConnection({ workspace, session, connectionHost, children, }: {
+export function McpConnection({ workspace, motions, session, connectionHost, children, }: {
     children: React.ReactNode;
     connectionHost?: HTMLElement;
     workspace: EditorKernel;
+    motions?: readonly {
+        id: string;
+        name: string;
+    }[];
     session?: EditorSession;
 }) {
     const [launchIdentity, setLaunchIdentity] = useState(() => {
@@ -33,6 +37,7 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
     });
     const [wsPath, setWsPath] = useState('/rpc'), [forwardPath, setForwardPath] = useState('/api'), [manual, setManual] = useState(false);
     const [url, setUrl] = useState(() => launchIdentity?.relay ?? window.location.origin), [status, setStatus] = useState(tr('Disconnected')), [endpoint, setEndpoint] = useState(''), [token, setToken] = useState(''), [busy, setBusy] = useState(false);
+    const { capture, portal } = usePreviewCapture(workspace, session);
     const canvas = useRef<HTMLCanvasElement>(null);
     const playback = useRef<SdkPlayback | null>(null);
     const [playState, setPlayState] = useState({
@@ -44,7 +49,7 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
         error: '',
     });
     const [copyStatus, setCopyStatus] = useState('');
-    const [motionId, setMotionId] = useState(() => workspace.inspect().document.authoring?.motions?.[0]?.id ?? '');
+    const [motionId, setMotionId] = useState(() => motions?.[0]?.id ?? '');
     const [playError, setPlayError] = useState('');
     useEffect(() => {
         const player = new SdkPlayback(workspace, canvas.current!);
@@ -96,25 +101,40 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
         setBusy(true);
         setStatus(tr('Connecting'));
         try {
-            const base = new URL(url);
+            let base = new URL(url);
             if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password)
                 throw new Error(tr('Server address required'));
             let resolvedWs = wsPath, resolvedForward = forwardPath;
             if (!manual) {
-                const response = await fetch(new URL('/relay-config.json', base), {
+                const response = await fetch(relayConfigUrl(base, new URL(location.href)), {
                     signal: AbortSignal.timeout(5000),
                     cache: 'no-store',
                 });
                 if (!response.ok)
                     throw new Error(tr('Relay configuration unavailable'));
-                const config: unknown = await response.json();
-                if (typeof config !== 'object' ||
-                    !config ||
-                    !('wsEndpoint' in config) ||
-                    !('forwardPrefix' in config) ||
-                    typeof config.wsEndpoint !== 'string' ||
-                    typeof config.forwardPrefix !== 'string')
+                const payload: unknown = await response.json().catch((error: unknown) => {
+                    if (error instanceof SyntaxError)
+                        throw new Error(tr('Invalid relay configuration'));
+                    throw error;
+                });
+                let config: RelayConfiguration;
+                try {
+                    config = parseRelayConfiguration(payload);
+                }
+                catch {
                     throw new Error(tr('Invalid relay configuration'));
+                }
+                if (config.relay !== undefined) {
+                    try {
+                        base = resolveRelayBase(base, config);
+                    }
+                    catch {
+                        throw new Error(tr('Invalid relay configuration'));
+                    }
+                    if (gen !== generation.current)
+                        return;
+                    setUrl(base.origin);
+                }
                 resolvedWs = config.wsEndpoint;
                 resolvedForward = config.forwardPrefix;
                 if (gen !== generation.current)
@@ -126,9 +146,7 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
             if (ws.origin !== base.origin || forward.origin !== base.origin)
                 throw new Error(tr('Relay origin mismatch'));
             ws.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
-            const storageKey = `browser-editor-relay:${ws.href}`, handler = createMcpHandler(workspace, (snapshot, parameters, signal, options) => snapshot.document.authoring?.nativeCascade?.runtimeCanvas
-                ? renderSdkPreview(snapshot, parameters, signal, options)
-                : renderPreview(snapshot, parameters, signal, options), capturePreviewPage, session, async (args) => {
+            const storageKey = `browser-editor-relay:${ws.href}`, handler = createMcpHandler(workspace, renderModelPreview, capture, session, async (args) => {
                 if (!playback.current)
                     throw new Error('Playback not mounted');
                 return playback.current.control(args as PlaybackCommand);
@@ -202,15 +220,18 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
         }
     });
     return (<section className="playback-workspace">
+      {portal}
       <div className="playback-heading">
-        <span>{tr('Animation preview')}</span>
+        <span>{tr('Animation preview and export')}</span>
         <InfoTip text={tr('Playback help')}/>
+        <RenderVideoExport workspace={workspace} motionId={motionId}/>
       </div>
       <fieldset className="playback-stage">
         <legend className="visually-hidden">{tr('Continuous preview')}</legend>
-        <div className="preview-surface" data-playing={playState.phase === 'playing' || playState.phase === 'paused'}>
+        <div className="preview-surface" data-playing={!session?.isPreviewingPose() &&
+            (playState.phase === 'playing' || playState.phase === 'paused')}>
           {children}
-          <canvas ref={canvas} width={512} height={512} aria-label={tr('SDK motion preview')} style={{ width: '100%', maxWidth: 512 }}/>
+          <canvas ref={canvas} width={512} height={512} aria-label={tr('Animation preview canvas')} style={{ width: '100%', maxWidth: 512 }}/>
         </div>
         <div className="playback-transport">
           <label>
@@ -218,7 +239,7 @@ export function McpConnection({ workspace, session, connectionHost, children, }:
             <input aria-label={tr('Motion ID')} value={motionId} onChange={(e) => setMotionId(e.target.value)} list="saved-motions"/>
           </label>
           <datalist id="saved-motions">
-            {workspace.inspect().document.authoring?.motions?.map((m) => (<option key={m.id} value={m.id}>
+            {motions?.map((m) => (<option key={m.id} value={m.id}>
                 {m.name}
               </option>))}
           </datalist>

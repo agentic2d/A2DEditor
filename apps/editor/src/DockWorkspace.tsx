@@ -1,16 +1,17 @@
 import { tr } from './i18n';
 import type { FileCommand } from './A2dFiles';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createDockview, themeDark, type AddPanelOptions } from 'dockview';
 import 'dockview/dist/styles/dockview.css';
 import './workspace-navigation.css';
 const compactTimelineHeight = 90;
-const expandedTimelineHeight = 184;
+const expandedTimelineHeight = 288;
+export const DockPanelVisible = createContext(true);
 const titles: Record<string, string> = {
     editor: tr('Editor canvas'),
     history: tr('Workspace history'),
-    preview: tr('SDK preview'),
+    preview: tr('Animation preview and export'),
     hierarchy: tr('Object hierarchy'),
     currentTool: tr('Current tool'),
     properties: tr('Object properties'),
@@ -19,9 +20,16 @@ const titles: Record<string, string> = {
     animation: tr('Animation'),
     expressions: tr('Expressions'),
     shortcuts: tr('Shortcut settings'),
-    tools: tr('Validation tools'),
+    tools: tr('Project tools'),
     mcp: tr('MCP connection'),
 };
+function closeMenu(item: HTMLElement) {
+    const menu = item.closest<HTMLDetailsElement>('details.edit-menu');
+    if (!menu)
+        return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+}
 export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileCommand, }: {
     panels: Record<string, ReactNode>;
     menu?: ReactNode;
@@ -47,8 +55,7 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
                 return;
             event.preventDefault();
             event.stopPropagation();
-            menu.open = false;
-            menu.querySelector('summary')?.focus();
+            closeMenu(menu);
         };
         document.addEventListener('pointerdown', dismiss, true);
         document.addEventListener('click', dismiss, true);
@@ -67,8 +74,8 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
     }, [hasMotions]);
     const host = useRef<HTMLDivElement>(null);
     const reveal = useRef<(id: string) => void>(() => { });
-    const [activeWorkspace, setActiveWorkspace] = useState<'editor' | 'preview'>('editor');
     const [openPanels, setOpenPanels] = useState<string[]>([]);
+    const [visible, setVisible] = useState<Record<string, boolean>>({});
     const [containers] = useState(() => Object.fromEntries(Object.keys(panels).map((id) => [id, document.createElement('div')])));
     useEffect(() => {
         const element = host.current!;
@@ -78,7 +85,21 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
             getTabContextMenuItems: () => [],
             createComponent: ({ id }) => {
                 containers[id]!.style.height = '100%';
-                return { element: containers[id]!, init() { } };
+                const show = (value: boolean) => setVisible((old) => (old[id] === value ? old : { ...old, [id]: value }));
+                let subscription: {
+                    dispose(): void;
+                } | undefined;
+                return {
+                    element: containers[id]!,
+                    init({ api }) {
+                        show(api.isVisible);
+                        subscription = api.onDidVisibilityChange(({ isVisible }) => show(isVisible));
+                    },
+                    dispose() {
+                        subscription?.dispose();
+                        show(false);
+                    },
+                };
             },
         });
         const add = (id: string, referencePanel?: string, direction?: 'left' | 'right' | 'below', size?: number, position?: AddPanelOptions['position']) => dock.addPanel({
@@ -109,18 +130,8 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
         const previousGroups = new Map<string, string>();
         const syncPanels = () => setOpenPanels(dock.panels.map((panel) => panel.id));
         const added = dock.onDidAddPanel(syncPanels);
-        const activeChanged = dock.onDidActivePanelChange(({ panel }) => {
-            if (panel?.id === 'preview' || panel?.id === 'editor') {
-                setActiveWorkspace(panel.id);
-            }
-            else if (dock.getPanel('preview')?.api.group.activePanel?.id !== 'preview') {
-                setActiveWorkspace('editor');
-            }
-        });
         const removed = dock.onDidRemovePanel((panel) => {
             previousGroups.set(panel.id, panel.api.group.id);
-            if (panel.id === 'preview')
-                setActiveWorkspace('editor');
             syncPanels();
         });
         populate();
@@ -180,7 +191,6 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
         const reset = () => {
             dock.clear();
             previousGroups.clear();
-            setActiveWorkspace('editor');
             populate();
         };
         narrow.addEventListener('change', reset);
@@ -197,7 +207,6 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
             window.removeEventListener('editor-reveal-current-tool', revealTool);
             added.dispose();
             removed.dispose();
-            activeChanged.dispose();
             dock.dispose();
             reveal.current = () => { };
         };
@@ -216,49 +225,29 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
             ['export', 'Export runtime from menu'],
         ] as const).map(([command, label]) => (<button key={command} disabled={fileBusy} onClick={(event) => {
                 reveal.current('project');
-                const details = event.currentTarget.closest('details');
-                details?.removeAttribute('open');
-                details?.querySelector('summary')?.focus();
+                closeMenu(event.currentTarget);
                 onFileCommand(command);
             }}>
                 {tr(label)}
               </button>))}
-            <details>
-              <summary>{tr('Settings')}</summary>
-              <button onClick={(event) => {
-            reveal.current('mcp');
-            event.currentTarget
-                .closest('nav')
-                ?.querySelectorAll('details[open]')
-                .forEach((item) => item.removeAttribute('open'));
-        }}>
+            {panels.mcp && (<button onClick={(event) => {
+                reveal.current('mcp');
+                closeMenu(event.currentTarget);
+            }}>
                 {tr('MCP connection')}
-              </button>
-              {panels.shortcuts && (<button onClick={(event) => {
+              </button>)}
+            {panels.shortcuts && (<details>
+                <summary>{tr('Settings')}</summary>
+                <button onClick={(event) => {
                 reveal.current('shortcuts');
-                event.currentTarget
-                    .closest('nav')
-                    ?.querySelectorAll('details[open]')
-                    .forEach((item) => item.removeAttribute('open'));
+                closeMenu(event.currentTarget);
             }}>
                   {tr('Shortcut settings')}
-                </button>)}
-            </details>
+                </button>
+              </details>)}
           </div>
         </details>
         {menu}
-        <details className="edit-menu">
-          <summary>{tr('Utilities')}</summary>
-          <div role="group" aria-label={tr('Utilities')}>
-            {Object.entries({ tools: tr('Sampling validation'), mcp: tr('MCP connection') }).map(([id, title]) => (<a key={id} href={`#${id}`} onClick={(event) => {
-                event.preventDefault();
-                reveal.current(id);
-                event.currentTarget.closest('details')?.removeAttribute('open');
-            }}>
-                  {title}
-                </a>))}
-          </div>
-        </details>
         <details className="edit-menu panel-picker">
           <summary>{tr('Panels')}</summary>
           <div role="group" aria-label={tr('Panels')}>
@@ -271,9 +260,7 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
                   <p>{label}</p>
                   {entries.map(([id, title]) => (<button key={id} onClick={(event) => {
                         reveal.current(id);
-                        const details = event.currentTarget.closest('details');
-                        details?.removeAttribute('open');
-                        details?.querySelector('summary')?.focus();
+                        closeMenu(event.currentTarget);
                     }}>
                       {title}
                     </button>))}
@@ -281,24 +268,16 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
         })}
             <button onClick={(event) => {
             host.current?.dispatchEvent(new Event('reset-layout'));
-            const details = event.currentTarget.closest('details');
-            details?.removeAttribute('open');
-            details?.querySelector('summary')?.focus();
+            closeMenu(event.currentTarget);
         }}>
               {tr('Reset layout')}
             </button>
           </div>
         </details>
       </nav>
-      <nav aria-label={tr('Workspaces')} className="dock-navigation workspace-switcher">
-        {(['editor', 'preview'] as const).map((id) => (<a href={`#${id}`} key={id} aria-current={activeWorkspace === id ? 'true' : undefined} onClick={(event) => {
-                event.preventDefault();
-                reveal.current(id);
-            }}>
-            {tr(id === 'editor' ? 'Edit workspace' : 'SDK preview')}
-          </a>))}
-      </nav>
       <div ref={host} className="dock-workspace"/>
-      {Object.entries(panels).map(([id, content]) => createPortal(<div className="dock-panel-content">{content}</div>, containers[id]!, id))}
+      {Object.entries(panels).map(([id, content]) => createPortal(<DockPanelVisible.Provider value={!!visible[id]}>
+            <div className="dock-panel-content">{content}</div>
+          </DockPanelVisible.Provider>, containers[id]!, id))}
     </>);
 }

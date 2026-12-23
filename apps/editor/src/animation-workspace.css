@@ -2,17 +2,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   margin-bottom: 4px;
 }
 .animation-toolbar input {
-  width: 8em;
+  width: 7em;
 }
 .animation-toolbar button {
   padding: 2px 6px;
 }
 .animation-clock {
-  margin: 0 4px;
+  margin: 0 2px;
   font-variant-numeric: tabular-nums;
 }
 .animation-sheet,
@@ -49,9 +49,7 @@
 .animation-track-labels button[aria-pressed='true'] {
   background: #385373;
 }
-.animation-details > summary {
-  padding: 3px 0;
-}
+
 .animation-key-grid {
   display: block;
 }
@@ -74,7 +72,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  padding: 6px 0;
+  padding: 5px 8px;
 }
 .animation-key-inspector input {
   width: 8ch;
@@ -91,4 +89,238 @@
   .animation-empty-actions button {
     display: none;
   }
+}
+
+.animation-editor {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  --panel-control-font: 12px/16px system-ui, sans-serif;
+  --panel-control-min-height: 23px;
+}
+.animation-editor :is(label, button, select, input) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.animation-editor label:not(.animation-track-header) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ced6df;
+}
+.animation-editor input[type='number'] {
+  width: 9ch;
+  padding: 2px 4px;
+}
+.animation-editor input[type='checkbox'] {
+  margin: 0;
+  width: auto;
+  accent-color: #79baff;
+}
+
+.animation-toolbar select {
+  max-inline-size: min(18em, 100%);
+}
+.animation-toolbar label {
+  white-space: nowrap;
+}
+
+.animation-record {
+  border-top: 1px solid #42464c;
+  padding: 5px 0 1px;
+}
+.animation-record [role='status'] {
+  color: #a7d4fa;
+  overflow-wrap: anywhere;
+}
+.animation-key {
+  cursor: grab;
+  pointer-events: all;
+}
+.animation-key:active {
+  cursor: grabbing;
+}
+.animation-editor .animation-track-header {
+  height: 24px;
+  padding-inline: 8px;
+  box-sizing: border-box;
+}
+.animation-track-labels {
+  min-width: 0;
+}
+.animation-editor .animation-track-labels button {
+  border: 0;
+  border-bottom: 1px solid #41464c;
+}
+.animation-editor .animation-details > summary {
+  color: #d6e0ea;
+  padding: 6px 4px;
+  border-bottom: 1px solid #3e4248;
+  cursor: pointer;
+}
+.animation-editor .animation-details[open] > summary {
+  color: #9bd0ff;
+}
+.animation-editor .animation-key-inspector {
+  background: #293442;
+  border-left: 2px solid #82bcff;
+}
+.animation-key-inspector strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 16em;
+}
+.animation-precision {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 8px;
+  padding: 6px 0;
+  align-items: start;
+}
+.animation-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #474d54;
+  border-radius: 4px;
+  background: #24272c;
+}
+.animation-precision > fieldset {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.animation-editor legend {
+  padding: 0 5px;
+  color: #aacdf0;
+  font-weight: 600;
+}
+.animation-settings-row,
+.animation-track-picker fieldset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.animation-precision button {
+  padding: 2px 7px;
+}
+.animation-precision label > input[type='range'],
+.animation-precision label > input:not([type]) {
+  flex: 1;
+  margin: 0;
+}
+.animation-precision svg {
+  display: block;
+  background: #1d2024;
+  border-radius: 3px;
+}
+.animation-track-picker {
+  max-height: 144px;
+  overflow: auto;
+}
+.animation-track-picker fieldset {
+  padding: 4px 0;
+  border: none;
+}
+.animation-track-picker fieldset button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.animation-editor .animation-sheet {
+  max-height: min(42vh, 380px);
+  overflow: auto;
+}
+.animation-sheet > :is(.animation-track-header, .animation-ruler) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #353941;
+}
+
+.animation-editor label,
+.animation-precision output {
+  margin: 0;
+}
+
+.animation-editor .animation-toolbar .animation-fps {
+  width: 7ch;
+}
+.animation-editor .animation-precision input[type='number'] {
+  width: 11ch;
+}
+
+.animation-precision output {
+  color: #b6c2d0;
+}
+.animation-editor .animation-track-labels button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 #82bcff;
+}
+.animation-views {
+  display: inline-flex;
+  gap: 1px;
+}
+.animation-views button[aria-pressed='true'] {
+  background: #385373;
+  color: #f0f7ff;
+  box-shadow: inset 0 -2px #82bcff;
+}
+.motion-curves {
+  background: #1a2026;
+  border: 1px solid #454f5a;
+  min-width: 0;
+}
+.curve-options {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+  background: #252c33;
+}
+.curve-options button {
+  min-width: 24px;
+  padding: 2px 6px;
+}
+.curve-legend {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+  flex: 1 1 90px;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.animation-curve-grid {
+  width: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.animation-curve-grid text {
+  fill: #b7c5d4;
+  font-size: 11px;
+}
+.animation-curve-grid:focus-visible {
+  outline: 1px solid #79baff;
+  outline-offset: -1px;
+}
+.curve-help {
+  color: #b9c8d9;
+  padding: 4px 8px;
+  line-height: 1.45;
+  background: #262c33;
+}
+.curve-options select {
+  max-inline-size: min(14em, 40%);
+}
+.animation-views button {
+  white-space: nowrap;
+}
+.curve-options .info-tip {
+  flex: none;
 }

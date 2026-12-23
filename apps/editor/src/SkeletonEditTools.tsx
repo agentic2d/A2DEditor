@@ -1,3 +1,5 @@
+import { useBoneBinding } from './useBoneBinding';
+import { openBoneDialog, boneCommands, suggestedBoneId, type BonePlacement, } from './BoneCreationDialog';
 import { createPortal } from 'react-dom';
 import { tr } from './i18n';
 import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
@@ -28,11 +30,13 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
         else
             selectCanvasTool(interaction, `bone-${value}`);
     };
-    const [id, setId] = useState(''), [bindings, setBindings] = useState<string[]>([]), [error, setError] = useState('');
+    const binding = useBoneBinding(workspace, state.documentRevision, state.locked);
+    const [bindings, setBindings] = useState<string[]>([]), [error, setError] = useState('');
+    useEffect(() => setBindings([]), [state.documentRevision]);
     const gesture = useRef<{
         draft: EditDraft;
         base: EditorDocument;
-        selected?: string;
+        placement?: BonePlacement;
         moved: boolean;
         recording: {
             motionId: string;
@@ -66,7 +70,7 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
         gesture.current?.draft.cancel();
     }, []);
     const bones = doc.authoring?.bones ?? [], bone = bones.find((b) => state.selection.includes(b.id));
-    const run = (commands: unknown[], selected?: string) => {
+    const run = (commands: unknown[], placement?: BonePlacement) => {
         try {
             if (gesture.current) {
                 let parsed = commands.map(parseCommand);
@@ -78,14 +82,12 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
                         return;
                 }
                 onDraft(gesture.current.draft.update(parsed));
-                gesture.current.selected = selected;
+                gesture.current.placement = placement;
                 gesture.current.moved = true;
                 setError('');
                 return;
             }
             workspace.executeInput(state.documentRevision, commands);
-            if (selected)
-                session?.update(session.inspect().revision, { selection: [selected], vertex: null });
             setError('');
         }
         catch (e) {
@@ -106,33 +108,19 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
               <option value="fk">{tr('Bone FK')}</option>
               <option value="ik">{tr('Bone IK subtool')}</option>
             </select>
-            {['new', 'extrude'].includes(mode) && (<input aria-label={tr('Canvas new bone ID')} value={id} onChange={(e) => setId(e.target.value)} placeholder={tr('New bone ID')}/>)}
             {mode === 'bind' && (<>
                 <select aria-label={tr('Batch binding meshes')} multiple value={bindings} onChange={(e) => setBindings([...e.target.selectedOptions].map((o) => o.value))}>
                   {doc.meshes.map((m) => (<option key={m.id} value={m.id}>
                       {m.id}
                     </option>))}
                 </select>
-                <button disabled={!bone || !bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
-                        type: 'bone.put',
-                        bone: {
-                            ...b,
-                            drawableIds: b.id === bone!.id
-                                ? [...new Set([...b.drawableIds, ...bindings])]
-                                : b.drawableIds.filter((id) => !bindings.includes(id)),
-                        },
-                    })))}>
+                <button disabled={!bone || !bindings.length || state.locked} onClick={() => bone && binding.apply({ boneId: bone.id, meshIds: bindings })}>
                   {tr('Bind to selected bone')}
                 </button>
-                <button disabled={!bindings.length || state.locked} onClick={() => run(bones.map((b) => ({
-                        type: 'bone.put',
-                        bone: {
-                            ...b,
-                            drawableIds: b.drawableIds.filter((id) => !bindings.includes(id)),
-                        },
-                    })))}>
+                <button disabled={!bindings.length || state.locked} onClick={() => binding.apply({ boneId: null, meshIds: bindings })}>
                   {tr('Batch unbind')}
                 </button>
+                {binding.dialog}
               </>)}
             {error && <p role="alert">{error}</p>}
           </div>, settingsHost)}
@@ -140,16 +128,12 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
             const g = gesture.current;
             gesture.current = null;
             try {
-                if (g?.moved) {
-                    g.draft.commit();
-                    if (g.selected) {
-                        session?.update(session.inspect().revision, {
-                            selection: [g.selected],
-                            vertex: null,
-                        });
-                        setId('');
-                    }
+                if (g?.moved && g.placement) {
+                    g.draft.cancel();
+                    openBoneDialog(g.placement);
                 }
+                else if (g?.moved)
+                    g.draft.commit();
                 else
                     g?.draft.cancel();
                 setError('');
@@ -192,35 +176,13 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
             const doc = gesture.current.base;
             try {
                 if (mode === 'new' || mode === 'extrude') {
-                    if (!id.trim() ||
-                        [...(doc.authoring?.bones ?? []), ...doc.meshes, ...doc.parameters].some((n) => n.id === id) ||
-                        doc.parameters.some((p) => p.id === `${id}.angle`))
-                        throw new Error(tr('Enter a unique bone ID'));
                     if (mode === 'extrude' && !bone)
                         throw new Error(tr('Select a parent bone before extruding'));
-                    const head = mode === 'extrude' ? bone!.tail : [target[0], target[1] - 0.25];
-                    const parameterId = `${id}.angle`;
-                    run([
-                        {
-                            type: 'parameter.put',
-                            parameter: { id: parameterId, min: -180, max: 180, defaultValue: 0 },
-                        },
-                        {
-                            type: 'bone.put',
-                            bone: {
-                                id,
-                                name: id,
-                                parentId: mode === 'extrude' ? bone!.id : null,
-                                head,
-                                tail: target,
-                                direction: 1,
-                                minAngle: -180,
-                                maxAngle: 180,
-                                parameterId,
-                                drawableIds: [],
-                            },
-                        },
-                    ], id);
+                    const parentId = mode === 'extrude' ? bone!.id : null;
+                    run(boneCommands(doc, suggestedBoneId(doc), parentId, '', target), {
+                        parentId,
+                        tail: target,
+                    });
                     return;
                 }
                 const geometry = skeletonGeometry(doc, previewParameters ?? state.parameters);
@@ -237,7 +199,8 @@ export function SkeletonEditTools({ workspace, doc, interaction, onDraft, previe
                 const selected = bone ?? bones.find((b) => b.id === nearest?.id);
                 if (!selected)
                     throw new Error(tr('Select a bone first'));
-                const chain = doc.authoring?.chains?.find((c) => c.boneIds.at(-1) === selected.id);
+                const chains = doc.authoring?.chains?.filter((c) => c.boneIds.at(-1) === selected.id);
+                const chain = chains?.find((c) => c.id === interaction.chainId) ?? chains?.[0];
                 if (mode === 'ik' || (mode === 'auto' && chain)) {
                     if (!chain)
                         throw new Error(tr('Selected bone is not a chain tip'));

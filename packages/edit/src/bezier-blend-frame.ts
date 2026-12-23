@@ -36,6 +36,7 @@ export function bezierBlendFrame(doc: EditorDocument, id: string, parameters: Re
     };
     return {
         weight,
+        visiblePoints: full,
         toVisible: (p: Point, u: number, v: number): Point => {
             const d = delta(u, v);
             return [p[0] * weight + d[0], p[1] * weight + d[1]];

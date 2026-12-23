@@ -39,6 +39,23 @@ function boundedJson(bytes: Uint8Array | undefined): unknown {
     }
     return JSON.parse(text);
 }
+export function texturePaths(data: Uint8Array) {
+    const model = boundedJson(data) as {
+        resources?: {
+            textures?: {
+                path: string;
+            }[];
+        };
+    };
+    const entries = model.resources?.textures;
+    if (!Array.isArray(entries) || entries.length > 64)
+        throw new RangeError('Texture profile');
+    return entries.map(({ path }) => {
+        if (typeof path !== 'string' || !/[.]png$/i.test(path))
+            throw new RangeError('Texture reference');
+        return path;
+    });
+}
 export async function exportTextured(doc: EditorDocument): Promise<Uint8Array> {
     validateDocument(doc);
     if (doc.authoring?.warps?.length ||
@@ -162,8 +179,7 @@ export async function importTextured(bytes: Uint8Array): Promise<EditorDocument>
     for (const f of m.files) {
         keys(f, ['path', 'bytes', 'sha256']);
         if (seen.has(f.path) ||
-            (!['model.json', 'physics.json'].includes(f.path) &&
-                !/^textures\/(0|[1-9]\d*)\.png$/.test(f.path)))
+            (!['model.json', 'physics.json'].includes(f.path) && !/[.]png$/i.test(f.path)))
             throw new RangeError('Invalid resource closure');
         seen.add(f.path);
         const data = files.get(f.path);
@@ -193,7 +209,7 @@ export async function importTextured(bytes: Uint8Array): Promise<EditorDocument>
     for (const t of raw.resources.textures) {
         keys(t, ['id', 'path', 'width', 'height']);
         if (typeof t.path !== 'string' ||
-            !/^textures\/(0|[1-9]\d*)\.png$/.test(t.path) ||
+            !/[.]png$/i.test(t.path) ||
             paths.has(t.path) ||
             typeof t.id !== 'string')
             throw new RangeError('Texture reference');

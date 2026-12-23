@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { tr } from './i18n';
 import { defaultShortcuts, presetShortcuts, pointerBinding, type ShortcutPreset, shortcutDefinitions, shortcutBinding, validateShortcuts, type ShortcutMap, } from '../../../packages/edit/src/shortcut-registry';
 function shortcutLabel(def: (typeof shortcutDefinitions)[number]): string {
+    if (def.id === 'canvas.frameView')
+        return tr('Frame canvas selection');
     if (def.id === 'canvas.brushAdjustDrag')
         return tr('Brush size and hardness adjustment drag');
     if (def.id === 'canvas.brushAngleDrag')

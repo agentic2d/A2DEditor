@@ -27,32 +27,9 @@ export function parseCommand(value: unknown): EditCommand {
 export function applyCommand(document: EditorDocument, command: EditCommand): EditorDocument {
     if (command.type === 'rig.regenerate')
         return applyRegeneration(document, command);
-    const nativeBoneMetadataOnly = command.type === 'bone.put' &&
-        (() => {
-            const previous = document.authoring?.bones.find((b) => b.id === command.bone.id);
-            if (!previous)
-                return false;
-            const geometry = (bone: typeof previous) => JSON.stringify({
-                id: bone.id,
-                name: bone.name,
-                parentId: bone.parentId,
-                head: bone.head,
-                tail: bone.tail,
-                parameterId: bone.parameterId,
-                direction: bone.direction,
-                minAngle: bone.minAngle,
-                maxAngle: bone.maxAngle,
-                drawableIds: bone.drawableIds,
-                role: bone.role,
-                deformerId: bone.deformerId,
-                side: bone.side,
-            });
-            return geometry(previous) === geometry(command.bone);
-        })();
     if (document.authoring?.nativeCascade &&
         command.type !== 'native_cascade.put' &&
-        !nativeBoneMetadataOnly &&
-        /^(warp|swing|skin|bone)\./.test(command.type))
+        /^(warp|swing)\./.test(command.type))
         throw new RangeError('Remove native cascade before editing legacy rig geometry');
     const glues = document.authoring?.glues ?? [], warps = document.authoring?.warps ?? [];
     const affected = 'meshId' in command ? command.meshId : command.type === 'mesh.put' ? command.mesh.id : null;

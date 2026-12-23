@@ -1,0 +1,247 @@
+.dock-panel-content:has(> .expression-panel) {
+  container: expression-dock / inline-size;
+}
+
+.editor-shell .expression-panel {
+  padding: 0;
+  background: transparent;
+  font: var(--panel-control-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.expression-panel,
+.expr-editor,
+.expr-group,
+.expr-sampling {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 9px;
+}
+
+.expression-panel :is(label, output, h3, fieldset, input) {
+  min-width: 0;
+  margin: 0;
+}
+
+.expression-panel :is(label, .expr-meta, .expr-empty, output) {
+  color: #bbbfc6;
+}
+
+.expression-panel :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+
+.expression-panel :is(input[readonly], select:disabled) {
+  color: #aaa;
+  background-color: #292929;
+}
+.expression-panel :is(input[type='range'], input[type='file']) {
+  padding: 0;
+  accent-color: #6ab2ed;
+}
+.expression-panel textarea {
+  font:
+    12px/18px ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+.expression-panel button {
+  min-width: 0;
+  padding: 3px 10px;
+}
+.expression-panel :is(button[aria-pressed='true'], .expr-primary):enabled {
+  background: #155c90;
+  border-color: #317db3;
+  color: white;
+}
+.expression-panel :is(button[aria-pressed='true'], .expr-primary):enabled:hover {
+  background: #196fa9;
+}
+.expression-panel :is(button, input, select, textarea, summary):focus-visible {
+  outline: 1px solid #70bbef;
+  outline-offset: 1px;
+}
+.expression-panel .info-tip [role='tooltip'] {
+  width: min(255px, calc(100cqi - 36px));
+  min-width: 0;
+}
+.expr-bar,
+.expr-presets label,
+.expr-strength,
+.expr-play label,
+.expr-sampling label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.expr-bar > :is(select, button, label) {
+  flex: 1 1 0;
+}
+.expr-bar > :is(b, h3) {
+  margin-right: auto;
+}
+.expr-bar h3 span {
+  margin-left: 4px;
+  color: #9fa5ad;
+  font-size: 12px;
+  font-weight: normal;
+}
+.expr-bar > h3 ~ :is(button, select),
+.expr-presets > button,
+.expr-entry button,
+.expr-play button,
+.expr-sampling button {
+  flex: none;
+  width: auto;
+}
+.expr-presets label,
+.expr-play label,
+.expr-sampling label {
+  white-space: nowrap;
+}
+.expr-presets label > select,
+.expr-play label > input,
+.expr-sampling label > :is(input, select),
+.expr-strength input {
+  flex: 1;
+}
+.expr-strength span {
+  min-width: 4.5ch;
+  text-align: end;
+  color: #eee;
+}
+
+.expression-panel .expr-list {
+  padding: 0;
+  color-scheme: dark;
+  background: #1f2022;
+  border-color: #47494b;
+  overflow: auto;
+}
+.expression-panel .expr-list option {
+  padding: 5px 9px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.expression-panel .expr-list option:checked {
+  background: linear-gradient(#164e75, #164e75);
+  color: white;
+}
+.expression-panel .expr-list option:hover:not(:checked) {
+  background: #34383c;
+}
+.expr-empty {
+  padding: 16px 8px;
+  background: #202122;
+  border: 1px dashed #47494b;
+  text-align: center;
+  border-radius: 4px;
+}
+.expr-meta {
+  font-size: 12px;
+}
+.expr-group,
+.expr-play,
+.expression-panel details {
+  padding-top: 10px;
+  border-top: 1px solid #414244;
+}
+.expr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.expression-panel :is(.expr-fields, .expr-entry) label,
+.expr-editor > label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.expr-entry {
+  align-items: end;
+}
+.expr-file > .file-picker {
+  flex: none;
+}
+.expr-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.expr-play output {
+  min-width: 6ch;
+  font-size: 12px;
+  text-align: end;
+}
+.expression-panel summary {
+  cursor: pointer;
+  color: #d7dbe0;
+}
+.expression-panel .expr-sampling {
+  border: 0;
+  padding: 10px 0 0;
+}
+.expr-result {
+  margin-top: 8px;
+  max-height: 164px;
+  overflow: auto;
+  font-size: 12px;
+}
+.expr-result > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+}
+.expr-result > div:nth-child(odd) {
+  background-color: #303132;
+}
+.expression-panel :is([role='alert'], [role='rowheader']) {
+  overflow-wrap: anywhere;
+}
+.expression-panel [role='alert'] {
+  color: #ffb4a3;
+}
+
+@container expression-dock (width < 285px) {
+  .expr-play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .expr-play label {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+}
+@container expression-dock (width < 235px) {
+  .expr-bar:has(> .info-tip):has(> select) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .expr-bar:has(> .info-tip) > select {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .expr-editor .expr-bar > h3 ~ button {
+    padding-inline: 7px;
+  }
+  .expr-editor .expr-bar + .expr-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .expr-bar.expr-entry {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .expr-entry button {
+    grid-column: 1 / -1;
+  }
+}

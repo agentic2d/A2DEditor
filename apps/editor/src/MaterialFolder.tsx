@@ -1,7 +1,11 @@
+import { AtlasDialog } from './AtlasDialog';
+import { MaterialImage } from './MaterialImage';
+import { imageMaterials } from '../../../packages/edit/src/image-materials';
+import { readRaster } from './read-raster';
 import { EditorDialog } from './EditorDialog';
 import { materialAncestry } from '../../../packages/model/src/material-library';
-import type { EditorDocument, TextureAsset } from '../../../packages/model/src/document';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import type { EditorDocument } from '../../../packages/model/src/document';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import { readMaterialFiles } from '../../../packages/edit/src/workspace-material-files';
 import { applyCommand } from '../../../packages/edit/src/commands/registry';
@@ -10,54 +14,18 @@ import { tr } from './i18n';
 import './materials.css';
 const empty = { folders: [], items: [] };
 const rasterExtensions = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp']);
-async function readRaster(file: File, remainingPixels: number) {
-    const bitmap = await createImageBitmap(file);
-    try {
-        const { width, height } = bitmap;
-        if (width * height > Math.min(2048 * 2048, remainingPixels)) {
-            throw new RangeError('素材像素超出预算');
-        }
-        const canvas = new OffscreenCanvas(width, height);
-        const context = canvas.getContext('2d');
-        if (!context)
-            throw new Error('无法读取素材像素');
-        context.drawImage(bitmap, 0, 0);
-        const rgba = new Uint8Array(context.getImageData(0, 0, width, height).data);
-        return { width, height, rgba };
-    }
-    finally {
-        bitmap.close();
-    }
-}
-function MaterialImage({ texture }: {
-    texture?: TextureAsset;
-}) {
-    const canvas = useRef<HTMLCanvasElement>(null);
-    useEffect(() => {
-        const ctx = canvas.current?.getContext('2d');
-        if (!ctx || !texture)
-            return;
-        const source = document.createElement('canvas');
-        source.width = texture.width;
-        source.height = texture.height;
-        source
-            .getContext('2d')
-            ?.putImageData(new ImageData(new Uint8ClampedArray(texture.rgba), texture.width, texture.height), 0, 0);
-        const scale = Math.min(256 / texture.width, 256 / texture.height);
-        const w = texture.width * scale;
-        const h = texture.height * scale;
-        ctx.clearRect(0, 0, 256, 256);
-        ctx.drawImage(source, (256 - w) / 2, (256 - h) / 2, w, h);
-    }, [texture]);
-    if (texture)
-        return <canvas ref={canvas} width={256} height={256} aria-label="素材预览" role="img"/>;
-    return <span>无像素预览</span>;
-}
-export function MaterialFolder({ workspace, model, }: {
+export function MaterialFolder({ workspace, model, createMesh, }: {
+    createMesh: (textureId: string) => void;
     workspace: EditorWorkspace;
     model: EditorDocument;
 }) {
-    const library = model.materialLibrary ?? empty;
+    const library = imageMaterials(model);
+    function ensureMaterial(id: string) {
+        const entry = library.items.find((i) => i.id === id);
+        return entry && !model.materialLibrary?.items.some((i) => i.id === id)
+            ? [{ type: 'material.pixel', id, name: entry.name }]
+            : [];
+    }
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
     const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -104,8 +72,10 @@ export function MaterialFolder({ workspace, model, }: {
     useEffect(() => workspace.subscribeChanges(() => {
         setMoveDraft(undefined);
         setEdit(undefined);
+        setAtlasRevision(undefined);
     }), [workspace]);
     const importing = useRef(false);
+    const [atlasRevision, setAtlasRevision] = useState<number>();
     const [busy, setBusy] = useState(false);
     const folderId = library.folders.some((entry) => entry.id === current) ? current : null;
     const needle = query.trim().toLowerCase();
@@ -115,7 +85,11 @@ export function MaterialFolder({ workspace, model, }: {
         ? matches(item.name, item.path, ...(item.tags ?? []), ...materialAncestry(library, item.folderId).flatMap((folder) => folder.tags ?? []))
         : item.folderId === folderId);
     const selected = library.items.find((item) => item.id === opened);
-    const textures = new Map(model.textures?.map((texture) => [texture.id, texture]));
+    const context = (id: string) => (e: React.MouseEvent) => {
+        e.preventDefault();
+        createMesh(id);
+    };
+    const textures = useMemo(() => new Map(model.textures?.map((texture) => [texture.id, () => texture])), [model.textures]);
     const treeRoot = '';
     const treeNodes = new Map<string, NavigationNode>([
         [treeRoot, { id: treeRoot, label: tr('Material root folder'), children: [] }],
@@ -151,6 +125,7 @@ export function MaterialFolder({ workspace, model, }: {
             return;
         try {
             workspace.executeInput(revision, [
+                ...ensureMaterial(id),
                 { type: 'material.edit', action: 'move', ids: [id], parentId: target },
             ]);
             setError('');
@@ -190,7 +165,7 @@ export function MaterialFolder({ workspace, model, }: {
                 if (!rasterExtensions.has(extension))
                     continue;
                 if (textures.length >= 64)
-                    throw new RangeError('工程纹理数量超出预算（64）');
+                    throw new RangeError(tr('Texture count limit'));
                 try {
                     const pixels = await readRaster(file, remainingPixels);
                     remainingPixels -= pixels.width * pixels.height;
@@ -258,13 +233,33 @@ export function MaterialFolder({ workspace, model, }: {
             setDragged(undefined);
         },
     });
-    function image(item: (typeof library.items)[number]) {
-        return <MaterialImage texture={textures.get(item.id)}/>;
+    function image(item: {
+        id: string;
+    }, lazy = false) {
+        return <MaterialImage lazy={lazy} source={textures.get(item.id)}/>;
     }
     return (<div className="materials-browser" onDragOver={allowFileDrop} onDrop={(event) => {
             if (event.dataTransfer.types.includes('Files'))
                 dropFiles(event, folderId);
         }}>
+      <label className="material-folder-input">
+        {tr('Import image')}
+        <input type="file" multiple disabled={busy} accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => {
+            void importFiles(Array.from(e.target.files ?? []), folderId, true);
+            e.target.value = '';
+        }}/>
+      </label>
+      <button type="button" disabled={busy || textures.size < 2} onClick={() => setAtlasRevision(workspace.inspect().revision)}>
+        {tr('Pack textures')}
+      </button>
+      {atlasRevision !== undefined && (<AtlasDialog doc={model} kernel={workspace} revision={atlasRevision} close={(id) => {
+                setAtlasRevision(undefined);
+                if (id) {
+                    setCurrent(null);
+                    setQuery('');
+                    setOpened(id);
+                }
+            }}/>)}
       <label className="material-folder-input">
         {tr('Import material folder')}
         <input type="file" multiple disabled={busy} {...{ webkitdirectory: '' }} onChange={(event) => {
@@ -303,6 +298,7 @@ export function MaterialFolder({ workspace, model, }: {
                 try {
                     const id = edit.id ?? `folder-${crypto.randomUUID()}`;
                     workspace.executeInput(edit.revision, [
+                        ...ensureMaterial(id),
                         edit.id
                             ? { type: 'material.edit', action: 'rename', ids: [id], name: edit.name }
                             : {
@@ -378,10 +374,10 @@ export function MaterialFolder({ workspace, model, }: {
                 </button>
               </li>))}
             {items.map((item) => {
-            const texture = textures.get(item.id);
+            const texture = textures.get(item.id)?.();
             return (<li key={item.id} title={item.path}>
-                  <button type="button" aria-label={`打开 ${item.name}`} {...drag(item.id)} onClick={() => setOpened(item.id)}>
-                    <span className="material-thumbnail">{image(item)}</span>
+                  <button type="button" aria-label={`打开 ${item.name}`} onContextMenu={texture ? context(texture.id) : undefined} {...drag(item.id)} onClick={() => setOpened(item.id)}>
+                    <span className="material-thumbnail">{image(item, true)}</span>
                     <span className="material-item-name">{item.name}</span>
                     {view === 'list' && texture && (<small>
                         {texture.width}×{texture.height}
@@ -403,6 +399,9 @@ export function MaterialFolder({ workspace, model, }: {
           <strong>{selected.path}</strong>
           {!!selected.tags?.length && <span>{selected.tags.join('、')}</span>}
           <div className="material-preview">{image(selected)}</div>
+          {textures.has(selected.id) && (<button type="button" onClick={() => createMesh(selected.id)}>
+              {tr('Create mesh from image')}
+            </button>)}
           <button type="button" onClick={() => beginMove(selected)}>
             移动素材
           </button>
@@ -410,6 +409,9 @@ export function MaterialFolder({ workspace, model, }: {
           {(() => {
                 const references = textures.has(selected.id)
                     ? [
+                        ...(model.authoring?.layers ?? [])
+                            .filter((l) => l.textureId === selected.id)
+                            .map((l) => tr('Referenced layer', { name: l.name })),
                         ...model.meshes
                             .filter((mesh) => mesh.textureId === selected.id)
                             .map((mesh) => `网格：${mesh.id}`),

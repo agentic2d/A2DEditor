@@ -1,0 +1,134 @@
+.dock-panel-content:has(.inspector-panel) {
+  padding: 6px 10px;
+}
+.inspector-panel {
+  font: var(--panel-control-font);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.inspector-panel .object-inspector-context {
+  padding-block: 5px 9px;
+  border-bottom: 1px solid #39414c;
+  margin-bottom: 6px;
+  align-items: center;
+}
+.inspector-panel .object-inspector-context strong {
+  font-size: 14px;
+}
+.inspector-panel .object-type-badge {
+  color: #a6d5fe;
+  background: #233b50;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.inspector-panel .property-group {
+  margin: 0;
+  border-top: 1px solid #39414c;
+}
+.inspector-panel .property-group > summary {
+  padding: 7px 2px;
+  color: #dae2ed;
+  user-select: none;
+}
+.inspector-panel summary::marker {
+  color: #92a3b8;
+  font-size: 11px;
+}
+.inspector-panel summary:hover {
+  background: #ffffff09;
+}
+.inspector-panel .property-group[open] {
+  padding-bottom: 6px;
+}
+.inspector-panel .inspector-row,
+.inspector-panel .native-form-fields > label,
+.inspector-panel .native-points > label,
+.inspector-panel .native-create fieldset > label {
+  display: grid;
+  grid-template-columns: minmax(62px, 32%) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+  margin: 0 0 4px;
+}
+.inspector-row > :first-child,
+.inspector-panel fieldset > label {
+  color: #b9c5d4;
+}
+.inspector-panel :is(select, input, textarea, button, fieldset, section, legend) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.inspector-panel
+  :is(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+  width: 100%;
+  padding: 2px 5px;
+  font-variant-numeric: tabular-nums;
+}
+.inspector-panel input[type='checkbox'] {
+  margin: 0;
+  justify-self: start;
+  width: 15px;
+  height: 15px;
+  accent-color: #6eb8fe;
+}
+.inspector-panel .inspector-color {
+  display: grid;
+  grid-template-columns: 27px 1fr 25px;
+  gap: 3px;
+}
+.inspector-panel .inspector-color input[type='color'] {
+  padding: 0;
+  cursor: pointer;
+}
+.inspector-panel .inspector-color input[type='text'] {
+  font: 12px monospace;
+  padding-inline: 2px;
+}
+.inspector-panel .inspector-color button,
+.inspector-panel .inspector-masks button {
+  padding: 0 4px;
+}
+.inspector-masks > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.inspector-panel .inspector-delete {
+  margin: 6px 0 10px;
+  padding: 2px 8px;
+  color: #eeb6b6;
+  background: transparent;
+}
+.inspector-panel .inspector-empty {
+  padding: 9px 2px;
+}
+.inspector-panel p {
+  margin-block: 5px;
+  color: #abb6c4;
+}
+.inspector-panel [role='alert'] {
+  color: #ffa5a5;
+}
+.inspector-panel fieldset {
+  margin: 4px 0;
+  padding: 6px;
+}
+.inspector-panel .native-form-fields,
+.inspector-panel .native-create fieldset {
+  border: 0;
+  padding: 0;
+}
+.inspector-panel .native-form-fields > button {
+  margin: 4px 0 8px;
+}
+@container (max-width:210px) {
+  .inspector-panel .inspector-row:has(.inspector-color) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

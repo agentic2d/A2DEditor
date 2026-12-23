@@ -1,6 +1,5 @@
-/* Complete Motion.kt duration contract. No springs; canvas feedback is immediate.
- * Compose standard easing curves: LinearOutSlowIn, FastOutSlowIn, FastOutLinearIn.
- * Unused durations remain available to their corresponding future UI surfaces.
+/* Motion.kt timings and Compose easing curves in fade, move and exit order.
+ * Canvas feedback is immediate.
  */
 :root {
   --motion-instant: 80ms;

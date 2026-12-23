@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { BezierCoordinateInput } from './BezierCoordinateInput';
 import { BezierWarpCanvas } from './BezierWarpCanvas';
 import { refitBezierForms } from '../../../packages/edit/src/bezier-warp';
@@ -61,7 +62,7 @@ export function BezierWarpEditor({ kernel, document: doc, id, cell, }: {
     const field = (label: string, p: Point, change: (p: Point) => void) => (<span>
       {[0, 1].map((d) => (<BezierCoordinateInput key={d} label={`${label} ${d ? 'Y' : 'X'}`} value={p[d]!} onCommit={(value) => change(d ? [p[0], value] : [value, p[1]])}/>))}
     </span>);
-    return (<fieldset aria-label="Bézier Warp 编辑">
+    return (<fieldset aria-label={tr('Edit Bézier warp')}>
       <legend>Bézier 独立控制网格</legend>
       <select aria-label="Bézier 编辑表单" value={blendTarget} onChange={(e) => {
             setBlendTarget(e.target.value);

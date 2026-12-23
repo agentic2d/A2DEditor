@@ -1,3 +1,6 @@
+import { adjustGeometryBrush } from '../../../packages/edit/src/brush-adjust';
+import { useState } from 'react';
+import { brushTips } from './canvas-tools';
 import { tr } from './i18n';
 import { InfoTip } from './InfoTip';
 export interface CanvasBrushSettings {
@@ -22,21 +25,75 @@ export const defaultCanvasBrush: CanvasBrushSettings = {
     connected: false,
     shrink: false,
 };
-export function CanvasBrushOptions({ value, onChange, inflate, }: {
+export function stepBrush(value: CanvasBrushSettings, action: string, pixelsPerWorld: number) {
+    const sign = action.endsWith('Up') ? 1 : -1;
+    switch (action) {
+        case 'canvas.tipRadiusUp':
+        case 'canvas.tipRadiusDown':
+            return {
+                ...value,
+                radius: adjustGeometryBrush(value, 'radius', sign * 12, 0, pixelsPerWorld).radius,
+            };
+        case 'canvas.tipHardnessUp':
+        case 'canvas.tipHardnessDown':
+            return { ...value, hardness: Math.max(0, Math.min(0.95, value.hardness + sign * 0.05)) };
+        case 'canvas.tipAngleUp':
+        case 'canvas.tipAngleDown':
+            if (value.shape !== 'CIRCLE')
+                return { ...value, angleDegrees: (value.angleDegrees + sign * 15 + 360) % 360 };
+    }
+}
+export function CanvasBrushOptions({ value, onChange, inflate, keys, snap, onSnap, poseHint, }: {
+    snap: boolean;
+    onSnap: (value: boolean) => void;
+    poseHint: string;
     value: CanvasBrushSettings;
     inflate: boolean;
+    keys: string;
     onChange: (value: CanvasBrushSettings) => void;
 }) {
+    const [input, setInput] = useState<{
+        key: string;
+        text: string;
+    } | null>(null);
+    function adjustment(key: 'radius' | 'strength' | 'hardness' | 'angleDegrees' | 'aspect', label: string, min: number, max: number, step: number) {
+        const change = (v: number) => onChange({ ...value, [key]: v });
+        return (<div className="brush-adjustment">
+        <span>{label}</span>
+        <input type="range" aria-label={tr('Brush slider', { name: label.replace('笔刷', '') })} min={min} max={max} step={step} value={value[key]} onChange={(e) => change(e.target.valueAsNumber)}/>
+        <input aria-label={label} type="number" min={min} max={key === 'radius' ? undefined : max} step="any" value={input?.key === key ? input.text : Number(value[key].toFixed(6))} onBlur={() => setInput(null)} onChange={(e) => {
+                setInput({ key, text: e.target.value });
+                const next = e.target.valueAsNumber;
+                if (Number.isFinite(next) && next >= min && (key === 'radius' || next <= max))
+                    change(next);
+            }}/>
+      </div>);
+    }
     return (<div className="canvas-brush-options" role="group" aria-label={tr('Brush tool options')}>
-      <InfoTip text={tr('Paint selected meshes in the main canvas at the current pose. Release to commit; Escape cancels. Shift smooths. Alt+right-drag adjusts radius/hardness; Shift+Alt+right-drag adjusts noncircle angle. These adjustment gestures can be changed in File > Settings. Ctrl preserves supported direct Warp children. Exact target keys required.')}/>
-      {(['radius', 'strength'] as const).map((key) => (<label key={key}>
-          {tr(key === 'radius' ? 'Brush radius' : 'Brush strength')}
-          <input type="number" aria-label={tr(key === 'radius' ? 'Brush radius' : 'Brush strength')} min={key === 'radius' ? 0.001 : 0} max={key === 'strength' ? 1 : undefined} step="0.01" value={value[key]} onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })}/>
-        </label>))}
+      <div className="brush-option-heading">
+        <strong>{tr('Brush tool options')}</strong>
+        <InfoTip text={tr('Paint selected meshes in the main canvas at the current pose. Release to commit; Escape cancels. Shift smooths. Alt+right-drag adjusts radius/hardness; Shift+Alt+right-drag adjusts noncircle angle. These adjustment gestures can be changed in File > Settings. Ctrl preserves supported direct Warp children. Exact target keys required.') +
+            ' ' +
+            keys}/>
+        <button type="button" onClick={() => {
+            onChange(defaultCanvasBrush);
+            onSnap(true);
+        }}>
+          {tr('Reset deformation brush')}
+        </button>
+      </div>
       <label>
+        <input type="checkbox" checked={snap} onChange={(e) => onSnap(e.target.checked)}/>
+        {tr('Snap brush to nearest key')}
+      </label>
+      {poseHint && <span className="brush-pose-hint">{poseHint}</span>}
+      {adjustment('radius', tr('Brush radius'), 0.001, Math.max(2, value.radius), 0.001)}
+      {adjustment('strength', tr('Brush strength'), 0, 1, 0.01)}
+      {adjustment('hardness', tr('Brush hardness'), 0, 0.95, 0.01)}
+      <label className="tool-row">
         {tr('Brush shape')}
         <select aria-label={tr('Brush shape')} value={value.shape} onChange={(e) => onChange({ ...value, shape: e.target.value })}>
-          {['CIRCLE', 'LINE', 'RECTANGLE'].map((shape) => (<option key={shape} value={shape}>
+          {brushTips.map((shape) => (<option key={shape} value={shape}>
               {tr(shape === 'CIRCLE' ? 'Circle tip' : shape === 'LINE' ? 'Line tip' : 'Rectangle tip')}
             </option>))}
         </select>
@@ -52,7 +109,7 @@ export function CanvasBrushOptions({ value, onChange, inflate, }: {
       <details>
         <summary>{tr('Brush advanced options')}</summary>
         <div className="brush-controls">
-          <label>
+          <label className="tool-row">
             {tr('Brush falloff')}
             <select aria-label={tr('Brush falloff')} value={value.falloff} onChange={(e) => onChange({ ...value, falloff: e.target.value })}>
               {[
@@ -78,14 +135,10 @@ export function CanvasBrushOptions({ value, onChange, inflate, }: {
                 </option>))}
             </select>
           </label>
-          {(['hardness', 'angleDegrees', 'aspect'] as const).map((key) => (<label key={key}>
-              {tr(key === 'hardness'
-                ? 'Brush hardness'
-                : key === 'aspect'
-                    ? 'Brush aspect'
-                    : 'Brush angle')}
-              <input type="number" step="0.1" value={value[key]} onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })}/>
-            </label>))}
+          {value.shape !== 'CIRCLE' && (<>
+              {adjustment('angleDegrees', tr('Brush angle'), -360, 360, 1)}
+              {adjustment('aspect', tr('Brush aspect'), 0.05, 20, 0.05)}
+            </>)}
         </div>
       </details>
     </div>);

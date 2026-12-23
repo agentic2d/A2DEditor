@@ -44,6 +44,6 @@ export function topologyImpact(doc: EditorDocument, meshIds: readonly string[]):
         `Glue：${a?.glues?.filter((g) => ids.has(g.meshA) || ids.has(g.meshB)).length ?? 0}`,
         `Skin：${a?.skins?.filter((s) => ids.has(s.meshId)).length ?? 0}`,
         'Morph：来源映射依赖由内核保护，拒绝不支持的修改',
-        'Pending／原生绑定及其他依赖由内核校验；不支持的组合拒绝提交',
+        '内核会校验待处理修改、变形器绑定及其他依赖，并拒绝不支持的组合。',
     ];
 }

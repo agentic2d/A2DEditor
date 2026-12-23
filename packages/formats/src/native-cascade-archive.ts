@@ -1,3 +1,4 @@
+import { documentCanvasSkin } from '../../eval/src/document-cascade';
 import { normalizeRuntimePixelUnits } from './runtime-units';
 import { objectChannelOverrides } from '../../model/src/object-channel-overrides';
 import { effectiveMeshMask } from '../../model/src/masking';
@@ -13,6 +14,37 @@ import { evaluateAppearance } from '../../eval/src/appearance';
 import { layerAppearance } from '../../model/src/authoring';
 import { createGrid } from '../../model/src/grid';
 import { samplePositions } from '../../eval/src/grid';
+import type { NativeCascade } from '../../model/src/native-cascade';
+function parentFirst(graph: NativeCascade) {
+    const nodes = new Map(graph.deformers.map((node) => [node.id, node]));
+    const visited = new Set<string>();
+    const ordered: NativeCascade['deformers'][number][] = [];
+    function emit(node: NativeCascade['deformers'][number]) {
+        if (visited.has(node.id))
+            return;
+        if (node.parentId !== null)
+            emit(nodes.get(node.parentId)!);
+        visited.add(node.id);
+        ordered.push(node);
+    }
+    graph.deformers.forEach(emit);
+    return ordered;
+}
+function independentAxis(mesh: EditorDocument['meshes'][number], parameterId: string) {
+    let stride = 1;
+    for (const axis of mesh.grid.axes) {
+        if (axis.parameterId === parameterId) {
+            const n = axis.keys.length;
+            return mesh.forms.every((form, index) => {
+                const offset = (Math.floor(index / stride) % n) * stride;
+                const first = mesh.forms[index - offset]!, ref = mesh.forms[offset]!, base = mesh.forms[0]!;
+                return (!offset || form.every((v, i) => Math.abs(v - first[i]! - (ref[i]! - base[i]!)) < 1e-6));
+            });
+        }
+        stride *= axis.keys.length;
+    }
+    return false;
+}
 export async function exportNativeCascadeArchive(source: EditorDocument, options: {
     geometry?: 'native' | 'sampled';
     requireLossless?: boolean;
@@ -25,13 +57,23 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
         throw new RangeError('Native cascade uses native geometry; sampled override is not supported');
     const authoring = { ...bakeObjectVisibility(source).authoring! };
     delete authoring.nativeCascade;
+    delete authoring.bezierWarps;
     delete authoring.objectBlendShapes;
     authoring.masks = source.meshes.map((mesh) => effectiveMeshMask(source, mesh.id));
     delete authoring.objectChannelOverrides;
     delete authoring.glues;
     const bound = new Set(graph.bindings.map((b) => b.meshId));
     const defaults = Object.fromEntries(source.parameters.map((p) => [p.id, p.defaultValue]));
-    const scaffoldAuthoring = { ...authoring, appearanceForms: [] };
+    const scaffoldAuthoring = {
+        ...authoring,
+        appearanceForms: [],
+        skins: authoring.skins?.filter((s) => !bound.has(s.meshId)) ?? [],
+        bones: authoring.bones.map((b) => {
+            const bone = { ...b, drawableIds: b.drawableIds.filter((id) => !bound.has(id)) };
+            delete bone.deformerId;
+            return bone;
+        }),
+    };
     const scaffoldDocument: EditorDocument = {
         ...source,
         authoring: scaffoldAuthoring,
@@ -129,14 +171,15 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
             })),
         };
     };
-    const nativeNodes = graph.deformers.map(resolveCascadeNode).map((node) => ({
+    const ordered = parentFirst(graph);
+    const nativeNodes = ordered.map(resolveCascadeNode).map((node, index) => ({
         id: ids.get(node.id)!,
         parentId: node.parentId === null ? null : ids.get(node.parentId)!,
         partId: node.partId ?? null,
         type: node.type,
         visible: node.visible ?? true,
         enabled: node.enabled ?? true,
-        ...blendBindings(graph.deformers.find((n) => n.id === node.id)!),
+        ...blendBindings(ordered[index]!),
         ...(node.type === 'warp'
             ? { rows: node.rows, columns: node.columns, bilinear: node.bilinear }
             : { baseAngle: node.baseAngle ?? 0 }),
@@ -161,6 +204,7 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
             })),
         },
     }));
+    const meshDrivers = new Set<string>();
     for (const binding of graph.bindings) {
         const mesh = source.meshes.find((m) => m.id === binding.meshId)!;
         const drawable = model.drawables.find((d: {
@@ -170,10 +214,8 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
             throw new RangeError('Missing native drawable scaffold');
         drawable.parentId = binding.parentId === null ? null : ids.get(binding.parentId)!;
         const base = mesh.forms[0]!;
-        drawable.positions = Array.from(base);
         const keys = new Map<string, Set<number>>();
-        for (const axis of mesh.grid.axes)
-            keys.set(axis.parameterId, new Set(axis.keys));
+        const skin = documentCanvasSkin(source, mesh.id);
         const appearance = authoring.appearanceForms?.find((a) => a.meshId === mesh.id);
         const partIds = new Set<string>();
         let part = authoring.appearances?.find((a) => a.meshId === mesh.id)?.partId ?? null;
@@ -184,6 +226,7 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
             part = authoring.parts?.find((p) => p.id === part)?.parentId ?? null;
         }
         for (const animation of [
+            ...(skin ? [skin] : []),
             ...(appearance ? [appearance] : []),
             ...(authoring.partForms ?? []).filter((p) => partIds.has(p.partId)),
         ])
@@ -193,6 +236,51 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
                     set.add(key);
                 keys.set(axis.parameterId, set);
             }
+        const layer = layerAppearance(source, mesh.id);
+        const skinDefault = skin?.sample(defaults);
+        drawable.positions = Array.from(base, (v, i) => v + (skinDefault?.[i] ?? 0));
+        const required = new Set(keys.keys());
+        for (const axis of mesh.grid.axes) {
+            const set = keys.get(axis.parameterId) ?? new Set<number>();
+            for (const key of axis.keys)
+                set.add(key);
+            keys.set(axis.parameterId, set);
+        }
+        if (skin && keys.size > 4) {
+            const look = evaluateAppearance({ ...source, authoring }, mesh.id, defaults, drawable.partId ?? undefined);
+            for (const { parameterId, keys: axisKeys } of mesh.grid.axes) {
+                if (keys.size <= 4)
+                    break;
+                if (required.has(parameterId) || !independentAxis(mesh, parameterId))
+                    continue;
+                keys.delete(parameterId);
+                if (objectChannelOverrides(source, { kind: 'mesh', id: mesh.id })?.positions)
+                    continue;
+                const neutralValue = defaults[parameterId]!;
+                const values = [...new Set([...axisKeys, Math.fround(neutralValue)])].sort((a, b) => a - b);
+                (drawable.blendShapes ??= []).push({
+                    parameterId,
+                    neutralValue,
+                    keys: values,
+                    forms: values.map((value) => {
+                        const local = samplePositions(mesh.grid, mesh.forms, {
+                            ...defaults,
+                            [parameterId]: value,
+                        })!;
+                        return {
+                            vertexOffsets: Array.from(local, (v, i) => v - base[i]!),
+                            opacity: look.visible ? look.opacity * layer.opacity : 0,
+                            drawOrder: look.drawOrder,
+                            multiplyColor: [...look.multiply, 1],
+                            screenColor: [...look.screen, 0],
+                        };
+                    }),
+                });
+                meshDrivers.add(parameterId);
+            }
+            if (keys.size > 4)
+                throw new RangeError('Skinned mesh exceeds four coupled SDK axes: ' + mesh.id);
+        }
         const axes = [...keys].map(([parameterId, values]) => ({
             parameterId,
             keys: [...values].sort((a, b) => a - b),
@@ -200,7 +288,6 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
         const count = axes.reduce((n, a) => n * a.keys.length, 1);
         if (count > 65536)
             throw new RangeError('Native mesh channel grid budget');
-        const layer = layerAppearance(source, mesh.id);
         const cells = Array.from({ length: count }, (_, index) => {
             const pose = { ...defaults }, coordinate: number[] = [];
             for (const axis of axes) {
@@ -213,11 +300,12 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
                 samplePositions(mesh.grid, mesh.forms, pose);
             if (!local)
                 throw new RangeError('Missing native mesh form');
+            const delta = skin?.sample(pose);
             const look = evaluateAppearance({ ...source, authoring }, mesh.id, pose, drawable.partId ?? undefined);
             return {
                 coordinate,
                 form: {
-                    vertexOffsets: Array.from(local, (v, i) => Math.fround(v - base[i]!)),
+                    vertexOffsets: Array.from(local, (v, i) => Math.fround(v + (delta?.[i] ?? 0) - drawable.positions[i])),
                     opacity: look.visible ? look.opacity * layer.opacity : 0,
                     drawOrder: look.drawOrder,
                     multiplyColor: [...look.multiply, 1],
@@ -230,9 +318,16 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
     model.deformers.push(...nativeNodes);
     const drivers = new Set(graph.deformers.flatMap((n) => (n.blendShapes ?? []).map((b) => b.parameterId)));
     for (const parameter of model.parameters)
-        if (drivers.has(parameter.id))
+        if (drivers.has(parameter.id) || meshDrivers.has(parameter.id))
             parameter.type = 'BLEND_SHAPE';
-    model.glues = (source.authoring?.glues ?? []).map((g) => ({
+    const authoredGlues = source.authoring?.glues ?? [];
+    const glueIds = new Set(authoredGlues.map((g) => g.id));
+    for (const glue of model.glues) {
+        while (glueIds.has(glue.id))
+            glue.id = `__skin_glue_${serial++}`;
+        glueIds.add(glue.id);
+    }
+    model.glues.push(...authoredGlues.map((g) => ({
         id: g.id,
         meshA: g.meshA,
         meshB: g.meshB,
@@ -243,7 +338,7 @@ export async function exportNativeCascadeArchive(source: EditorDocument, options
             weightB: p.weightB,
         })),
         grid: { axes: [], cells: [{ coordinate: [], form: { intensity: g.intensity } }] },
-    }));
+    })));
     attachObjectBlendTables(source, model);
     const report = decode('lowering.json');
     report.fidelity = { nativeGeometry: true, mode: 'native-kotlin-cascade', reasons: [] };

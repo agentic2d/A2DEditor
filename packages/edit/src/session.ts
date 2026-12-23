@@ -1,5 +1,7 @@
+import { uniqueEdges } from './mesh-selection-topology';
 import type { TopologySelection } from './topology-ui';
 import type { EditorKernel } from './kernel';
+import type { Parameter } from '../../model/src/document';
 export interface SessionSnapshot {
     revision: number;
     documentRevision: number;
@@ -22,8 +24,60 @@ export interface SessionSnapshot {
     };
     locked: boolean;
 }
+type Pose = Pick<SessionSnapshot, 'parameters' | 'time'>;
+function checkPose({ parameters, time }: Pose, definitions: readonly Parameter[]) {
+    if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters))
+        throw new RangeError('Invalid preview parameters');
+    for (const [id, value] of Object.entries(parameters)) {
+        const p = definitions.find((p) => p.id === id);
+        if (!p || !Number.isFinite(value) || value < p.min || value > p.max)
+            throw new RangeError('Invalid preview parameter');
+    }
+    if (!Number.isFinite(time) || time < 0)
+        throw new RangeError('Invalid session time/tool');
+}
 export class EditorSession {
     private state: SessionSnapshot;
+    private temporaryPose?: Pose;
+    isPreviewingPose() {
+        return this.temporaryPose !== undefined;
+    }
+    previewPose(initial: Pose) {
+        if (this.disposed || this.notifying)
+            throw new Error('Cannot start pose preview');
+        const definitions = this.kernel.inspect().document.parameters;
+        const pose = { parameters: initial.parameters, time: initial.time };
+        const active = () => !this.disposed && this.temporaryPose === pose;
+        const notify = () => {
+            this.state.revision++;
+            this.publish();
+        };
+        const show = (next: Pose) => {
+            if (this.notifying)
+                throw new Error('Session mutation during notification');
+            checkPose(next, definitions);
+            pose.parameters = { ...next.parameters };
+            pose.time = next.time;
+            this.temporaryPose = pose;
+            notify();
+        };
+        show(initial);
+        return {
+            active,
+            update: (next: Pose) => {
+                if (active())
+                    show(next);
+            },
+            close: () => {
+                if (!active())
+                    return;
+                if (this.notifying)
+                    throw new Error('Session mutation during notification');
+                this.temporaryPose = undefined;
+                notify();
+            },
+        };
+    }
     private autoKey: {
         motionId: string;
         time: number;
@@ -77,6 +131,7 @@ export class EditorSession {
         };
         let previous = kernel.inspect().document;
         this.unsubscribe = kernel.subscribe(() => {
+            this.temporaryPose = undefined;
             const s = kernel.inspect(), ids = new Set([
                 ...s.document.meshes,
                 ...s.document.rotations,
@@ -153,7 +208,7 @@ export class EditorSession {
         this.poses = structuredClone(poses);
     }
     inspect(): SessionSnapshot {
-        return structuredClone(this.state);
+        return structuredClone({ ...this.state, ...this.temporaryPose });
     }
     subscribe(listener: () => void): () => void {
         if (this.disposed)
@@ -199,13 +254,7 @@ export class EditorSession {
             new Set(next.selection).size !== next.selection.length ||
             next.selection.some((id) => !ids.has(id)))
             throw new RangeError('Invalid selection');
-        if (!next.parameters || typeof next.parameters !== 'object' || Array.isArray(next.parameters))
-            throw new RangeError('Invalid preview parameters');
-        for (const [id, value] of Object.entries(next.parameters)) {
-            const p = d.parameters.find((p) => p.id === id);
-            if (!p || !Number.isFinite(value) || value < p.min || value > p.max)
-                throw new RangeError('Invalid preview parameter');
-        }
+        checkPose(next, d.parameters);
         if (!Array.isArray(next.parameterLocks) ||
             new Set(next.parameterLocks).size !== next.parameterLocks.length ||
             next.parameterLocks.some((id) => !d.parameters.some((p) => p.id === id)))
@@ -217,6 +266,9 @@ export class EditorSession {
             if (!mesh || !Array.isArray(next.topology.elements) || next.topology.elements.length > 65536)
                 throw new RangeError('Invalid topology selection');
             const count = mesh.forms[0]!.length / 2;
+            const edges = next.topology.elements.some((e) => e.kind === 'Edge')
+                ? new Set(uniqueEdges(mesh.indices).map((e) => e.endpointLow + ':' + e.endpointHigh))
+                : null;
             for (const e of next.topology.elements) {
                 if (e.kind === 'Vertex'
                     ? !Number.isInteger(e.index) || e.index < 0 || e.index >= count
@@ -230,7 +282,7 @@ export class EditorSession {
                                 e.endpointLow < 0 ||
                                 e.endpointHigh >= count ||
                                 e.endpointLow >= e.endpointHigh ||
-                                !Array.from({ length: mesh.indices.length / 3 }, (_, i) => Array.from(mesh.indices.slice(i * 3, i * 3 + 3))).some((v) => v.includes(e.endpointLow) && v.includes(e.endpointHigh))
+                                !edges?.has(e.endpointLow + ':' + e.endpointHigh)
                             : true)
                     throw new RangeError('Invalid mesh element');
             }
@@ -257,16 +309,12 @@ export class EditorSession {
             next.view.pan.length !== 2 ||
             !next.view.pan.every(Number.isFinite))
             throw new RangeError('Invalid view/lock');
-        if (!Number.isFinite(next.time) ||
-            next.time < 0 ||
-            typeof next.tool !== 'string' ||
-            !next.tool ||
-            next.tool.length > 64)
+        if (typeof next.tool !== 'string' || !next.tool || next.tool.length > 64)
             throw new RangeError('Invalid session time/tool');
         if (patch.parameters && this.autoKey) {
             const values: Record<string, number> = {}, initialValues: Record<string, number> = {};
             for (const p of d.parameters) {
-                const before = this.state.parameters[p.id] ?? p.defaultValue;
+                const before = (this.temporaryPose ?? this.state).parameters[p.id] ?? p.defaultValue;
                 const after = next.parameters[p.id] ?? p.defaultValue;
                 if (Math.abs(after - before) >= 1e-5) {
                     values[p.id] = after;
@@ -285,6 +333,8 @@ export class EditorSession {
                 next.documentRevision = this.kernel.inspect().revision;
             }
         }
+        if (patch.parameters || patch.time !== undefined)
+            this.temporaryPose = undefined;
         this.state = { ...next, revision: next.revision + 1 };
         this.publish();
         return this.inspect();
@@ -308,6 +358,7 @@ export class EditorSession {
         if (this.disposed)
             return;
         this.disposed = true;
+        this.temporaryPose = undefined;
         this.unsubscribe();
         this.listeners.clear();
     }

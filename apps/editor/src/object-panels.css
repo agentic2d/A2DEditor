@@ -97,3 +97,119 @@
   color: #abb6c4;
   font-size: 12px;
 }
+
+/* The dock stays still while the tree below the search bar scrolls.
+   Opening a menu must not resize the viewport or displace the selected row. */
+.dock-panel-content:has(> .hierarchy-panel) {
+  overflow: clip;
+  padding: 8px;
+}
+.hierarchy-panel {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+.hierarchy-panel .object-tree-search {
+  flex: none;
+  min-height: 36px;
+}
+.hierarchy-panel .object-tree-search button:not([role='menuitem']) {
+  padding: 4px;
+  margin: 0;
+  min-width: 24px;
+}
+.hierarchy-panel .hierarchy-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hierarchy-list .hierarchy-section {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 78px;
+  box-sizing: border-box;
+  padding: 6px;
+}
+.hierarchy-list .hierarchy-section:has(.object-tree-description) {
+  min-height: 132px;
+}
+.hierarchy-list .object-tree {
+  min-height: 36px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin: 0;
+}
+.hierarchy-list .object-tree-row {
+  flex: none;
+}
+.hierarchy-list .object-tree-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.hierarchy-list .object-tree-select {
+  container-type: inline-size;
+}
+.hierarchy-list .object-tree-toolbar,
+.hierarchy-list .object-tree-description {
+  flex: none;
+}
+.hierarchy-panel .hierarchy-context-menu {
+  position: absolute;
+  inset: 38px 0 auto;
+  z-index: 5;
+  max-height: calc(100% - 40px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  background: #252526;
+  padding: 4px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 20px #0007;
+  border-radius: 6px;
+  border: 1px solid #54575b;
+}
+.hierarchy-context-menu strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 10px;
+  color: #a6d5fe;
+  border-bottom: 1px solid #444;
+}
+.hierarchy-context-menu [role='menuitem'] {
+  text-align: left;
+  padding: 5px 10px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  white-space: normal;
+}
+.hierarchy-context-menu button:is(:hover, :focus-visible) {
+  background: #245479;
+}
+.hierarchy-panel > [role='alert'] {
+  max-height: 25%;
+  overflow: auto;
+  margin: 4px 0;
+}
+@container (max-width: 175px) {
+  .hierarchy-list .object-tree-select .object-type-badge {
+    grid-column: 2 / -1;
+    grid-row: auto;
+    margin-inline-start: 0;
+    overflow-wrap: anywhere;
+  }
+  .hierarchy-list .object-tree-name {
+    grid-column: 2 / -1;
+  }
+}

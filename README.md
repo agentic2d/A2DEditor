@@ -1,4 +1,4 @@
-# 启动发布版
+# 启动 Research Build
 
 需要 Node.js 22。发布包已包含前端构建产物和 Relay，无需 Git 子模组初始化或重新构建。
 
@@ -13,6 +13,7 @@ npm --prefix HttpWsRelay run dev:node
 打开 `http://localhost:8798/` 编辑器与 MCP 使用同源连接，无需另启前端服务。
 
 Relay 通过相对路径 `../dist` 加载前端。请保留发布包目录结构。
+
 
 ## CLI Agent：创建并启动浏览器 MCP 会话
 
@@ -64,3 +65,11 @@ curl --fail-with-body -sS "$ENDPOINT" \
 先 inspect/query 再修改，并使用工具要求的最新 revision/state。HTTP 200 仍需检查 JSON-RPC `error` 及工具结果 `isError`。工具结果在 `result.content` 中。不要把 Authorization 发往别的域名。
 
 当前启动接口是匿名创建签名身份，不是账号登录。公网部署需在入口层配置限流/访问控制。链接内是有效期内的 Bearer 凭据，不是一次性兑换票据；任何持有链接的人都拥有该身份的权限。
+
+### 免责声明
+
+该项目仅为动画研究目的发布。请遵照所在国家和（或）地区的法律使用。
+
+本项目使用了AI编程技术。受限于目前的技术条件，AI无法保证其产生的代码自动避开现有的一切专利技术和专有代码。
+
+如果您认为本项目侵犯了您的著作权或专利权，请在Issue中指出。

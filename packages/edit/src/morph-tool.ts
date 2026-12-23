@@ -1,3 +1,4 @@
+import { pruneOrphanBezierControls } from './bezier-warp';
 import { validateDocument, type EditorDocument } from '../../model/src/document';
 import type { CascadeBlendShape } from '../../model/src/cascade-blend';
 import type { CascadeForm } from '../../model/src/native-cascade';
@@ -237,6 +238,8 @@ function apply(document: EditorDocument, command: MorphCommand): EditorDocument 
             : [...shapes, updated!];
         next = { ...document, authoring: { ...document.authoring, objectBlendShapes } };
     }
+    if (target.kind === 'native')
+        next = pruneOrphanBezierControls(next);
     validateDocument(next);
     return next;
 }

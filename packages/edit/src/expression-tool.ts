@@ -1,4 +1,5 @@
 import { sampleAnimationComposite } from '../../eval/src/expression-timeline';
+import { captureExpression } from '../../model/src/expression';
 import { standardExpressions } from './expression-presets';
 import type { EditorKernel } from './kernel';
 import { exact, schema, stringSchema, text, number } from './commands/schema';
@@ -151,17 +152,7 @@ export function executeExpressionTool(kernel: EditorKernel, args: unknown): unkn
     else if (mode === 'capture')
         command = {
             type: 'expression.put',
-            expression: {
-                id: text(r.id),
-                name: text(r.name),
-                fadeIn: 1,
-                fadeOut: 1,
-                parameters: snapshot.document.parameters.map((p) => ({
-                    parameterId: p.id,
-                    value: p.defaultValue,
-                    blend: 'Overwrite',
-                })),
-            },
+            expression: captureExpression(snapshot.document, text(r.id), text(r.name)),
         };
     else
         command = {

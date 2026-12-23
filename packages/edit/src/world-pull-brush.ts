@@ -1,3 +1,4 @@
+import { isMeshBrushKey } from './canvas-brush-pose';
 import { inflateBrushOffset } from './brush-inflate';
 import { connectedSurfaceDistances } from './brush-surfaces';
 import { brushFalloff } from './brush-falloff';
@@ -140,14 +141,14 @@ export function previewWorldPullBrush(doc: EditorDocument, input: unknown): Retu
         },
     };
 }
-export function worldBrushHoverWeights(doc: EditorDocument, input: unknown): Record<string, number[]> {
+export function worldBrushHoverWeights(doc: EditorDocument, input: unknown, evaluated?: ReturnType<typeof evaluateDocument>): Record<string, number[]> {
     if (!object(input))
         throw new RangeError('Expected brush hover request');
     const weights: Record<string, number[]> = {};
     try {
         previewWorldBrushSegment(doc, input, (id, index, weight) => {
             (weights[id] ??= [])[index] = weight;
-        });
+        }, evaluated);
     }
     catch (error) {
         if (!(error instanceof EmptyWorldBrushStep))
@@ -155,7 +156,7 @@ export function worldBrushHoverWeights(doc: EditorDocument, input: unknown): Rec
     }
     return weights;
 }
-function previewWorldBrushSegment(doc: EditorDocument, input: unknown, hover?: (id: string, index: number, weight: number) => void) {
+function previewWorldBrushSegment(doc: EditorDocument, input: unknown, hover?: (id: string, index: number, weight: number) => void, hoverMeshes?: ReturnType<typeof evaluateDocument>) {
     exact(input, [
         'meshIds',
         'parameters',
@@ -239,7 +240,7 @@ function previewWorldBrushSegment(doc: EditorDocument, input: unknown, hover?: (
     if (action !== 'PULL' && input.samples.length !== 2)
         throw new RangeError('World smooth/inflate requires exactly two endpoint samples');
     const samples = input.samples.map((p) => vector(p, 2)), start = samples[0]!, end = samples.at(-1)!;
-    const evaluated = evaluateDocument(doc, parameters), targets: MeshVertexTarget[] = [];
+    const evaluated = hoverMeshes ?? evaluateDocument(doc, parameters), targets: MeshVertexTarget[] = [];
     const surfaces = ids.map((id) => {
         const mesh = doc.meshes.find((m) => m.id === id), shown = evaluated.find((m) => m.id === id);
         if (!mesh || !shown)
@@ -254,10 +255,11 @@ function previewWorldBrushSegment(doc: EditorDocument, input: unknown, hover?: (
         const mesh = doc.meshes.find((m) => m.id === id), shown = evaluated.find((m) => m.id === id);
         if (!mesh || !shown)
             throw new RangeError('Missing target mesh');
-        for (const axis of mesh.grid.axes)
-            if (!Object.hasOwn(parameters, axis.parameterId) ||
-                ![...axis.keys].includes(parameters[axis.parameterId]!))
-                throw new RangeError('Specify every target mesh axis at an exact key');
+        if (!hover)
+            for (const axis of mesh.grid.axes)
+                if (!Object.hasOwn(parameters, axis.parameterId) ||
+                    !isMeshBrushKey(axis.keys, parameters[axis.parameterId]!))
+                    throw new RangeError('Specify every target mesh axis at an exact key');
         inspected += shown.positions.length / 2;
         if (inspected > 65536)
             throw new RangeError('World brush vertex budget');

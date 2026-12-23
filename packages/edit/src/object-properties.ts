@@ -1,12 +1,54 @@
+import { moveBoneJoints } from './bone-joints';
 import type { EditorKernel } from './kernel';
 import type { EditorDocument } from '../../model/src/document';
+import type { RGB } from '../../model/src/appearance';
+import type { MeshMask } from '../../model/src/masking';
+function colorHex(color: RGB): string {
+    return ('#' +
+        color
+            .map((v) => Math.round(v * 255)
+            .toString(16)
+            .padStart(2, '0'))
+            .join(''));
+}
+function parseColor(value: PropertyValue): RGB {
+    if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value))
+        throw new RangeError('请输入六位十六进制颜色');
+    const channel = (start: number) => Number.parseInt(value.slice(start, start + 2), 16) / 255;
+    return [channel(1), channel(3), channel(5)];
+}
+function maskCommand(doc: EditorDocument, meshId: string, patch: Partial<Omit<MeshMask, 'meshId'>>) {
+    const mask = {
+        meshId,
+        maskedBy: [],
+        invert: false,
+        culling: false,
+        ...doc.authoring?.masks?.find((m) => m.meshId === meshId),
+        ...patch,
+    };
+    return !mask.maskedBy.length && !mask.invert && !mask.culling
+        ? { type: 'mask.remove' as const, meshId }
+        : { type: 'mask.put' as const, mask };
+}
+export function setMaskSources(kernel: EditorKernel, revision: number, meshId: string, maskedBy: string[]) {
+    const doc = kernel.inspect().document;
+    kernel.execute(revision, [
+        maskCommand(doc, meshId, { maskedBy, ...(!maskedBy.length ? { invert: false } : {}) }),
+    ]);
+}
 export type PropertyValue = string | number | boolean | null;
 export function objectProperties(doc: EditorDocument, id: string): Record<string, PropertyValue> {
     const mesh = doc.meshes.find((n) => n.id === id);
     if (mesh) {
         const appearance = doc.authoring?.appearances?.find((n) => n.meshId === id);
+        const mask = doc.authoring?.masks?.find((m) => m.meshId === id);
         return {
             type: 'mesh',
+            blend: appearance?.blend ?? 'normal',
+            multiply: colorHex(appearance?.multiply ?? [1, 1, 1]),
+            screen: colorHex(appearance?.screen ?? [0, 0, 0]),
+            culling: mask?.culling ?? false,
+            ...(mask?.maskedBy.length ? { invert: mask.invert } : {}),
             ...(doc.authoring?.skins?.some((s) => s.meshId === id)
                 ? { skinMode: doc.authoring.skins.find((s) => s.meshId === id)!.mode ?? 'linear' }
                 : {}),
@@ -46,9 +88,6 @@ export function objectProperties(doc: EditorDocument, id: string): Record<string
     if (bone)
         return {
             type: 'bone',
-            ...(doc.authoring?.nativeCascade
-                ? { editing: '只读：原生变形链存在时不支持修改 legacy 骨骼' }
-                : {}),
             id,
             name: bone.name,
             parentId: bone.parentId,
@@ -70,10 +109,13 @@ export function objectProperties(doc: EditorDocument, id: string): Record<string
             parentId: native.parentId,
             enabled: native.enabled ?? true,
             visible: native.visible ?? true,
-            bilinear: native.bilinear ?? true,
-            baseAngle: native.baseAngle ?? 0,
-            rows: native.rows ?? 0,
-            cols: native.columns ?? 0,
+            ...(native.type === 'warp'
+                ? {
+                    bilinear: native.bilinear ?? true,
+                    rows: native.rows ?? 0,
+                    cols: native.columns ?? 0,
+                }
+                : { baseAngle: native.baseAngle ?? 0 }),
             formCount: native.grid.cells.length,
             coordinateSpace: 'cubism-y-down',
         };
@@ -81,9 +123,7 @@ export function objectProperties(doc: EditorDocument, id: string): Record<string
     if (warp)
         return {
             type: 'legacy-warp',
-            ...(doc.authoring?.nativeCascade
-                ? { editing: '只读：原生变形链存在时不支持修改 legacy 变形器' }
-                : {}),
+            ...(doc.authoring?.nativeCascade ? { editing: '使用变形器层级时，此变形器只读。' } : {}),
             id,
             parentId: warp.parentId,
             bilinear: warp.bilinear,
@@ -110,7 +150,8 @@ export function objectProperties(doc: EditorDocument, id: string): Record<string
     return { id, type: 'unknown' };
 }
 export function editableProperty(type: PropertyValue | undefined, key: string): boolean {
-    if (type === 'mesh' && key === 'skinMode')
+    if (type === 'mesh' &&
+        ['skinMode', 'blend', 'multiply', 'screen', 'culling', 'invert'].includes(key))
         return true;
     if (type === 'bone')
         return [
@@ -136,12 +177,28 @@ export function editableProperty(type: PropertyValue | undefined, key: string): 
 }
 export function setObjectProperty(kernel: EditorKernel, ids: readonly string[], key: string, value: PropertyValue) {
     const before = kernel.inspect(), doc = before.document;
+    if (ids.length && ['headX', 'headY', 'tailX', 'tailY'].includes(key)) {
+        if (typeof value !== 'number' || !Number.isFinite(value))
+            throw new RangeError('Invalid property value');
+        const end = key.startsWith('head') ? 'head' : 'tail';
+        const next = moveBoneJoints(doc, ids.map((id) => {
+            const b = doc.authoring?.bones.find((b) => b.id === id);
+            if (!b)
+                throw new RangeError('Unsupported property');
+            const [x, y] = b[end];
+            return { id, end, point: key.endsWith('X') ? [value, y] : [x, value] };
+        }));
+        kernel.commitPrepared(before.revision, next, 'Move bone joint');
+        return;
+    }
     const nativeIds = ids.filter((id) => String(objectProperties(doc, id).type).startsWith('native-'));
     const commands = ids
         .filter((id) => !nativeIds.includes(id))
         .map((id) => {
         const properties = objectProperties(doc, id);
-        if (!editableProperty(properties.type, key) || typeof value !== typeof properties[key])
+        if (properties.editing ||
+            !editableProperty(properties.type, key) ||
+            typeof value !== typeof properties[key])
             throw new RangeError('Unsupported property');
         if (typeof value === 'number' &&
             (!Number.isFinite(value) ||
@@ -159,20 +216,7 @@ export function setObjectProperty(kernel: EditorKernel, ids: readonly string[], 
         }
         if (properties.type === 'bone') {
             const bone = doc.authoring!.bones.find((n) => n.id === id)!;
-            const head = [...bone.head], tail = [...bone.tail];
-            if (key.startsWith('head'))
-                head[key === 'headX' ? 0 : 1] = value as number;
-            if (key.startsWith('tail'))
-                tail[key === 'tailX' ? 0 : 1] = value as number;
-            return {
-                type: 'bone.put',
-                bone: {
-                    ...bone,
-                    ...(key.startsWith('head') || key.startsWith('tail') ? {} : { [key]: value }),
-                    head,
-                    tail,
-                },
-            };
+            return { type: 'bone.put', bone: { ...bone, [key]: value } };
         }
         if (properties.type === 'legacy-warp') {
             const warp = doc.authoring!.warps!.find((n) => n.id === id)!;
@@ -184,6 +228,8 @@ export function setObjectProperty(kernel: EditorKernel, ids: readonly string[], 
                 value: { ...warp, bounds, ...(key === 'bilinear' ? { bilinear: value } : {}) },
             };
         }
+        if (properties.type === 'mesh' && (key === 'culling' || key === 'invert'))
+            return maskCommand(doc, id, { [key]: value });
         if (properties.type === 'mesh')
             return {
                 type: 'appearance.put',
@@ -197,7 +243,7 @@ export function setObjectProperty(kernel: EditorKernel, ids: readonly string[], 
                     screen: [0, 0, 0],
                     blend: 'normal',
                     ...doc.authoring?.appearances?.find((n) => n.meshId === id),
-                    [key]: value,
+                    [key]: key === 'multiply' || key === 'screen' ? parseColor(value) : value,
                 },
             };
         if (properties.type === 'part')

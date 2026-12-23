@@ -1,0 +1,154 @@
+.object-create-menu {
+  position: relative;
+}
+.object-create-menu [role='menu'] {
+  position: absolute;
+  inset: 100% auto auto 0;
+  z-index: 5;
+  display: grid;
+  padding: 4px;
+  background: #252526;
+  border: 1px solid #54575b;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px #0006;
+  width: max-content;
+  max-width: 88vw;
+}
+.object-create-menu [role='menu'] button {
+  text-align: left;
+  padding: 6px 12px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.object-create-menu [role='menu'] button:hover,
+.object-create-menu [role='menu'] button:focus-visible {
+  background: #245479;
+}
+.creation-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.creation-row > * {
+  flex: 1;
+  min-width: 0;
+}
+.editor-dialog:has(.image-mesh-form) {
+  width: min(820px, calc(100vw - 24px));
+}
+.image-mesh-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 22px;
+}
+.image-mesh-form p {
+  font-size: 13px;
+  color: #c7d1dc;
+}
+.image-mesh-form button {
+  padding: 5px 10px;
+}
+.mesh-image-preview {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 36vh;
+  margin: 12px auto;
+  cursor: crosshair;
+  touch-action: none;
+  background: repeating-conic-gradient(#292929 0 25%, #383838 0 50%) 0 / 16px 16px;
+}
+@media (max-width: 650px) {
+  .image-mesh-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+.atlas-inputs {
+  min-width: 0;
+  max-height: 30dvh;
+  overflow: auto;
+}
+.image-mesh-form input[type='checkbox'] {
+  width: auto;
+  display: inline-block;
+  margin: 0 8px 0 0;
+}
+.image-mesh-form .material-preview canvas {
+  width: min(100%, 380px);
+  height: auto;
+}
+.editor-dialog .warp-selection {
+  min-inline-size: 0;
+  margin: 6px 0;
+  border: 1px solid #555;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.editor-dialog .warp-selection label,
+.warp-fit-options {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.warp-fit-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.warp-fit-options label {
+  max-width: 100%;
+  white-space: nowrap;
+}
+.editor-dialog .warp-fit-options select {
+  width: auto;
+  margin: 0;
+  min-width: 0;
+  padding: 4px;
+}
+.editor-dialog .warp-selection input {
+  width: auto;
+  margin: 0;
+}
+.editor-dialog .warp-selection input[type='number'] {
+  width: 5em;
+  padding: 4px;
+}
+.warp-mesh-list {
+  max-height: min(16vh, 130px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #202020;
+  padding: 0 8px;
+}
+.warp-selection p {
+  font-size: 12px;
+  margin: 6px 0;
+}
+
+.editor-dialog:has(.warp-selection) {
+  width: min(520px, calc(100vw - 24px));
+  padding: 16px 20px;
+}
+.editor-dialog form:has(.warp-selection) > label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 7em minmax(0, 1fr);
+  margin: 8px 0;
+}
+.editor-dialog form:has(.warp-selection) > label :is(input, select) {
+  margin: 0;
+}
+.editor-dialog form:has(.warp-selection) .creation-row label {
+  margin: 0 0 8px;
+}
+.editor-dialog:has(.warp-selection) footer {
+  margin-top: 12px;
+  position: sticky;
+  bottom: -16px;
+  background: #252526;
+  padding-block: 6px;
+}

@@ -110,6 +110,8 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
                 return;
             active.samples.push(next);
             active.modifiers.push(e.shiftKey);
+            const fixed = brushAction === 'PULL' && !active.modifiers.some(Boolean);
+            const samples = fixed ? [active.samples[0]!, next] : active.samples;
             const keys: Record<string, number> = {};
             let index = slot;
             for (const axis of mesh.grid.axes) {
@@ -123,7 +125,7 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
                 strength,
                 connected,
                 brushAction,
-                ...(brushAction === 'PULL' && native?.type !== 'rotation'
+                ...(!fixed && brushAction === 'PULL' && native?.type !== 'rotation'
                     ? { sampleSmooth: active.modifiers }
                     : {}),
                 ...(brushAction === 'INFLATE' ? { shrink } : {}),
@@ -136,7 +138,7 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
                         }),
                     }
                     : {}),
-                samples: active.samples,
+                samples,
             };
             const preview = nativeTarget
                 ? (native?.type === 'rotation' ? previewNativeRotationBrush : previewNativeWarpBrush)(doc, {
@@ -147,7 +149,7 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
                     strength,
                     connected: native?.type === 'rotation' ? false : connected,
                     brushAction: native?.type === 'rotation' ? 'PULL' : brushAction,
-                    ...(brushAction === 'PULL' && native?.type !== 'rotation'
+                    ...(!fixed && brushAction === 'PULL' && native?.type !== 'rotation'
                         ? { sampleSmooth: active.modifiers }
                         : {}),
                     ...(brushAction === 'INFLATE' ? { shrink } : {}),
@@ -160,7 +162,7 @@ export function KeyformBrush({ document: doc, meshId, slot, kernel, onPreview, n
                             }),
                         }
                         : {}),
-                    samples: active.samples,
+                    samples,
                 })
                 : previewMeshBrushSculpt(doc, request);
             const points = preview.command.type === 'mesh.put'

@@ -1,3 +1,4 @@
+import { keyGlyph, useTimelineWidth } from './timeline-display';
 import { tr } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { MotionClip } from '../../../packages/model/src/motion';
@@ -5,7 +6,7 @@ import type { MotionKeyRef } from '../../../packages/edit/src/motion-key-edits';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import { EditDraft } from '../../../packages/edit/src/draft';
 import { timelineTime, timelineX, type TimelineViewport, } from '../../../packages/edit/src/timeline-viewport';
-export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrack, onTrack, trackName, fps, kernel, motion, viewport, selection, onSelection, }: {
+export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrack, onTrack, trackName, fps, kernel, motion, viewport: range, selection, onSelection, }: {
     playhead: number;
     onSeek: (time: number) => void;
     activeTrack: string;
@@ -19,11 +20,14 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
     selection: MotionKeyRef[];
     onSelection: (refs: MotionKeyRef[]) => void;
 }) {
-    const [trackWidth, setTrackWidth] = useState(120);
+    const [trackWidth, setTrackWidth] = useState(200);
+    const { width, measure } = useTimelineWidth(trackWidth);
+    const viewport = { ...range, pxPerSecond: (range.pxPerSecond * width) / 600 };
     const height = Math.max(48, motion.curves.length * 36);
     const points = motion.curves.flatMap((c, row) => c.keys.map((k) => ({
         parameterId: c.parameterId,
         time: k.time,
+        interpolation: k.interpolation,
         x: timelineX(viewport, k.time),
         y: row * 36 + 18,
     })));
@@ -52,27 +56,27 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
     };
     useEffect(() => {
         cancel();
-    }, [motion, viewport]);
+    }, [motion, range, width]);
     useEffect(() => () => active.current?.draft?.cancel(), []);
     const playheadX = timelineX(viewport, playhead);
     const rawStep = 70 / viewport.pxPerSecond;
     const magnitude = 10 ** Math.floor(Math.log10(rawStep));
     const step = ([1, 2, 5, 10].find((n) => n * magnitude >= rawStep) ?? 10) * magnitude;
     const firstTick = Math.max(0, Math.ceil(viewport.startTime / step));
-    const lastTick = Math.floor(Math.min(motion.duration, timelineTime(viewport, 600)) / step);
+    const lastTick = Math.floor(Math.min(motion.duration, timelineTime(viewport, width)) / step);
     const ticks = Array.from({ length: Math.max(0, lastTick - firstTick + 1) }, (_, i) => (firstTick + i) * step);
     const clampTime = (time: number) => Math.max(0, Math.min(motion.duration, time));
     const scrub = (element: SVGSVGElement, clientX: number) => {
         const rect = element.getBoundingClientRect();
-        const time = timelineTime(viewport, ((clientX - rect.x) * 600) / rect.width);
+        const time = timelineTime(viewport, clientX - rect.x);
         onSeek(clampTime(fps ? Math.round(time * fps) / fps : time));
     };
     return (<div className="animation-sheet" style={{ gridTemplateColumns: `min(${trackWidth}px, 45%) minmax(0, 1fr)` }}>
       <label className="animation-track-header">
         {tr('Timeline tracks')}
-        <input type="range" aria-label={tr('Track column width')} min={68} max={320} value={trackWidth} onChange={(e) => setTrackWidth(e.target.valueAsNumber)}/>
+        <input type="range" aria-label={tr('Track column width')} min={120} max={420} value={trackWidth} onChange={(e) => setTrackWidth(e.target.valueAsNumber)}/>
       </label>
-      <svg className="animation-ruler" viewBox="0 0 600 24" preserveAspectRatio="none" role="slider" tabIndex={0} aria-label="动画时间标尺" aria-valuemin={0} aria-valuemax={motion.duration} aria-valuenow={clampTime(Number.isFinite(playhead) ? playhead : 0)} onPointerDown={(e) => {
+      <svg className="animation-ruler" ref={measure} role="slider" tabIndex={0} aria-label="动画时间标尺" aria-valuemin={0} aria-valuemax={motion.duration} aria-valuenow={clampTime(Number.isFinite(playhead) ? playhead : 0)} onPointerDown={(e) => {
             if (e.button !== 0 || !e.isPrimary)
                 return;
             e.currentTarget.focus();
@@ -112,7 +116,7 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
             {trackName(curve.parameterId)}
           </button>))}
       </div>
-      <svg className="animation-key-grid" aria-label="多轨道关键帧时间轴" viewBox={`0 0 600 ${height}`} preserveAspectRatio="none" style={{ width: '100%', height, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
+      <svg className="animation-key-grid" aria-label="多轨道关键帧时间轴" style={{ width: '100%', height, touchAction: 'none' }} tabIndex={0} onKeyDown={(e) => {
             if (e.key === 'Escape' && active.current) {
                 cancel();
                 e.stopPropagation();
@@ -121,7 +125,7 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
             onAuthoringStart?.();
             if (e.button !== 0)
                 return;
-            const rect = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - rect.x) * 600) / rect.width, y = ((e.clientY - rect.y) * height) / rect.height;
+            const rect = e.currentTarget.getBoundingClientRect(), x = e.clientX - rect.x, y = e.clientY - rect.y;
             const hit = points.find((p) => Math.hypot(p.x - x, p.y - y) <= 9);
             let refs = selection;
             if (hit) {
@@ -160,7 +164,7 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
             if (!a)
                 return;
             const r = e.currentTarget.getBoundingClientRect();
-            a.last = [((e.clientX - r.x) * 600) / r.width, ((e.clientY - r.y) * height) / r.height];
+            a.last = [e.clientX - r.x, e.clientY - r.y];
             if (a.draft) {
                 const shift = Math.max(-Math.min(...a.refs.map((r) => r.time)), Math.min(motion.duration - Math.max(...a.refs.map((r) => r.time)), fps
                     ? Math.round((a.refs[0]!.time + (a.last[0] - a.start[0]) / viewport.pxPerSecond) * fps) /
@@ -224,13 +228,13 @@ export function MotionDopesheet({ onAuthoringStart, playhead, onSeek, activeTrac
             setDelta(0);
         }}>
         {motion.curves.map((c, i) => (<g key={c.parameterId}>
-            <line x1="0" x2="600" y1={i * 36 + 18} y2={i * 36 + 18} stroke="gray"/>
+            <line x1="0" x2={width} y1={i * 36 + 18} y2={i * 36 + 18} stroke="gray"/>
           </g>))}
         {Number.isFinite(playheadX) && (<line data-testid="animation-playhead" x1={playheadX} x2={playheadX} y1="0" y2={height} stroke="#ffb454" pointerEvents="none"/>)}
-        {points.map((p) => (<circle key={`${p.parameterId}:${p.time}`} role="button" aria-label={`多轨关键帧 ${p.parameterId} ${p.time}`} aria-pressed={selection.some((r) => same(r, p))} cx={p.x +
-                (active.current?.draft && active.current.refs.some((r) => same(r, p))
-                    ? delta * viewport.pxPerSecond
-                    : 0)} cy={p.y} r="6" fill={selection.some((r) => same(r, p)) ? 'orange' : '#69f'}/>))}
+        {points.map((p) => (<path key={`${p.parameterId}:${p.time}`} role="button" aria-label={`多轨关键帧 ${p.parameterId} ${p.time}`} aria-pressed={selection.some((r) => same(r, p))} {...keyGlyph(p.interpolation, p.x +
+            (active.current?.draft && active.current.refs.some((r) => same(r, p))
+                ? delta * viewport.pxPerSecond
+                : 0), p.y, selection.some((r) => same(r, p)))}/>))}
         {box && (<rect x={Math.min(box[0]!, box[2]!)} y={Math.min(box[1]!, box[3]!)} width={Math.abs(box[2]! - box[0]!)} height={Math.abs(box[3]! - box[1]!)} stroke="#69f" fill="rgba(80,150,255,0.15)"/>)}
       </svg>
       {error && (<p className="animation-sheet-error" role="alert">

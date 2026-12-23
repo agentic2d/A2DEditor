@@ -1,3 +1,4 @@
+import { bezierBasis, transformBezierControls, initBezierControls } from './bezier-warp';
 import type { EditorKernel } from './kernel';
 import type { EditorDocument } from '../../model/src/document';
 import type { CascadeForm } from '../../model/src/native-cascade';
@@ -43,6 +44,9 @@ export function prepareWarpTopology(doc: EditorDocument, id: string, columns: nu
         columns,
         rows,
         grid: { ...node.grid, cells: node.grid.cells.map((c) => ({ ...c, form: resample(c.form) })) },
+        ...(node.geometryOverrides?.controlPoints
+            ? { geometryOverrides: resample(node.geometryOverrides) }
+            : {}),
         ...(node.blendShapes
             ? {
                 blendShapes: node.blendShapes.map((b) => ({
@@ -60,7 +64,26 @@ export function prepareWarpTopology(doc: EditorDocument, id: string, columns: nu
 export function applyWarpTopology(kernel: EditorKernel, revision: number, id: string, columns: number, rows: number) {
     if (kernel.inspect().revision !== revision)
         throw new RangeError('Document changed');
-    const prepared = prepareWarpTopology(kernel.inspect().document, id, columns, rows);
-    kernel.executeInput(revision, [{ type: 'native_cascade.put', cascade: prepared.cascade }]);
+    const doc = kernel.inspect().document;
+    const prepared = prepareWarpTopology(doc, id, columns, rows);
+    const authoring = { ...doc.authoring!, nativeCascade: prepared.cascade };
+    const before = doc.authoring!.nativeCascade!.deformers.find((n) => n.id === id)!;
+    const after = prepared.cascade.deformers.find((n) => n.id === id)!;
+    if (authoring.bezierWarps)
+        authoring.bezierWarps = authoring.bezierWarps.map((record) => {
+            if (record.id !== id)
+                return record;
+            const points = (warp: typeof before) => (record.blendId
+                ? warp.blendShapes?.find((b) => b.id === record.blendId)?.forms[record.cell]
+                : warp.grid.cells[record.cell]?.form)?.controlPoints;
+            const old = points(before), next = points(after);
+            if (!old || !next)
+                throw new RangeError('Missing Bezier lattice');
+            const state = record.basis === bezierBasis(old)
+                ? transformBezierControls(record.state, rows, columns, next, (p) => p)
+                : initBezierControls(next, rows, columns, record.state.rows, record.state.columns);
+            return { ...record, state, basis: bezierBasis(next) };
+        });
+    kernel.commitPrepared(revision, { ...doc, authoring }, 'Resample warp');
     return prepared.maxError;
 }

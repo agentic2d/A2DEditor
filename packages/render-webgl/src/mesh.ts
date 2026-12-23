@@ -337,6 +337,12 @@ export class MeshRenderer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        this.setTextureCoordinates(uvs);
+    }
+    setTextureCoordinates(uvs: Float32Array): void {
+        if (this.disposed || !this.texture || !this.uvBuffer || uvs.length % 2)
+            throw new RangeError('Invalid texture coordinates');
+        const gl = this.gl;
         gl.bindVertexArray(this.vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);

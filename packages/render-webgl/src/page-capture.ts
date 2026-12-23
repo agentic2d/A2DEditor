@@ -6,11 +6,11 @@ export interface PageImage {
     height: number;
     scope: 'preview-page';
 }
-export async function capturePreviewPage(signal: AbortSignal, revision: number): Promise<PageImage> {
+export async function capturePreviewPage(signal: AbortSignal, revision: number, root: ParentNode = document): Promise<PageImage> {
     signal.throwIfAborted();
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     signal.throwIfAborted();
-    const element = document.querySelector<HTMLElement>('[data-preview-page]');
+    const element = root.querySelector<HTMLElement>('[data-preview-page]');
     if (!element)
         throw new RangeError('Preview page unavailable');
     if (element.dataset.previewRevision !== String(revision))

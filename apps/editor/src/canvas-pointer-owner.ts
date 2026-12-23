@@ -3,6 +3,9 @@ export class CanvasPointerOwner {
         element: Element;
         id: number;
     } | undefined;
+    get active() {
+        return !!this.capture?.element.hasPointerCapture(this.capture.id);
+    }
     take(element: Element, id: number) {
         element.setPointerCapture(id);
         this.capture = { element, id };

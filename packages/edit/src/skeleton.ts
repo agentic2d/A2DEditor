@@ -1,6 +1,7 @@
+import { documentCanvasSkin } from '../../eval/src/document-cascade';
 import { skeletonIkChain } from './skeleton-ik-chain';
 import { skeletonCcd } from './skeleton-ccd';
-import { samplePositions } from '../../eval/src/grid';
+import { skinRestGeometry } from './skin-rest-space';
 import { computeJointWeights } from './auto-skin';
 import { evaluateDocument } from '../../eval/src/document';
 import { gridCorners } from '../../eval/src/grid';
@@ -177,7 +178,7 @@ export function applySkeleton(doc: EditorDocument, command: SkeletonCommand): Ed
             const bones = chain.boneIds.map((id) => a.bones.find((b) => b.id === id)!);
             if ((mesh.forms[0]!.length / 2) * bones.length > 1000000)
                 throw new RangeError('Automatic skin work budget');
-            const positions = samplePositions(mesh.grid, mesh.forms, Object.fromEntries(doc.parameters.map((p) => [p.id, p.defaultValue])));
+            const positions = skinRestGeometry(doc).find((m) => m.id === mesh.id)?.positions;
             if (!positions)
                 throw new RangeError('Automatic skin requires visible default keyform');
             const weights = computeJointWeights(positions, bones.map((b) => ({
@@ -231,6 +232,10 @@ export function applySkeleton(doc: EditorDocument, command: SkeletonCommand): Ed
                 const current = evaluated.find((m) => m.id === mesh.id);
                 if (!current)
                     throw new RangeError('Cannot bake hidden mesh');
+                if (a.nativeCascade?.bindings.some((b) => b.meshId === mesh.id)) {
+                    const delta = documentCanvasSkin(doc, mesh.id)?.sample(command.parameters);
+                    return delta ? { ...mesh, forms: [mesh.forms[0]!.map((v, i) => v + delta[i]!)] } : mesh;
+                }
                 return { ...mesh, parentId: null, forms: [Float32Array.from(current.positions)] };
             });
             if (command.meshIds.some((id) => !doc.meshes.some((m) => m.id === id)))

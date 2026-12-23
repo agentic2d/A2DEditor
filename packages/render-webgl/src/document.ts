@@ -47,14 +47,19 @@ export function drawDocument(renderer: MeshRenderer, doc: EditorDocument, pose: 
             };
         return [m.id, m];
     }));
+    let atlas: string | undefined;
     const texture = (mesh: EvaluatedMesh) => {
         const source = doc.meshes.find((m) => m.id === mesh.id)!;
-        if (source.textureId) {
+        if (source.textureId && atlas === source.textureId) {
+            renderer.setTextureCoordinates(source.uvs!);
+        }
+        else if (source.textureId) {
             const t = doc.textures!.find((t) => t.id === source.textureId)!;
             renderer.setTexture(t.width, t.height, t.rgba, source.uvs!);
         }
         else
             renderer.clearTexture();
+        atlas = source.textureId;
     };
     try {
         const parts = doc.authoring?.parts ?? [];

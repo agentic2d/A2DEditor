@@ -1,0 +1,51 @@
+name: pages
+
+# Publish the built editor in dist/ to GitHub Pages. The release repository already ships
+# dist/ (including dist/relay-config.json, which points the static page at the Cloudflare
+# Worker bridge), so this workflow only uploads it. Copy this file to the release
+# repository as .github/workflows/pages.yml, then set
+# Settings -> Pages -> Build and deployment -> Source to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Keep one deployment at a time but let a newer commit replace a pending run.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check out the static site
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: dist
+          sparse-checkout-cone-mode: false
+      - name: Verify release content
+        run: |
+          test -f dist/index.html
+          test -f dist/relay-config.json
+          cat dist/relay-config.json
+          find dist -type f | wc -l
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Report the published origin
+        run: |
+          echo "Published: ${{ steps.deploy.outputs.page_url }}"
+          echo "The page connects to the relay named in dist/relay-config.json."
+          echo "Its origin must stay listed in the Worker ALLOWED_ORIGINS."

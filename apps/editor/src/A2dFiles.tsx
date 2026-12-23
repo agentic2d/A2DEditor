@@ -5,7 +5,7 @@ import type { EditorSession } from '../../../packages/edit/src/session';
 import { modelPreflight } from '../../../packages/edit/src/preflight';
 import { qualityReport } from '../../../packages/edit/src/quality-report';
 import { tr } from './i18n';
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { read as readThumbnail } from '../../../packages/formats/src/project-thumbnail';
 import { FileOperationGeneration } from './file-operation-generation';
 import type { Workspace } from '../../../packages/formats/src/workspace';
@@ -24,7 +24,7 @@ export function A2dFiles({ commands, onBusyChange, onChooseFile, document, works
     onImport: (workspace: Workspace) => void;
     session: EditorSession | null;
 }) {
-    const quality = qualityReport(document);
+    const quality = useMemo(() => qualityReport(document), [document]);
     const [status, setStatus] = useState(tr('Local processing')), [preview, setPreview] = useState<string | null>(null), [busy, setBusy] = useState(false), [filename, setFilename] = useState(''), [pending, setPending] = useState<{
         workspace: Workspace;
         document: EditorDocument;

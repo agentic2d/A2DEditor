@@ -10,6 +10,19 @@ export interface Expression {
         blend: 'Add' | 'Multiply' | 'Overwrite';
     }[];
 }
+export function captureExpression(doc: EditorDocument, id: string, name: string, overrides: Readonly<Record<string, number>> = {}): Expression {
+    return {
+        id,
+        name,
+        fadeIn: 1,
+        fadeOut: 1,
+        parameters: doc.parameters.map((p) => ({
+            parameterId: p.id,
+            value: overrides[p.id] ?? p.defaultValue,
+            blend: 'Overwrite',
+        })),
+    };
+}
 export function validateExpression(e: Expression, doc: EditorDocument): void {
     const exact = (v: object, keys: string[]) => {
         if (!v ||

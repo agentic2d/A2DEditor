@@ -69,7 +69,13 @@ export function TransformFields<T extends {
 }>({ targets, disabled, onApply, pivot, allowAnchor = false, anchorOverlay, }: {
     targets: readonly T[];
     disabled: boolean;
-    onApply: (vertices: T[]) => void;
+    onApply: (vertices: T[], transform: (point: readonly [
+        number,
+        number
+    ]) => readonly [
+        number,
+        number
+    ]) => void;
     pivot?: readonly [
         number,
         number
@@ -100,14 +106,15 @@ export function TransformFields<T extends {
         const cos = Math.cos(radians) * factor;
         const sin = Math.sin(radians) * factor;
         try {
-            onApply(targets.map((item) => {
-                const px = item.target[0] - cx;
-                const py = item.target[1] - cy;
-                return {
-                    ...item,
-                    target: [cx + px * cos - py * sin + dx, cy + px * sin + py * cos - dy],
-                };
-            }));
+            const transform = ([x, y]: readonly [
+                number,
+                number
+            ]) => {
+                const px = x - cx;
+                const py = y - cy;
+                return [cx + px * cos - py * sin + dx, cy + px * sin + py * cos - dy] as const;
+            };
+            onApply(targets.map((item) => ({ ...item, target: transform(item.target) })), transform);
             setFailed(false);
         }
         catch {

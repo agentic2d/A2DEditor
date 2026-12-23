@@ -1,5 +1,6 @@
-import { importPythonWorkspace, saveUnchangedPythonWorkspace } from './python-workspace';
-import { LEGACY_ARCHIVE_FORMAT, isArchiveFormat } from './external-protocol';
+import { texturePaths } from './textured';
+import { importRigWorkspace, saveUnchangedRigWorkspace } from './rig-workspace';
+import { RIG_WORKSPACE_SCHEMA, LEGACY_ARCHIVE_FORMAT, isArchiveFormat } from './external-protocol';
 import { exportA2d, importA2d, sha256, A2D_FEATURES, STATIC_ROTATION_FEATURE } from './a2d';
 import { decodeZip, encodeZip } from './zip';
 import { identifyA2D, unwrapA2D, wrapA2D, RUNTIME_IMPORT_ERROR } from './envelope';
@@ -7,7 +8,7 @@ import { validateDocument, type EditorDocument } from '../../model/src/document'
 import type { History } from '../../edit/src/vertex';
 const enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true });
 export interface Workspace {
-    pythonSourceZip?: Uint8Array;
+    rigSourceZip?: Uint8Array;
     projectId: string;
     history: History<EditorDocument>;
     journal?: {
@@ -64,8 +65,8 @@ export async function exportWorkspace(workspace: Workspace, thumbnail?: Uint8Arr
         validateDocument(document);
     if (!/^[a-zA-Z0-9-]{1,64}$/.test(projectId) || history.past.length + history.future.length > 100)
         throw new RangeError('Workspace ID/history budget');
-    if (workspace.pythonSourceZip && !journal && !thumbnail) {
-        const preserved = await saveUnchangedPythonWorkspace(workspace, workspace.pythonSourceZip);
+    if (workspace.rigSourceZip && !journal && !thumbnail) {
+        const preserved = await saveUnchangedRigWorkspace(workspace, workspace.rigSourceZip);
         if (preserved)
             return preserved;
     }
@@ -210,9 +211,9 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
             throw new RangeError('Unsupported workspace fields; refuse lossy load');
     };
     const m = parse('manifest.json');
-    if (m.workspaceSchemaVersion === 'python-rig-workspace-1') {
-        const pythonSourceZip = unwrapA2D(input).zip.slice();
-        return { ...(await importPythonWorkspace(files)), pythonSourceZip };
+    if (m.workspaceSchemaVersion === RIG_WORKSPACE_SCHEMA) {
+        const rigSourceZip = unwrapA2D(input).zip.slice();
+        return { ...(await importRigWorkspace(files)), rigSourceZip };
     }
     exact(m, [
         'format',
@@ -255,6 +256,7 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
         if (!data || item.bytes !== data.length || item.sha256 !== (await sha256(data)))
             throw new RangeError('Workspace integrity mismatch');
     }
+    const images = new Set(m.runtimeSchemaVersion === '1.0-textured' ? texturePaths(files.get('model.json')!) : []);
     const resourcePrefix = `workspace/${m.projectId}/`;
     const resourceIndexPath = `${resourcePrefix}resources.json`;
     if (files.has(resourceIndexPath)) {
@@ -286,7 +288,7 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
             used.add(address);
         }
         for (const path of files.keys())
-            if (path.startsWith('resources/') && !used.has(path))
+            if (path.startsWith('resources/') && !used.has(path) && !images.has(path))
                 throw new RangeError('Unreferenced resource');
         const snapshots = new Map<string, Map<string, Uint8Array>>();
         for (const [path, address] of entries) {
@@ -329,18 +331,19 @@ export async function importWorkspace(input: Uint8Array): Promise<Workspace> {
         `${prefix}HEAD.json`,
         'thumbnail.png',
     ]);
-    if (m.runtimeSchemaVersion === '1.0-textured')
-        for (const path of files.keys())
-            if (/^textures\/(0|[1-9]\d*)\.png$/.test(path))
-                allowed.add(path);
+    for (const path of images)
+        allowed.add(path);
     if (m.requiredFeatures.includes('physics.pendulum-fixture-v1'))
         allowed.add('physics.json');
     const runtimeDoc = async (data: Uint8Array) => {
         const payload = new Map([['model.json', data]]);
         if (m.runtimeSchemaVersion === '1.0-textured') {
-            for (const [path, png] of files)
-                if (/^textures\/(0|[1-9]\d*)\.png$/.test(path))
-                    payload.set(path, png);
+            for (const path of texturePaths(data)) {
+                const png = files.get(path);
+                if (!png)
+                    throw new RangeError('Missing workspace texture');
+                payload.set(path, png);
+            }
         }
         if (m.requiredFeatures.includes('physics.pendulum-fixture-v1')) {
             const physics = files.get('physics.json');

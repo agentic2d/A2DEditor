@@ -1,9 +1,9 @@
 import { useCanvasCancel, useCanvasPointerCapture } from './useCanvasCancelScope';
 import { useEffect, useRef, useState } from 'react';
-import type { EditorDocument } from '../../../packages/model/src/document';
+import { validateDocument, type EditorDocument } from '../../../packages/model/src/document';
 import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
 import type { useSession } from './useSession';
-import { EditDraft } from '../../../packages/edit/src/draft';
+import { moveBoneJoints } from '../../../packages/edit/src/bone-joints';
 import { screenToCanvas } from '../../../packages/edit/src/pick';
 export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
     workspace: EditorWorkspace;
@@ -16,12 +16,12 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
         ? doc.authoring?.bones.find((b) => b.id === state.selection[0])
         : undefined;
     const active = useRef<{
-        draft: EditDraft;
-        bone: NonNullable<typeof bone>;
+        base: EditorDocument;
+        revision: number;
+        next?: EditorDocument;
         endpoint: 'head' | 'tail';
     } | null>(null), [error, setError] = useState('');
     const cancel = () => {
-        active.current?.draft.cancel();
         active.current = null;
         onDraft(null);
     };
@@ -42,12 +42,7 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
         JSON.stringify(state.parameters),
         JSON.stringify(state.view),
     ]);
-    useEffect(() => () => {
-        active.current?.draft.cancel();
-    }, []);
-    if (!bone ||
-        doc.authoring?.nativeCascade ||
-        (state.tool !== 'select' && state.tool !== 'bone-edit'))
+    if (!bone || (state.tool !== 'select' && state.tool !== 'bone-edit'))
         return null;
     const atRest = doc.authoring!.bones.every((b) => Math.abs(state.parameters[b.parameterId] ??
         doc.parameters.find((p) => p.id === b.parameterId)!.defaultValue) < 1e-7);
@@ -72,10 +67,11 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
                     if (e.button !== 0 || !atRest || state.locked)
                         return;
                     e.stopPropagation();
+                    setError('');
                     cancel();
                     active.current = {
-                        draft: new EditDraft(workspace),
-                        bone: structuredClone(bone),
+                        base: doc,
+                        revision: state.documentRevision,
                         endpoint,
                     };
                     capturePointer(e.currentTarget, e.pointerId);
@@ -86,18 +82,19 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
                         return;
                     try {
                         const p = screenToCanvas(e.currentTarget.ownerSVGElement!.getBoundingClientRect(), e.clientX, e.clientY);
-                        onDraft(a.draft.update([
+                        const next = moveBoneJoints(a.base, [
                             {
-                                type: 'bone.put',
-                                bone: {
-                                    ...a.bone,
-                                    [a.endpoint]: [
-                                        (p[0] - state.view.pan[0]) / state.view.zoom,
-                                        (p[1] - state.view.pan[1]) / state.view.zoom,
-                                    ],
-                                },
+                                id: bone.id,
+                                end: a.endpoint,
+                                point: [
+                                    (p[0] - state.view.pan[0]) / state.view.zoom,
+                                    (p[1] - state.view.pan[1]) / state.view.zoom,
+                                ],
                             },
-                        ]));
+                        ]);
+                        validateDocument(next);
+                        a.next = next;
+                        onDraft(next);
                     }
                     catch (e) {
                         cancel();
@@ -107,7 +104,8 @@ export function BoneRestHandles({ workspace, doc, interaction, onDraft, }: {
                     const a = active.current;
                     active.current = null;
                     try {
-                        a?.draft.commit();
+                        if (a?.next)
+                            workspace.commitPrepared(a.revision, a.next, 'Move bone joint');
                     }
                     catch (e) {
                         setError(String(e));

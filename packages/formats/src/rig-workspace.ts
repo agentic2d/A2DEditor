@@ -1,27 +1,27 @@
-import { LEGACY_ARCHIVE_FORMAT } from './external-protocol';
+import { RIG_WORKSPACE_SCHEMA, LEGACY_ARCHIVE_FORMAT } from './external-protocol';
 import { decodeZip, encodeZip } from './zip';
 import { sha256 } from './a2d';
 import { wrapA2D } from './envelope';
 import { importRuntimeArchive } from './runtime-archive';
 import type { Workspace } from './workspace';
-export async function importPythonWorkspace(files: Map<string, Uint8Array>): Promise<Workspace> {
+export async function importRigWorkspace(files: Map<string, Uint8Array>): Promise<Workspace> {
     const parse = (path: string) => {
         const b = files.get(path);
         if (!b)
-            throw new RangeError(`Missing Python workspace entry: ${path}`);
+            throw new RangeError(`Missing workspace entry: ${path}`);
         return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b));
     };
     const m = parse('manifest.json');
     if (m.kind !== 'workspace' ||
         m.editable !== true ||
         m.version !== 1 ||
-        m.workspaceSchemaVersion !== 'python-rig-workspace-1' ||
+        m.workspaceSchemaVersion !== RIG_WORKSPACE_SCHEMA ||
         m.runtimeSchemaVersion !== '1.1-rig' ||
         m.entry !== 'model.json' ||
         !/^[a-zA-Z0-9-]{1,64}$/.test(m.projectId) ||
         !Array.isArray(m.files) ||
         m.files.length !== files.size - 1)
-        throw new RangeError('Unsupported Python workspace manifest');
+        throw new RangeError('Unsupported workspace manifest');
     const seen = new Set<string>();
     for (const e of m.files) {
         const b = files.get(e.path);
@@ -30,12 +30,12 @@ export async function importPythonWorkspace(files: Map<string, Uint8Array>): Pro
             seen.has(e.path) ||
             b.length !== e.bytes ||
             (await sha256(b)) !== e.sha256)
-            throw new RangeError('Python workspace integrity mismatch');
+            throw new RangeError('Workspace integrity mismatch');
         seen.add(e.path);
     }
     const prefix = `workspace/${m.projectId}/`;
     const state = parse('workspace.json'), head = parse(prefix + 'HEAD.json');
-    if (state.schema !== 'python-rig-workspace-1' ||
+    if (state.schema !== RIG_WORKSPACE_SCHEMA ||
         state.projectId !== m.projectId ||
         !Number.isInteger(state.past) ||
         state.past < 0 ||
@@ -45,7 +45,7 @@ export async function importPythonWorkspace(files: Map<string, Uint8Array>): Pro
         head.nodeId !== String(state.past) ||
         !Array.isArray(head.order) ||
         head.order.length !== state.past + state.future + 1)
-        throw new RangeError('Python workspace history mismatch');
+        throw new RangeError('Workspace history mismatch');
     const documents = [];
     for (let i = 0; i < head.order.length; i++) {
         const snapshot = `${prefix}history/snapshots/${i}.json`;
@@ -54,11 +54,12 @@ export async function importPythonWorkspace(files: Map<string, Uint8Array>): Pro
             node.id !== String(i) ||
             node.parentId !== (i ? String(i - 1) : null) ||
             node.snapshot !== snapshot)
-            throw new RangeError('Python workspace node mismatch');
-        const runtime = new Map([...files].filter(([path]) => !path.startsWith('workspace/') && !['manifest.json', 'workspace.json'].includes(path)));
+            throw new RangeError('Workspace node mismatch');
+        const runtime = new Map([...files].filter(([path]) => (!path.startsWith('workspace/') || /[.]png$/i.test(path)) &&
+            !['manifest.json', 'workspace.json'].includes(path)));
         runtime.set('model.json', files.get(snapshot)!);
         if (!runtime.get('model.json'))
-            throw new RangeError('Missing Python workspace snapshot');
+            throw new RangeError('Missing workspace snapshot');
         const inventory = [];
         for (const [path, b] of runtime)
             inventory.push({ path, bytes: b.length, sha256: await sha256(b) });
@@ -99,9 +100,9 @@ function sameContent(a: unknown, b: unknown): boolean {
     return (keys.length === Object.keys(b).length &&
         keys.every((k) => Object.hasOwn(b, k) && sameContent(Reflect.get(a, k), Reflect.get(b, k))));
 }
-export async function saveUnchangedPythonWorkspace(workspace: Workspace, zip: Uint8Array) {
+export async function saveUnchangedRigWorkspace(workspace: Workspace, zip: Uint8Array) {
     const files = await decodeZip(zip);
-    const original = await importPythonWorkspace(files);
+    const original = await importRigWorkspace(files);
     if (original.projectId !== workspace.projectId ||
         !sameContent(original.history, workspace.history))
         return;

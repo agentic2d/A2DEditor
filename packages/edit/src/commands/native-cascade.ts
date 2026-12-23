@@ -1,3 +1,4 @@
+import { pruneOrphanBezierControls } from '../bezier-warp';
 import type { CascadeGeometryOverride } from '../../../model/src/cascade-overrides';
 import type { ObjectChannelOverrides } from '../../../model/src/object-channel-overrides';
 import type { ObjectBlendShape } from '../../../model/src/object-blend';
@@ -203,7 +204,7 @@ export const nativeCascadeCommands = [
                 delete authoring.nativeCascade;
             else
                 authoring.nativeCascade = structuredClone(command.cascade);
-            const next = { ...doc, authoring };
+            const next = pruneOrphanBezierControls({ ...doc, authoring });
             validateDocument(next);
             return next;
         },

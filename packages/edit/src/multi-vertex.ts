@@ -80,8 +80,14 @@ export function moveVerticesAcrossMeshes(doc: EditorDocument, parameters: Readon
             throw new RangeError('Joint inverse coupled block budget exceeded (16 vertices)');
     }
     let result = doc;
-    for (const block of blocks.values())
-        result = solveVertexBlock(result, parameters, block);
+    const groups = new Map<number, MeshVertexTarget[]>();
+    for (const block of blocks.values()) {
+        const group = groups.get(block.length) ?? [];
+        group.push(...block);
+        groups.set(block.length, group);
+    }
+    for (const [size, group] of groups)
+        result = solveVertexBlocks(result, parameters, group, size * 2);
     const evaluated = new Map(evaluateDocument(result, parameters).map((m) => [m.id, m.positions]));
     for (const v of vertices) {
         const p = evaluated.get(v.meshId)!;
@@ -90,7 +96,7 @@ export function moveVerticesAcrossMeshes(doc: EditorDocument, parameters: Readon
     }
     return result;
 }
-function solveVertexBlock(doc: EditorDocument, parameters: Readonly<Record<string, number>>, vertices: readonly MeshVertexTarget[]): EditorDocument {
+function solveVertexBlocks(doc: EditorDocument, parameters: Readonly<Record<string, number>>, vertices: readonly MeshVertexTarget[], width: number): EditorDocument {
     validateTargets(vertices);
     if (parameters === null ||
         typeof parameters !== 'object' ||
@@ -191,44 +197,64 @@ function solveVertexBlock(doc: EditorDocument, parameters: Readonly<Record<strin
             throw new RangeError('Unreachable nonfinite target');
         return result;
     };
-    let x = coords.map(({ meshId, coordinate }) => {
+    const x = coords.map(({ meshId, coordinate }) => {
         const { mesh, index } = involved.get(meshId)!;
         return (index < 0
             ? objectChannelOverrides(doc, { kind: 'mesh', id: meshId })!.positions!
             : mesh.forms[index]!)[coordinate]!;
     });
-    const norm = (a: readonly number[]) => Math.max(...a.map(Math.abs));
-    const tolerance = 2e-5;
+    const offsets = Array.from({ length: x.length / width }, (_, i) => i * width);
+    const norm = (y: readonly number[], start: number) => {
+        let max = 0;
+        for (let i = start; i < start + width; i++)
+            max = Math.max(max, Math.abs(target[i]! - y[i]!));
+        return max;
+    };
+    const y = forward(x);
     for (let iteration = 0; iteration < 24; iteration++) {
-        const y = forward(x);
-        const residual = target.map((v, i) => v - y[i]!);
-        const jacobian = x.map(() => x.map(() => 0));
-        for (let j = 0; j < x.length; j++) {
-            const h = 1e-3 * Math.max(1, Math.abs(x[j]!));
+        const jacobian = x.map(() => Array<number>(width));
+        for (let j = 0; j < width; j++) {
             const plus = x.slice(), minus = x.slice();
-            plus[j]! += h;
-            minus[j]! -= h;
+            const steps = offsets.map((start) => {
+                const h = 1e-3 * Math.max(1, Math.abs(x[start + j]!));
+                plus[start + j]! += h;
+                minus[start + j]! -= h;
+                return h;
+            });
             const a = forward(plus), b = forward(minus);
-            for (let i = 0; i < x.length; i++)
-                jacobian[i]![j] = (a[i]! - b[i]!) / (2 * h);
+            offsets.forEach((start, k) => {
+                for (let i = start; i < start + width; i++)
+                    jacobian[i]![j] = (a[i]! - b[i]!) / (2 * steps[k]!);
+            });
         }
-        const step = solve(jacobian, residual);
-        if (norm(residual) <= tolerance) {
+        const pending = new Map<number, number[]>();
+        for (const start of offsets) {
+            const residual = target.slice(start, start + width).map((v, i) => v - y[start + i]!);
+            const step = solve(jacobian.slice(start, start + width), residual);
+            if (norm(y, start) > 2e-5)
+                pending.set(start, step);
+        }
+        if (!pending.size) {
             const result = build(x);
             validateDocument(result);
             return result;
         }
-        let accepted = false;
-        for (let scale = 1; scale >= 1 / 1024; scale /= 2) {
-            const trial = x.map((v, i) => v + scale * step[i]!);
+        for (let scale = 1; pending.size && scale >= 1 / 1024; scale /= 2) {
+            const trial = x.slice();
+            for (const [start, step] of pending)
+                step.forEach((v, i) => (trial[start + i]! += scale * v));
             const actual = forward(trial);
-            if (norm(target.map((v, i) => v - actual[i]!)) < norm(residual)) {
-                x = trial;
-                accepted = true;
-                break;
+            for (const start of pending.keys()) {
+                if (norm(actual, start) >= norm(y, start))
+                    continue;
+                for (let i = start; i < start + width; i++) {
+                    x[i] = trial[i]!;
+                    y[i] = actual[i]!;
+                }
+                pending.delete(start);
             }
         }
-        if (!accepted)
+        if (pending.size)
             throw new RangeError('Unreachable vertex targets (no descent)');
     }
     throw new RangeError('Unreachable vertex targets (iteration budget)');

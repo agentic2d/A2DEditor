@@ -1,3 +1,4 @@
+import { boneDeformerId } from './skeleton';
 import type { EditorDocument } from '../../model/src/document';
 import { skeletonGeometry } from './skeleton';
 import { documentCascadeRig } from './document-cascade';
@@ -21,18 +22,7 @@ export function posedSkeletonGeometry(doc: EditorDocument, values: Readonly<Reco
         if (cached)
             return cached;
         const bone = doc.authoring!.bones.find((b) => b.id === id)!;
-        const conventional = `DeformSkel_${bone.id.replace(/[^\p{L}\p{N}_]/gu, '')}`;
-        const role = (bone.role ?? '').toUpperCase();
-        const automatic = ['UPPER_BODY', 'LOWER_BODY'].includes(role)
-            ? current.has('DeformSkelTorso')
-                ? 'DeformSkelTorso'
-                : undefined
-            : current.has(conventional)
-                ? conventional
-                : ['THIGH', 'SHIN', 'FOOT', 'LEG', 'CALF'].includes(role) && current.has('DeformLegs')
-                    ? 'DeformLegs'
-                    : undefined;
-        const nativeId = bone.deformerId ?? automatic;
+        const nativeId = boneDeformerId(bone, current);
         let carry: (point: Point) => Point;
         if (nativeId) {
             const r = rest.get(nativeId), p = current.get(nativeId);

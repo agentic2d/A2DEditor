@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import type { EditorWorkspace } from '../../../packages/edit/src/workspace';
+import type { EditorWorkspace, WorkspaceSnapshot } from '../../../packages/edit/src/workspace';
 import { tr } from './i18n';
-export function EditMenu({ workspace }: {
+export function EditMenu({ workspace, snapshot, }: {
     workspace: EditorWorkspace;
+    snapshot: WorkspaceSnapshot;
 }) {
     const menu = useRef<HTMLDetailsElement>(null);
-    const snapshot = workspace.inspect();
     const perform = (redo: boolean) => {
         const state = workspace.inspect();
         if (redo ? state.redoBranches.length === 1 : state.canUndo) {

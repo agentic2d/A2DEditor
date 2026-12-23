@@ -1,3 +1,4 @@
+import { moveManyVertices } from './multi-vertex';
 import { morphReferenceResponse } from '../../eval/src/morph-reference-response';
 import { resolveObjectBlendDeltas } from '../../eval/src/object-blend';
 import { inverseGlueTarget } from '../../eval/src/glue-inverse';
@@ -25,6 +26,12 @@ export function moveVertex(doc: EditorDocument, parameters: Readonly<Record<stri
     const corners = gridCorners(mesh.grid, values);
     if (!corners || corners.length !== 1 || corners[0]!.weight !== 1)
         throw new RangeError('Select an exact keyform before editing');
+    const a = doc.authoring;
+    if (a?.nativeCascade?.bindings.some((b) => b.meshId === meshId) &&
+        a.skeletonEnabled !== false &&
+        (a.skins?.some((s) => s.meshId === meshId) ||
+            a.bones.some((b) => b.drawableIds.includes(meshId))))
+        return moveManyVertices(doc, parameters, meshId, [{ vertex, target }], inverseMode);
     const glue = inverseGlueTarget(doc, values, meshId, vertex, target);
     if (glue) {
         const moved = moveVertex(glue.document, parameters, meshId, vertex, glue.target, inverseMode);

@@ -236,3 +236,62 @@ export function pasteMotionKeys(clip: MotionClip, keys: readonly {
 function basicKey(time: number, value: number): MotionKey {
     return { time, value, interpolation: 'linear', outHandle: [1 / 3, 0], inHandle: [1 / 3, 0] };
 }
+export function motionKeyTimes(refs: readonly MotionKeyRef[]) {
+    const result = new Map<string, Set<number>>();
+    for (const { parameterId, time } of refs) {
+        let times = result.get(parameterId);
+        if (!times)
+            result.set(parameterId, (times = new Set()));
+        times.add(time);
+    }
+    return result;
+}
+export function curveKeyDrag(clip: MotionClip, refs: MotionKeyRef[], parameters: readonly {
+    id: string;
+    min: number;
+    max: number;
+}[]) {
+    const ranges = new Map(parameters.map((p) => [p.id, p]));
+    const times = motionKeyTimes(refs);
+    let first = clip.duration, last = 0;
+    for (const { time } of refs) {
+        first = Math.min(first, time);
+        last = Math.max(last, time);
+    }
+    const tracks = clip.curves.map((curve) => {
+        const set = times.get(curve.parameterId);
+        if (!set)
+            return null;
+        const moving = curve.keys.filter((k) => set.has(k.time));
+        if (moving.length !== set.size)
+            throw new RangeError('Motion key selection not found');
+        return {
+            moving,
+            stationary: curve.keys.filter((k) => !set.has(k.time)),
+            range: ranges.get(curve.parameterId)!,
+        };
+    });
+    if (tracks.filter(Boolean).length !== times.size)
+        throw new RangeError('Motion curve not found');
+    return (dt: number, dv: number) => {
+        const shift = Math.max(-first, Math.min(clip.duration - last, dt));
+        const selection: MotionKeyRef[] = [];
+        let changed = false;
+        const curves = clip.curves.map((curve, i) => {
+            const track = tracks[i];
+            if (!track)
+                return curve;
+            const { min, max } = track.range;
+            const moved = track.moving.map((key) => {
+                const time = Math.max(0, Math.min(clip.duration, key.time + shift));
+                const value = Math.max(min, Math.min(max, key.value + dv * (max - min)));
+                if (time !== key.time || value !== key.value)
+                    changed = true;
+                selection.push({ parameterId: curve.parameterId, time });
+                return { ...key, time, value };
+            });
+            return { ...curve, keys: normalized([...track.stationary, ...moved]) };
+        });
+        return { clip: changed ? { ...clip, curves } : clip, selection };
+    };
+}

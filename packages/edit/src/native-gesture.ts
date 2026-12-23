@@ -1,3 +1,6 @@
+import { bezierBlendFrame } from './bezier-blend-frame';
+import { defaultHandleLength, rotationHandlePatch, rotationGuideFrame, type RotationDragMode, } from './rotation-guide-frame';
+import type { CascadeForm } from '../../model/src/native-cascade';
 import type { EditorDocument } from '../../model/src/document';
 import type { EditCommand } from './commands/types';
 import { documentCascadeRig } from '../../eval/src/document-cascade';
@@ -11,9 +14,8 @@ export function nativeGestureFrame(doc: EditorDocument, id: string, cell: number
         node.grid.axes.forEach((axis, i) => {
             values[axis.parameterId] = axis.keys[node.grid.cells[cell]!.coordinate[i]!]!;
         });
-    const rig = documentCascadeRig(doc, values)!;
     const parent = node.parentId
-        ? evaluateNativeRigWorlds(rig, values).worlds.get(node.parentId)
+        ? evaluateNativeRigWorlds(documentCascadeRig(doc, values, false)!, values).worlds.get(node.parentId)
         : undefined;
     const toWorld = (p: readonly number[]): readonly [
         number,
@@ -39,12 +41,12 @@ export function nativeGestureFrame(doc: EditorDocument, id: string, cell: number
             throw new RangeError('Cannot invert native parent at pointer');
         return result.local;
     };
-    return { node, form: node.grid.cells[cell]!.form, values, toWorld, toLocal };
+    return { node, form: node.grid.cells[cell]!.form, values, parent, toWorld, toLocal };
 }
 export function nativeGestureCommand(doc: EditorDocument, id: string, cell: number, kind: 'point' | 'origin' | 'angle', index: number, target: readonly [
     number,
     number
-], parameters: Readonly<Record<string, number>>): EditCommand {
+], parameters: Readonly<Record<string, number>>, mode: RotationDragMode = 'rotate'): EditCommand {
     const frame = nativeGestureFrame(doc, id, cell, parameters), form = structuredClone(frame.form);
     if (kind === 'point') {
         if (frame.node.type !== 'warp' ||
@@ -60,13 +62,11 @@ export function nativeGestureCommand(doc: EditorDocument, id: string, cell: numb
     else {
         if (frame.node.type !== 'rotation')
             throw new RangeError('Expected native rotation');
-        const origin = form.origin ?? [0, 0], p = frame.toLocal(target, [origin[0]!, origin[1]!]);
+        const origin = [form.origin?.[0] ?? 0, form.origin?.[1] ?? 0] as const;
         if (kind === 'origin')
-            form.origin = [...p];
+            form.origin = frame.toLocal(target, origin);
         else
-            form.angleDegrees =
-                (Math.atan2(p[1] - origin[1]!, p[0] - origin[0]!) * 180) / Math.PI -
-                    (frame.node.baseAngle ?? 0);
+            Object.assign(form, rotationHandlePatch(origin, rotationGuideFrame(origin, frame.parent).toLocal(target), frame.node.baseAngle ?? 0, form.angleDegrees ?? 0, frame.node.handleLength ?? defaultHandleLength, mode));
     }
     const cascade = doc.authoring!.nativeCascade!;
     return {
@@ -84,4 +84,33 @@ export function nativeGestureCommand(doc: EditorDocument, id: string, cell: numb
                 }),
         },
     };
+}
+export function additiveGeometryCommand(id: string, bindingId: string, index: number, form: CascadeForm, patch: CascadeForm): EditCommand {
+    return {
+        type: 'morph.patch_key',
+        target: { kind: 'native', id },
+        bindingId,
+        index,
+        form: { ...form, ...patch },
+    };
+}
+export function additivePointCommand(doc: EditorDocument, id: string, bindingId: string, index: number, point: number, target: readonly [
+    number,
+    number
+], parameters: Readonly<Record<string, number>>): EditCommand {
+    const frame = nativeGestureFrame(doc, id, 0, parameters, 'evaluated');
+    const form = frame.node.blendShapes?.find((b) => b.id === bindingId)?.forms[index];
+    if (!form?.controlPoints ||
+        frame.node.geometryOverrides ||
+        point < 0 ||
+        point * 2 + 1 >= form.controlPoints.length)
+        throw new RangeError('Invalid additive point');
+    const { weight, visiblePoints } = bezierBlendFrame(doc, id, parameters, bindingId, index);
+    const i = 2 * point;
+    const seed = [visiblePoints[i]!, visiblePoints[i + 1]!] as const;
+    const next = frame.toLocal(target, seed);
+    const cp = [...form.controlPoints];
+    for (const axis of [0, 1] as const)
+        cp[i + axis] = cp[i + axis]! + (next[axis] - seed[axis]) / weight;
+    return additiveGeometryCommand(id, bindingId, index, form, { controlPoints: cp });
 }

@@ -211,7 +211,7 @@ export const materialCommands = [
                 return file;
             }));
             let sequence = 0;
-            const ids = new Set([...library.folders, ...library.items].map((e) => e.id));
+            const ids = new Set([...library.folders, ...library.items, ...(document.textures ?? [])].map((e) => e.id));
             const nextId = () => {
                 let id: string;
                 do {

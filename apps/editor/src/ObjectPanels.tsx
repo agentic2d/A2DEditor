@@ -1,19 +1,14 @@
+import { CreationItems, type Creation } from './ObjectCreation';
 import { createPortal } from 'react-dom';
-import { tr } from './i18n';
+import { deformerLabels, tr } from './i18n';
 import { deleteNativeChain } from '../../../packages/edit/src/hierarchy-chain-delete';
 import { hierarchyChains } from '../../../packages/edit/src/hierarchy-chains';
 import { hierarchySearch } from '../../../packages/edit/src/hierarchy-search';
 import { reparentHierarchy } from '../../../packages/edit/src/hierarchy-parent';
 import { selectHierarchyRows } from '../../../packages/edit/src/hierarchy-selection';
-import { RememberedGroup } from './RememberedGroup';
-import { SkeletonUtilities } from './SkeletonUtilities';
-import { SkeletonPanel } from './SkeletonPanel';
-import { NativeFormFields } from './NativeFormFields';
-import { NativeDeformerPanel } from './NativeDeformerPanel';
-import { RigDetails } from './RigDetails';
-import { useRef, useState } from 'react';
+import { ObjectInspector } from './ObjectInspector';
+import { useEffect, useRef, useState } from 'react';
 import { hierarchyRows } from '../../../packages/edit/src/hierarchy-rows';
-import { objectProperties, editableProperty, setObjectProperty, } from '../../../packages/edit/src/object-properties';
 import type { EditorKernel } from '../../../packages/edit/src/kernel';
 import type { EditorDocument } from '../../../packages/model/src/document';
 import type { useSession } from './useSession';
@@ -44,10 +39,11 @@ function rowDetails(row: Row) {
         .filter(Boolean)
         .join(' · ');
 }
-export function ObjectPanels({ document: doc, interaction, kernel, propertiesHost, }: {
+export function ObjectPanels({ document: doc, interaction, kernel, propertiesHost, openCreation, }: {
     document: EditorDocument;
     kernel: EditorKernel;
     propertiesHost: HTMLElement;
+    openCreation: (request: Creation) => void;
     interaction: ReturnType<typeof useSession>;
 }) {
     const anchor = useRef<string | null>(null);
@@ -57,6 +53,32 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
         id: string;
         title: string;
     } | null>(null);
+    const [adding, setAdding] = useState(false);
+    const popup = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!adding && !menu)
+            return;
+        const dismiss = (e: Event) => {
+            if (!popup.current?.contains(e.target as Node)) {
+                setAdding(false);
+                setMenu(null);
+            }
+        };
+        const escape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setMenu(null);
+                setAdding(false);
+            }
+        };
+        document.addEventListener('keydown', escape);
+        document.addEventListener('pointerdown', dismiss);
+        document.addEventListener('focusin', dismiss);
+        return () => {
+            document.removeEventListener('keydown', escape);
+            document.removeEventListener('pointerdown', dismiss);
+            document.removeEventListener('focusin', dismiss);
+        };
+    }, [adding, menu]);
     const carried = useRef<{
         id: string;
         title: string;
@@ -127,7 +149,6 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
         ['物理配置', physics],
         [tr('Bone hierarchy'), bones],
     ];
-    const names = new Map(trees.flatMap(([, rows]) => rows.map((row) => [row.id, row.name ?? row.id] as const)));
     function tree(title: string, input: Row[]) {
         const chains = title === relationsTitle ? hierarchyChains(input) : [];
         const hidden = compact && !query.trim() ? new Set(chains.flatMap((c) => c.slice(1))) : new Set<string>();
@@ -206,7 +227,9 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
         <div className="object-tree" role="tree" aria-label={title} aria-multiselectable="true">
           {rows.map((row, index) => {
                 const detail = rowDetails(row);
-                return (<div className="object-tree-row" style={{ paddingInlineStart: `${row.depth * 16}px` }} key={row.id} role="treeitem" aria-level={row.depth + 1} aria-selected={state.selection.includes(row.id)} aria-expanded={parents.has(row.id) ? !isCollapsed(row.id) : undefined}>
+                const label = deformerLabels[row.type];
+                const badge = label ?? `(${row.type})`;
+                return (<div className="object-tree-row" style={{ paddingInlineStart: `min(${row.depth * 14}px, 40%)` }} key={row.id} role="treeitem" aria-level={row.depth + 1} aria-selected={state.selection.includes(row.id)} aria-expanded={parents.has(row.id) ? !isCollapsed(row.id) : undefined}>
                 {parents.has(row.id) ? (<button className="object-tree-disclosure" tabIndex={-1} aria-label={`折叠展开 ${row.id}`} disabled={Boolean(visible)} onClick={() => branch(row.id)}>
                     {isCollapsed(row.id) ? '▸' : '▾'}
                   </button>) : (<span aria-hidden="true" className="object-tree-disclosure"/>)}
@@ -273,7 +296,7 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
                         ? focus[title]
                         : rows[0]?.id) === row.id
                         ? 0
-                        : -1} onFocus={() => setFocus((old) => ({ ...old, [title]: row.id }))} aria-pressed={state.selection.includes(row.id)} className="object-tree-select" aria-label={`${row.name ?? row.id} (${row.type})`} title={tr('Select object details', { id: row.id, type: row.type })} aria-description={detail || undefined} onClick={(event) => choose(row.id, event.shiftKey, event.ctrlKey || event.metaKey)} onKeyDown={(event) => {
+                        : -1} onFocus={() => setFocus((old) => ({ ...old, [title]: row.id }))} aria-pressed={state.selection.includes(row.id)} className="object-tree-select" aria-label={`${row.name ?? row.id} ${badge}`} title={tr('Select object details', { id: row.id, type: label ?? row.type })} aria-description={detail || undefined} onClick={(event) => choose(row.id, event.shiftKey, event.ctrlKey || event.metaKey)} onKeyDown={(event) => {
                         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
                             event.preventDefault();
                             const hasChildren = parents.has(row.id), collapsedRow = isCollapsed(row.id);
@@ -332,8 +355,8 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
                   {detail && (<span className="object-tree-detail" aria-hidden="true">
                       {detail}
                     </span>)}
-                  <span className="object-type-badge">({row.type})</span>
-                  {compact && !query.trim() && chains.find((c) => c[0] === row.id) && (<span className="object-tree-chain" aria-label={`链 ${row.id}`}>
+                  <span className="object-type-badge">{badge}</span>
+                  {compact && !query.trim() && chains.find((c) => c[0] === row.id) && (<span className="object-tree-chain" aria-label={tr('Deformer hierarchy {id}', { id: row.id })}>
                       {' '}
                       →{' '}
                       {chains
@@ -347,26 +370,31 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
         </div>
       </section>);
     }
-    const records = state.selection.map((id) => objectProperties(doc, id));
-    const keys = records.length
-        ? Object.keys(records[0]!).filter((key) => records.every((r) => key in r))
-        : [];
-    const selected = records.length === 1 ? records[0] : undefined;
-    const isNative = String(selected?.type).startsWith('native-');
-    const meshId = selected?.type === 'mesh' ? state.selection[0] : undefined;
-    const vertex = meshId && state.vertex?.meshId === meshId ? state.vertex : null;
-    const topology = meshId && state.topology?.meshId === meshId ? state.topology : null;
-    const partId = meshId ? appearances.get(meshId)?.partId : undefined;
-    const deformerId = meshId && nativeParents.has(meshId) ? nativeParents.get(meshId) : selected?.parentId;
-    const showSkeleton = !records.length || records.some((record) => record.type === 'mesh' || record.type === 'bone');
+    const create = (kind: Creation['kind']) => {
+        setAdding(false);
+        setMenu(null);
+        openCreation({ kind, anchor: menu?.id });
+    };
     const openProperties = () => {
         window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'properties' }));
         requestAnimationFrame(() => {
-            (inspector.current?.querySelector<HTMLElement>('input:enabled') ?? inspector.current)?.focus();
+            (inspector.current?.querySelector<HTMLElement>('input:enabled:not([type=checkbox])') ??
+                inspector.current)?.focus();
         });
     };
-    return (<div className="object-panels">
+    return (<div className="object-panels hierarchy-panel">
       <div className="object-tree-search">
+        <div className="object-create-menu" ref={adding ? popup : undefined}>
+          <button type="button" title={tr('New object')} aria-label={tr('New object')} aria-haspopup="menu" aria-expanded={adding} disabled={state.locked} onClick={() => {
+            setMenu(null);
+            setAdding(!adding);
+        }}>
+            ＋
+          </button>
+          {adding && (<div role="menu" aria-label={tr('New object')}>
+              <CreationItems open={create} locked={state.locked}/>
+            </div>)}
+        </div>
         <input aria-label={tr('Hierarchy search')} placeholder={tr('Hierarchy search')} value={query} onChange={(e) => setQuery(e.target.value)}/>
         <button type="button" title={tr('Expand all hierarchy branches')} aria-label={tr('Expand all hierarchy branches')} onClick={() => setCollapsed(new Set())}>
           ⊞
@@ -376,20 +404,19 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
         ]))}>
           ⊟
         </button>
+        <button type="button" className="open-object-properties" title={tr('View properties')} aria-label={tr('View properties')} disabled={!state.selection.length} onClick={openProperties}>
+          ⓘ
+        </button>
       </div>
-      {state.selection.length > 0 && (<button type="button" className="open-object-properties" onClick={openProperties}>
-          {tr('View properties')}
-        </button>)}
-      {menu && (<div role="menu" aria-label="对象树菜单" onKeyDown={(e) => {
-                if (e.key === 'Escape')
-                    setMenu(null);
-            }}>
+      {menu && (<div role="menu" ref={popup} key={menu.id} className="hierarchy-context-menu" aria-label={tr('Object tree menu')}>
+          <strong title={menu.id}>{menu.id}</strong>
           <button role="menuitem" onClick={() => {
                 setMenu(null);
                 openProperties();
             }}>
             {tr('View properties')}
           </button>
+          <CreationItems open={create} locked={state.locked}/>
           <button role="menuitem" disabled={state.locked ||
                 ![tr('Model object hierarchy'), relationsTitle, tr('Bone hierarchy')].includes(menu.title)} onClick={() => {
                 try {
@@ -441,7 +468,7 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
                         setError(String(e));
                     }
                 }}>
-                  删除当前变形器（保留子级）
+                  {tr('Delete current deformer')}
                 </button>
                 <button role="menuitem" disabled={state.locked} onClick={() => {
                     try {
@@ -456,128 +483,17 @@ export function ObjectPanels({ document: doc, interaction, kernel, propertiesHos
                         setError(String(e));
                     }
                 }}>
-                  删除整条变形链（保留外部子级）
+                  {tr('Delete compact deformer hierarchy')}
                 </button>
               </>)}
           <button role="menuitem" onClick={() => setMenu(null)}>
             关闭菜单
           </button>
         </div>)}
-      {trees.map(([title, rows]) => (rows.length > 0 ? tree(title, rows) : null))}
-      {createPortal(<div className="object-panels">
-          <section ref={inspector} tabIndex={-1} className="object-inspector" aria-label={tr('Object properties')}>
-            <h3>{tr('Object properties')}</h3>
-            {selected && (<div className="object-inspector-context">
-                <strong>{names.get(state.selection[0]!) ?? selected.id}</strong>
-                <span className="object-type-badge">{selected.type}</span>
-                {meshId && (<span>
-                    {tr('Object part context', {
-                        name: partId ? (names.get(partId) ?? partId) : tr('No object parent'),
-                    })}
-                  </span>)}
-                {meshId && (<span>
-                    {tr('Object deformer context', {
-                        name: typeof deformerId === 'string'
-                            ? (names.get(deformerId) ?? deformerId)
-                            : tr('No object parent'),
-                    })}
-                  </span>)}
-                {vertex && <span>{tr('Selected vertex', { index: vertex.index })}</span>}
-                {!!topology?.elements.length && (<span>{tr('Selected mesh elements', { count: topology.elements.length })}</span>)}
-              </div>)}
-            {records.length > 1 && (<p>{tr('Multiple selected objects', { count: records.length })}</p>)}
-            {!!records.length &&
-                records.every((r) => ['mesh', 'rotation', 'part'].includes(String(r.type))) && (<button disabled={state.locked} onClick={() => {
-                    try {
-                        kernel.executeInput(kernel.inspect().revision, records.map((r) => r.type === 'part'
-                            ? { type: 'part.remove', partId: r.id }
-                            : { type: 'node.remove', nodeId: r.id }));
-                        setError('');
-                    }
-                    catch (error) {
-                        setError(String(error));
-                    }
-                }}>
-                  删除所选对象
-                </button>)}
-            {error && (<p id="object-property-feedback" role="alert">
-                {error}
-              </p>)}
-            {!records.length ? (<p>未选择对象</p>) : (<dl>
-                {keys.map((key) => {
-                    const values = records.map((r) => JSON.stringify((r as Record<string, unknown>)[key]));
-                    return (<div key={key}>
-                      <dt>{key}</dt>
-                      <dd>
-                        {records.every((r) => !r.editing && editableProperty(r.type, key)) ? (<input key={`${state.documentRevision}:${state.selection.join(',')}:${key}`} aria-label={key} disabled={state.locked} aria-describedby={error ? 'object-property-feedback' : undefined} type={typeof records[0]![key] === 'number' ? 'number' : 'text'} step="any" placeholder={values.every((v) => v === values[0]) ? '' : '混合值'} defaultValue={values.every((v) => v === values[0]) ? String(records[0]![key]) : ''} onKeyDown={(e) => {
-                                if (e.key === 'Escape') {
-                                    e.currentTarget.value = values.every((v) => v === values[0])
-                                        ? String(records[0]![key])
-                                        : '';
-                                    e.currentTarget.dataset.cancel = 'true';
-                                    e.currentTarget.blur();
-                                }
-                                if (e.key === 'Enter')
-                                    e.currentTarget.blur();
-                            }} onFocus={(e) => {
-                                setError('');
-                                e.currentTarget.dataset.revision = String(kernel.inspect().revision);
-                            }} onBlur={(e) => {
-                                if (e.currentTarget.dataset.cancel) {
-                                    delete e.currentTarget.dataset.cancel;
-                                    return;
-                                }
-                                if (values.every((v) => v === values[0]) &&
-                                    e.currentTarget.value === String(records[0]![key]))
-                                    return;
-                                if (!e.currentTarget.value.trim() &&
-                                    !values.every((v) => v === values[0]))
-                                    return;
-                                if (!e.currentTarget.value.trim() &&
-                                    typeof records[0]![key] !== 'string') {
-                                    setError('请输入有效属性值');
-                                    return;
-                                }
-                                try {
-                                    if (Number(e.currentTarget.dataset.revision) !==
-                                        kernel.inspect().revision)
-                                        throw new Error('文档已更改，请重新输入');
-                                    const raw = e.currentTarget.value;
-                                    if (raw === '' && !values.every((v) => v === values[0]))
-                                        return;
-                                    const original = records[0]![key];
-                                    if (typeof original === 'boolean' &&
-                                        !['true', 'false'].includes(raw))
-                                        throw new Error('请输入 true 或 false');
-                                    setObjectProperty(kernel, state.selection, key, typeof original === 'number'
-                                        ? Number(raw)
-                                        : typeof original === 'boolean'
-                                            ? raw === 'true'
-                                            : raw);
-                                    setError('');
-                                }
-                                catch (error) {
-                                    setError(String(error));
-                                }
-                            }}/>) : values.every((v) => v === values[0]) ? (values[0]) : ('混合值')}
-                      </dd>
-                    </div>);
-                })}
-              </dl>)}
-            {isNative && (<RememberedGroup id="forms" title={tr('Keyform properties')}>
-                <NativeFormFields key={state.selection.join(',')} kernel={kernel} document={doc} interaction={interaction}/>
-              </RememberedGroup>)}
-            {(isNative || selected?.type === 'physics') && (<RigDetails key={state.selection[0]} kernel={kernel} document={doc} interaction={interaction}/>)}
-          </section>
-          <RememberedGroup id="native-deformers" title={tr('Native deformers')}>
-            <NativeDeformerPanel kernel={kernel} document={doc} interaction={interaction}/>
-          </RememberedGroup>
-          {showSkeleton && (<RememberedGroup id="skeleton" title={tr('Skeleton binding and weights')}>
-              <SkeletonPanel key={state.selection.join(',')} kernel={kernel} document={doc} interaction={interaction}/>
-            </RememberedGroup>)}
-          {(meshId || selected?.type === 'bone' || (!records.length && bones.length > 0)) && (<RememberedGroup id="poses" title={tr('Pose and weight advanced tools')}>
-              <SkeletonUtilities kernel={kernel} document={doc} interaction={interaction}/>
-            </RememberedGroup>)}
-        </div>, propertiesHost)}
+      {error && <p role="alert">{error}</p>}
+      <div className="hierarchy-list" role="region" aria-label={tr('Hierarchy list')}>
+        {trees.map(([title, rows]) => (rows.length > 0 ? tree(title, rows) : null))}
+      </div>
+      {createPortal(<ObjectInspector inspector={inspector} kernel={kernel} document={doc} interaction={interaction}/>, propertiesHost)}
     </div>);
 }

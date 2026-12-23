@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { interpolationLabels } from './timeline-display';
+import { useState, type ReactNode } from 'react';
 import type { MotionKey } from '../../../packages/model/src/motion';
 import { tr } from './i18n';
-export function TimelineKeyInspector({ name, frame, duration, onApply, }: {
+export function TimelineKeyInspector({ name, frame, actions, duration, onApply, }: {
     name: string;
     frame: MotionKey;
+    actions: ReactNode;
     duration: number;
     onApply: (frame: MotionKey) => void;
 }) {
@@ -26,7 +28,9 @@ export function TimelineKeyInspector({ name, frame, duration, onApply, }: {
       <label>
         {tr('Selected key interpolation')}
         <select value={interpolation} onChange={(e) => setInterpolation(e.target.value as MotionKey['interpolation'])}>
-          {(['linear', 'stepped', 'inverse-stepped', 'bezier'] as const).map((mode) => (<option key={mode}>{mode}</option>))}
+          {(['linear', 'stepped', 'inverse-stepped', 'bezier'] as const).map((mode) => (<option key={mode} value={mode}>
+              {interpolationLabels[mode]}
+            </option>))}
         </select>
       </label>
       <button type="submit" disabled={Number(time) === frame.time &&
@@ -34,5 +38,6 @@ export function TimelineKeyInspector({ name, frame, duration, onApply, }: {
             interpolation === frame.interpolation}>
         {tr('Apply key changes')}
       </button>
+      {actions}
     </form>);
 }

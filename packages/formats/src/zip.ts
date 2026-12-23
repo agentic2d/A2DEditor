@@ -10,9 +10,9 @@ const decoder = new TextDecoder('utf-8', { fatal: true }), encoder = new TextEnc
 export function safePath(path: string): void {
     if (!path ||
         path.length > 240 ||
-        !/^[-a-zA-Z0-9_./]+$/.test(path) ||
+        (!/^[-a-zA-Z0-9_./]+$/.test(path) && !/^[-\p{L}\p{M}\p{N}_./ ()]+\.png$/iu.test(path)) ||
         path.startsWith('/') ||
-        path.split('/').some((p) => !p || p === '.' || p === '..'))
+        path.split('/').some((p) => !p || p.trim() !== p || p === '.' || p === '..'))
         throw new RangeError('Unsafe ZIP path');
 }
 export { crc32 };

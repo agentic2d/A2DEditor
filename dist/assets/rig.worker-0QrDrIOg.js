@@ -27,36 +27,36 @@
         return i;
     }
     function el(n) {
-        const i = n.filter(g => g.role === "FACE"), s = $o(i), h = Bo(s), o = Math.fround, l = n.filter(g => (g.opaquePixels ?? 1) > 0), d = g => { const w = Math.max(1, o(g.reduce((x, p) => x + (p.opaquePixels ?? 1), 0))); return [0, 1].map(x => o(o(g.reduce((p, A) => { const M = x === 0 ? A.centroidX ?? Bo(A.bounds)[0] : A.centroidY ?? Bo(A.bounds)[1]; return p + o(M * (A.opaquePixels ?? 1)); }, 0)) / w)); }, c = o(s.right - s.left), $ = [];
+        const i = n.filter(g => g.role === "FACE"), s = $o(i), h = Bo(s), o = Math.fround, l = n.filter(g => (g.opaquePixels ?? 1) > 0), d = g => { const w = Math.max(1, o(g.reduce((m, p) => m + (p.opaquePixels ?? 1), 0))); return [0, 1].map(m => o(o(g.reduce((p, A) => { const M = m === 0 ? A.centroidX ?? Bo(A.bounds)[0] : A.centroidY ?? Bo(A.bounds)[1]; return p + o(M * (A.opaquePixels ?? 1)); }, 0)) / w)); }, u = o(s.right - s.left), $ = [];
         for (const [g, w] of [["EYEWHITE", 6], ["IRIDES", 5], ["EYELASH", 4], ["EYEBROW", 3], ["CLOSED_EYE", 2], ["EAR", 1]]) {
-            const x = l.filter(B => B.role === g);
-            if (x.length < 2)
+            const m = l.filter(B => B.role === g);
+            if (m.length < 2)
                 continue;
-            const p = x.filter(B => B.side && B.side !== "NONE"), A = p.filter(B => B.side === "LEFT"), M = p.filter(B => B.side === "RIGHT");
-            let N;
+            const p = m.filter(B => B.side && B.side !== "NONE"), A = p.filter(B => B.side === "LEFT"), M = p.filter(B => B.side === "RIGHT");
+            let z;
             if (A.length && M.length)
-                N = [d(A), d(M)];
+                z = [d(A), d(M)];
             else {
                 if (p.length)
                     continue;
                 {
-                    const B = x.map(V => [V.centroidX ?? Bo(V.bounds)[0], V.centroidY ?? Bo(V.bounds)[1]]).sort((V, J) => V[0] - J[0]);
-                    N = [B[0], B.at(-1)];
+                    const B = m.map(V => [V.centroidX ?? Bo(V.bounds)[0], V.centroidY ?? Bo(V.bounds)[1]]).sort((V, J) => V[0] - J[0]);
+                    z = [B[0], B.at(-1)];
                 }
             }
-            N.sort((B, V) => B[0] - V[0]);
-            const _e = o(N[1][0] - N[0][0]);
-            if (_e < o(c * o(.08)))
+            z.sort((B, V) => B[0] - V[0]);
+            const _e = o(z[1][0] - z[0][0]);
+            if (_e < o(u * o(.08)))
                 continue;
-            const Q = o(Math.atan2(o(N[1][1] - N[0][1]), _e) * 180 / Math.PI);
-            Math.abs(Q) > 45 || $.push({ degrees: Q, weight: o(w * Math.max(.2, Math.min(1, o(_e / Math.max(c, 1))))) });
+            const Q = o(Math.atan2(o(z[1][1] - z[0][1]), _e) * 180 / Math.PI);
+            Math.abs(Q) > 45 || $.push({ degrees: Q, weight: o(w * Math.max(.2, Math.min(1, o(_e / Math.max(u, 1))))) });
         }
         if (!$.length) {
-            const g = l.filter(x => ["EYEWHITE", "IRIDES", "EYELASH", "CLOSED_EYE", "EYEBROW"].includes(x.role)), w = l.filter(x => ["MOUTH", "TEETH", "TONGUE", "NOSE"].includes(x.role));
+            const g = l.filter(m => ["EYEWHITE", "IRIDES", "EYELASH", "CLOSED_EYE", "EYEBROW"].includes(m.role)), w = l.filter(m => ["MOUTH", "TEETH", "TONGUE", "NOSE"].includes(m.role));
             if (g.length && w.length) {
-                const x = d(g), p = d(w), A = o(p[1] - x[1]);
+                const m = d(g), p = d(w), A = o(p[1] - m[1]);
                 if (A >= o(o(s.bottom - s.top) * o(.08))) {
-                    const M = o(Math.atan2(-o(p[0] - x[0]), A) * 180 / Math.PI);
+                    const M = o(Math.atan2(-o(p[0] - m[0]), A) * 180 / Math.PI);
                     Math.abs(M) <= 45 && $.push({ degrees: M, weight: 1 });
                 }
             }
@@ -66,7 +66,7 @@
             $.sort((A, M) => A.degrees - M.degrees);
             const g = o(o($.reduce((A, M) => A + M.weight, 0)) * .5);
             let w = 0;
-            const x = $.find(A => (w = o(w + A.weight), w >= g)).degrees, p = $.filter(A => Math.abs(o(A.degrees - x)) <= 12);
+            const m = $.find(A => (w = o(w + A.weight), w >= g)).degrees, p = $.filter(A => Math.abs(o(A.degrees - m)) <= 12);
             f = o(o(p.reduce((A, M) => A + o(M.degrees * M.weight), 0)) / Math.max(o(1e-4), o(p.reduce((A, M) => A + M.weight, 0)))), Math.abs(f) < .25 && (f = 0), f = Math.max(-45, Math.min(45, f));
         }
         return new af(Math.max(-45, Math.min(45, f)), ...h);
@@ -92,7 +92,7 @@
     }
     const sf = { faceTurn: 11.2, faceTurnBase: 2, faceTilt: 6.2, faceLift: 1.8, faceArch: 4, faceCorner: 100, faceOutsideFollow: 1.8, yawEase: 32, pitchEase: 22, featurePlane: 5, headShellTurn: .9, headShellCrown: .4, headShellTilt: .8, faceContour: 1.8, faceLeanDown: 12, faceLeanUp: 8, displacementShift: 5.5, displacementNarrow: 15, displacementTilt: 5, displacementTwist: 3, eyeFarShrink: 8.5, eyeNearGrow: 1.2, eyeShift: 2, eyeTilt: 8, eyeLidCurve: 3, eyeTiltStretch: 7, irisShift: 5.5, irisKeepWidth: 5, irisTilt: 3.5, gazeX: 10, gazeY: 8.5, blinkDepth: 38, blinkCorner: 34, eyelashSquash: 88, irisJellyStretch: 11, irisJellySquash: 4.5, browLift: 12, browFarShrink: 10.5, browNearGrow: 1.8, browShift: 1.8, browTilt: 10.5, mouthSmile: 10.5, mouthSmileBase: 1.8, mouthFormWiden: 7, mouthClosedNarrow: 8, mouthSeam: 48, teethFade: 15, mouthShift: 5.8, mouthCornerLag: 8.5, mouthNearLag: 3.5, mouthTurnArch: 6, mouthTilt: 13, noseShift: 10.5, noseTilt: 10, earFade: 48, earFarShrink: 28, earShift: 3.5, frontHairTurn: 2, frontHairTilt: .6, frontHairPerspective: 10, backHairTurn: 1.8, frontHairSway: 12, frontHairCurl: 3, backHairSway: 10, backHairCurl: 2.5, hairRollHold: 80, turnDegrees: 12, armSwingDegrees: 4, hipShift: 2.5, turnFade: .5, sink: 3.5, rise: 1.2, kneesIn: 35, kneesInRest: 10, openShorten: 1.5, openWiden: 2, standStretch: 1.5, standNarrow: 1.5, leanDegrees: 28, leanBackDegrees: 12, pelvisShare: 30, headGrow: 15, chestGrow: 8, bodyShrink: 6, legShrink: 10, bodyZDegrees: 3, breathLift: 3, breathWiden: 2.5, torsoDepth: 70, turnCameraDistance: 3, leanCameraDistance: 9 };
     class r1 {
-        constructor(i, s, h, o, l, d, c, $, f, g) { this.face = i, this.centerX = s, this.centerY = h, this.radiusX = o, this.radiusY = l, this.eyeLineY = d, this.noseLineY = c, this.mouthLineY = $, this.chinX = f, this.chinY = g; }
+        constructor(i, s, h, o, l, d, u, $, f, g) { this.face = i, this.centerX = s, this.centerY = h, this.radiusX = o, this.radiusY = l, this.eyeLineY = d, this.noseLineY = u, this.mouthLineY = $, this.chinX = f, this.chinY = g; }
         face;
         centerX;
         centerY;
@@ -103,28 +103,28 @@
         mouthLineY;
         chinX;
         chinY;
-        static from(i) { const s = el(i), h = i.filter(J => (J.opaquePixels ?? 1) > 0).map(J => ({ ...J, bounds: s.boundsToAligned(J.bounds) })), o = Xi.from(s.boundsToAligned($o(i.filter(J => J.role === "FACE")))), l = J => { const ve = h.filter(G => J.includes(G.role)); return ve.length ? Xi.from($o(ve)) : void 0; }, d = ["EYEWHITE", "EYELASH", "EYE_CLOSE"], c = h.filter(J => d.includes(J.role)), $ = c.length ? c : h.filter(J => J.role === "IRIDES"), f = [...new Set($.map(J => J.side))].map(J => { const ve = Xi.from($o([...$.filter(G => G.side === J), ...h.filter(G => G.role === "IRIDES" && G.side === J)])); return new Xi(ve.left - 4, ve.top - 4, ve.right + 4, ve.bottom + 4); }), g = f.length ? Xi.from($o(f.map(J => ({ role: "EYE", bounds: J })))) : void 0, w = f.filter(J => J.centerX < o.centerX).sort((J, ve) => J.centerX - ve.centerX)[0], x = f.filter(J => J.centerX > o.centerX).sort((J, ve) => ve.centerX - J.centerX)[0], p = w && x ? (w.centerX + x.centerX) / 2 : g?.centerX ?? o.centerX, A = g?.centerY ?? o.top + o.height * .38, M = l(["NOSE"]), N = l(["MOUTH", "TOOTH_T", "TOOTH_B", "TONGUE"]), _e = N?.centerY ?? o.top + o.height * .7, Q = M?.centerY ?? A + (_e - A) * .52, B = Fa(M ? p * .72 + M.centerX * .28 : N ? p * .82 + N.centerX * .18 : p, o.left + o.width * .3, o.right - o.width * .3), V = Fa(A + (_e - A) * .38, o.top + o.height * .3, o.top + o.height * .58); return new r1(o, B, V, qs(1, B - o.left, o.right - B), qs(1, V - o.top, o.bottom - V), A, Q, _e, N ? B * .68 + N.centerX * .32 : B, o.bottom); }
+        static from(i) { const s = el(i), h = i.filter(J => (J.opaquePixels ?? 1) > 0).map(J => ({ ...J, bounds: s.boundsToAligned(J.bounds) })), o = Xi.from(s.boundsToAligned($o(i.filter(J => J.role === "FACE")))), l = J => { const ve = h.filter(G => J.includes(G.role)); return ve.length ? Xi.from($o(ve)) : void 0; }, d = ["EYEWHITE", "EYELASH", "EYE_CLOSE"], u = h.filter(J => d.includes(J.role)), $ = u.length ? u : h.filter(J => J.role === "IRIDES"), f = [...new Set($.map(J => J.side))].map(J => { const ve = Xi.from($o([...$.filter(G => G.side === J), ...h.filter(G => G.role === "IRIDES" && G.side === J)])); return new Xi(ve.left - 4, ve.top - 4, ve.right + 4, ve.bottom + 4); }), g = f.length ? Xi.from($o(f.map(J => ({ role: "EYE", bounds: J })))) : void 0, w = f.filter(J => J.centerX < o.centerX).sort((J, ve) => J.centerX - ve.centerX)[0], m = f.filter(J => J.centerX > o.centerX).sort((J, ve) => ve.centerX - J.centerX)[0], p = w && m ? (w.centerX + m.centerX) / 2 : g?.centerX ?? o.centerX, A = g?.centerY ?? o.top + o.height * .38, M = l(["NOSE"]), z = l(["MOUTH", "TOOTH_T", "TOOTH_B", "TONGUE"]), _e = z?.centerY ?? o.top + o.height * .7, Q = M?.centerY ?? A + (_e - A) * .52, B = Fa(M ? p * .72 + M.centerX * .28 : z ? p * .82 + z.centerX * .18 : p, o.left + o.width * .3, o.right - o.width * .3), V = Fa(A + (_e - A) * .38, o.top + o.height * .3, o.top + o.height * .58); return new r1(o, B, V, qs(1, B - o.left, o.right - B), qs(1, V - o.top, o.bottom - V), A, Q, _e, z ? B * .68 + z.centerX * .32 : B, o.bottom); }
         tuning = sf;
         surfacePoint(i, s, h, o, l) {
             if (h == 0 && o == 0)
                 return [i, s];
-            const d = this.artisticYaw(h, l), c = this.artisticPitch(o, l), $ = Os(d), f = d == 0 ? 0 : B_(d), g = (i - this.centerX) / this.radiusX, w = (s - this.centerY) / this.radiusY, x = Fa(g, -1, 1), p = Fa(w, -1.2, 1.2), A = x * f, M = Fa((w + .15) / 1.15, 0, 1), N = Math.pow(qs(0, 1 - x * x), 1.3), _e = qs(0, 1 - p * .72 * (p * .72)), Q = (this.tuning.faceTurnBase + this.perspectiveRollProfile(A) * this.tuning.faceTurn) / 100;
-            let B = d * this.radiusX * Q * (.9 + _e * .1), V = -c * this.radiusY * this.tuning.faceLift / 100;
-            V += c * p * this.radiusY * this.tuning.faceTilt / 100 * (.78 + N * .22), V += -c * N * this.radiusY * this.tuning.faceArch / 100;
-            const J = d * c * this.tuning.faceCorner / 100;
-            B += J * this.radiusX * N * (.012 + M * .018), V += J * this.radiusY * x * N * .028, V += -$ * c * this.tuning.faceCorner / 100 * this.radiusY * N * (.007 + M * .008);
-            const ve = qs(0, Os(g) - 1), G = qs(0, Os(w) - 1), te = Fa(1 - ve * .62 - G * .38, .24, 1), W = d * this.radiusX * this.tuning.faceOutsideFollow / 100, le = -c * this.radiusY * this.tuning.faceOutsideFollow / 100;
+            const d = this.artisticYaw(h, l), u = this.artisticPitch(o, l), $ = Os(d), f = d == 0 ? 0 : B_(d), g = (i - this.centerX) / this.radiusX, w = (s - this.centerY) / this.radiusY, m = Fa(g, -1, 1), p = Fa(w, -1.2, 1.2), A = m * f, M = Fa((w + .15) / 1.15, 0, 1), z = Math.pow(qs(0, 1 - m * m), 1.3), _e = qs(0, 1 - p * .72 * (p * .72)), Q = (this.tuning.faceTurnBase + this.perspectiveRollProfile(A) * this.tuning.faceTurn) / 100;
+            let B = d * this.radiusX * Q * (.9 + _e * .1), V = -u * this.radiusY * this.tuning.faceLift / 100;
+            V += u * p * this.radiusY * this.tuning.faceTilt / 100 * (.78 + z * .22), V += -u * z * this.radiusY * this.tuning.faceArch / 100;
+            const J = d * u * this.tuning.faceCorner / 100;
+            B += J * this.radiusX * z * (.012 + M * .018), V += J * this.radiusY * m * z * .028, V += -$ * u * this.tuning.faceCorner / 100 * this.radiusY * z * (.007 + M * .008);
+            const ve = qs(0, Os(g) - 1), G = qs(0, Os(w) - 1), te = Fa(1 - ve * .62 - G * .38, .24, 1), W = d * this.radiusX * this.tuning.faceOutsideFollow / 100, le = -u * this.radiusY * this.tuning.faceOutsideFollow / 100;
             return B = B * te + W * (1 - te), V = V * te + le * (1 - te), [i + B, s + V];
         }
-        featureOffset(i, s, h, o, l, d, c) {
+        featureOffset(i, s, h, o, l, d, u) {
             if (l == 0 && d == 0)
                 return [0, 0];
-            const $ = this.artisticYaw(l, c), f = this.artisticPitch(d, c), g = Os($), w = $ == 0 ? 0 : B_($), x = s.left + h * s.width, p = x < this.centerX - this.radiusX * .025 ? -1 : x > this.centerX + this.radiusX * .025 ? 1 : s.centerX < this.centerX ? -1 : 1, A = w != 0 && p * w > 0, M = (h - .5) * 2, N = qs(0, 1 - M * M), _e = $ * f * this.tuning.featurePlane / 100;
+            const $ = this.artisticYaw(l, u), f = this.artisticPitch(d, u), g = Os($), w = $ == 0 ? 0 : B_($), m = s.left + h * s.width, p = m < this.centerX - this.radiusX * .025 ? -1 : m > this.centerX + this.radiusX * .025 ? 1 : s.centerX < this.centerX ? -1 : 1, A = w != 0 && p * w > 0, M = (h - .5) * 2, z = qs(0, 1 - M * M), _e = $ * f * this.tuning.featurePlane / 100;
             switch (i) {
                 case "EYE": {
                     const Q = Math.pow(g, 1.35), B = A ? 1 - this.tuning.eyeFarShrink / 100 * Q : 1 + this.tuning.eyeNearGrow / 100 * Q, V = w * g * this.radiusX * this.tuning.eyeShift / 100 + (h - .5) * s.width * (B - 1);
-                    let J = _e * (x + V - this.centerX);
-                    return J += -f * s.height * (this.tuning.eyeTilt + N * this.tuning.eyeLidCurve) / 100, J += f * (o - .5) * s.height * this.tuning.eyeTiltStretch / 100, [V, J];
+                    let J = _e * (m + V - this.centerX);
+                    return J += -f * s.height * (this.tuning.eyeTilt + z * this.tuning.eyeLidCurve) / 100, J += f * (o - .5) * s.height * this.tuning.eyeTiltStretch / 100, [V, J];
                 }
                 case "IRIS": {
                     const Q = (A ? this.tuning.irisKeepWidth : this.tuning.irisKeepWidth / 5) / 100 * g, B = (h - .5) * s.width * Q - w * s.width * g * this.tuning.irisShift / 100, V = -f * s.height * this.tuning.irisTilt / 100;
@@ -132,22 +132,22 @@
                 }
                 case "BROW": {
                     const Q = A ? 1 - g * this.tuning.browFarShrink / 100 : 1 + g * this.tuning.browNearGrow / 100, B = w * g * this.radiusX * this.tuning.browShift / 100 + (h - .5) * s.width * (Q - 1);
-                    let V = _e * (x + B - this.centerX);
-                    return V += -f * s.height * (this.tuning.browTilt / 100 - N * .025), [B, V];
+                    let V = _e * (m + B - this.centerX);
+                    return V += -f * s.height * (this.tuning.browTilt / 100 - z * .025), [B, V];
                 }
                 case "NOSE": {
                     const Q = .58 + o * .52;
                     let B = w * g * this.radiusX * this.tuning.noseShift / 100 * Q;
-                    B += w * g * s.width * N * (o - .28) * .055;
+                    B += w * g * s.width * z * (o - .28) * .055;
                     let V = -f * s.height * (this.tuning.noseTilt / 100 + o * .19);
-                    return V += g * g * s.height * N * .045, B += $ * f * this.radiusX * (.018 + o * .014), V += -g * f * s.height * o * .055, [B, V];
+                    return V += g * g * s.height * z * .045, B += $ * f * this.radiusX * (.018 + o * .014), V += -g * f * s.height * o * .055, [B, V];
                 }
                 case "MOUTH": {
                     const Q = M * w, B = Fa((Q + 1) * .5, 0, 1), V = Math.pow(Os(M), 1.35) * (this.tuning.mouthNearLag + B * (this.tuning.mouthCornerLag - this.tuning.mouthNearLag)) / 100;
                     let J = w * g * this.radiusX * this.tuning.mouthShift / 100 - w * g * s.width * V;
                     J += $ * f * s.width * (.028 + M * .018);
-                    let ve = _e * (x + J - this.centerX);
-                    return ve += N * s.height * g * this.tuning.mouthTurnArch / 100, ve += -f * s.height * (this.tuning.mouthTilt / 100 + o * .12), ve += -g * f * N * s.height * .075, [J, ve];
+                    let ve = _e * (m + J - this.centerX);
+                    return ve += z * s.height * g * this.tuning.mouthTurnArch / 100, ve += -f * s.height * (this.tuning.mouthTilt / 100 + o * .12), ve += -g * f * z * s.height * .075, [J, ve];
                 }
                 case "EAR": {
                     const Q = A ? 1 - g * this.tuning.earFarShrink / 100 : 1 + g * .025, B = -w * g * this.radiusX * this.tuning.earShift / 100 + (h - .5) * s.width * (Q - 1), V = -f * s.height * .055 + $ * f * M * s.height * .022;
@@ -165,52 +165,52 @@
         const s = n.filter(p => p.role === "LEGWEAR" || p.role === "FOOTWEAR");
         if (!s.length)
             return [];
-        const h = p => ({ left: Math.min(...p.map(A => A.bounds.left)), right: Math.max(...p.map(A => A.bounds.right)), top: Math.min(...p.map(A => A.bounds.top)), bottom: Math.max(...p.map(A => A.bounds.bottom)) }), o = h(s), l = n.filter(p => p.role === "BOTTOMWEAR"), d = h(n.filter(p => ["TOPWEAR", "BOTTOMWEAR"].includes(p.role))), c = (l.length ? h(l).top + (h(l).bottom - h(l).top) * .2 : d.top + (d.bottom - d.top) * .62) + i.length * .12;
-        if (o.bottom < i.waistY + i.length || o.bottom - 1 <= c + 10)
+        const h = p => ({ left: Math.min(...p.map(A => A.bounds.left)), right: Math.max(...p.map(A => A.bounds.right)), top: Math.min(...p.map(A => A.bounds.top)), bottom: Math.max(...p.map(A => A.bounds.bottom)) }), o = h(s), l = n.filter(p => p.role === "BOTTOMWEAR"), d = h(n.filter(p => ["TOPWEAR", "BOTTOMWEAR"].includes(p.role))), u = (l.length ? h(l).top + (h(l).bottom - h(l).top) * .2 : d.top + (d.bottom - d.top) * .62) + i.length * .12;
+        if (o.bottom < i.waistY + i.length || o.bottom - 1 <= u + 10)
             throw new RangeError("Standing rig requires leg anatomy extending below the hips");
-        const $ = s.filter(p => p.role === "FOOTWEAR"), f = $.length ? h($) : void 0, g = Math.max(c + 10, Math.min(o.bottom - 1, f ? f.top + (f.bottom - f.top) * .3 : o.bottom - (o.bottom - c) * .08)), w = ["LEFT", "RIGHT"], x = w.map(p => s.filter(A => A.side === p));
-        return w.map((p, A) => { const M = x.every(Q => Q.length) ? h(x[A]) : void 0, N = M ? (M.left + M.right) / 2 : o.left + (o.right - o.left) * (A === 0 ? .75 : .25), _e = N + (i.centerX - N) * .1; return { hipX: _e, hipY: c, kneeX: (_e + N) / 2, kneeY: (c + g) / 2, ankleX: N, ankleY: g, floorY: o.bottom }; });
+        const $ = s.filter(p => p.role === "FOOTWEAR"), f = $.length ? h($) : void 0, g = Math.max(u + 10, Math.min(o.bottom - 1, f ? f.top + (f.bottom - f.top) * .3 : o.bottom - (o.bottom - u) * .08)), w = ["LEFT", "RIGHT"], m = w.map(p => s.filter(A => A.side === p));
+        return w.map((p, A) => { const M = m.every(Q => Q.length) ? h(m[A]) : void 0, z = M ? (M.left + M.right) / 2 : o.left + (o.right - o.left) * (A === 0 ? .75 : .25), _e = z + (i.centerX - z) * .1; return { hipX: _e, hipY: u, kneeX: (_e + z) / 2, kneeY: (u + g) / 2, ankleX: z, ankleY: g, floorY: o.bottom }; });
     }
     const Wo = (n, i, s) => Math.max(i, Math.min(s, n)), Go = n => { const i = Wo(n, 0, 1); return i * i * (3 - 2 * i); }, tl = (n, i, s) => [n[0] + (i[0] - n[0]) * s, n[1] + (i[1] - n[1]) * s], W_ = n => { const i = Math.max(1, Math.hypot(n.kneeX - n.hipX, n.kneeY - n.hipY)), s = Math.max(1, Math.hypot(n.ankleX - n.kneeX, n.ankleY - n.kneeY)); return { thigh: i, shin: s, reach: i + s }; };
-    function _f(n, i, s, h, o, l, d) { const { thigh: c, shin: $, reach: f } = W_(n), g = n.ankleX - n.hipX, w = n.ankleY - n.hipY, x = ((n.kneeX - n.hipX) * -w + (n.kneeY - n.hipY) * g) / Math.max(1e-6, Math.hypot(g, w)), p = o - s, A = l - h, M = Math.max(1e-6, Math.hypot(p, A)), N = Math.max(1, M / (f - 1e-6)), _e = c * N, Q = $ * N, B = p / M, V = A / M, J = -V, ve = B, G = Wo(M, Math.abs(_e - Q) + 1e-6, _e + Q - 1e-6), te = (_e * _e - Q * Q + G * G) / (2 * G), W = Math.sqrt(Math.max(0, _e * _e - te * te)), le = Math.sign((i - n.hipX) * J) || 1, ye = Math.sin(d * Math.PI / 180) * le, Ke = W <= Math.abs(x) ? Math.sign(x) * W : x + (-x * ye + Math.sqrt((x * ye) ** 2 - (x * x - W * W))) * ye; return [s + B * te + J * Ke, h + V * te + ve * Ke]; }
-    function al(n, i, s, h, o, l) { const d = i[0] - n[0], c = i[1] - n[1], $ = Math.max(1e-6, Math.hypot(d, c)), f = h[0] - s[0], g = h[1] - s[1], w = Math.max(1e-6, Math.hypot(f, g)), x = ((o - n[0]) * d + (l - n[1]) * c) / ($ * $), p = ((o - n[0]) * -c + (l - n[1]) * d) / $; return [s[0] + x * f - p * g / w, s[1] + x * g + p * f / w]; }
+    function _f(n, i, s, h, o, l, d) { const { thigh: u, shin: $, reach: f } = W_(n), g = n.ankleX - n.hipX, w = n.ankleY - n.hipY, m = ((n.kneeX - n.hipX) * -w + (n.kneeY - n.hipY) * g) / Math.max(1e-6, Math.hypot(g, w)), p = o - s, A = l - h, M = Math.max(1e-6, Math.hypot(p, A)), z = Math.max(1, M / (f - 1e-6)), _e = u * z, Q = $ * z, B = p / M, V = A / M, J = -V, ve = B, G = Wo(M, Math.abs(_e - Q) + 1e-6, _e + Q - 1e-6), te = (_e * _e - Q * Q + G * G) / (2 * G), W = Math.sqrt(Math.max(0, _e * _e - te * te)), le = Math.sign((i - n.hipX) * J) || 1, xe = Math.sin(d * Math.PI / 180) * le, Ke = W <= Math.abs(m) ? Math.sign(m) * W : m + (-m * xe + Math.sqrt((m * xe) ** 2 - (m * m - W * W))) * xe; return [s + B * te + J * Ke, h + V * te + ve * Ke]; }
+    function al(n, i, s, h, o, l) { const d = i[0] - n[0], u = i[1] - n[1], $ = Math.max(1e-6, Math.hypot(d, u)), f = h[0] - s[0], g = h[1] - s[1], w = Math.max(1e-6, Math.hypot(f, g)), m = ((o - n[0]) * d + (l - n[1]) * u) / ($ * $), p = ((o - n[0]) * -u + (l - n[1]) * d) / $; return [s[0] + m * f - p * g / w, s[1] + m * g + p * f / w]; }
     function nl(n, i, s) {
-        const h = (V, J) => n.length ? n.reduce((ve, G) => ve + V(G), 0) / n.length : J, o = h(V => V.hipX, i.centerX), l = h(V => V.hipY, i.waistY + i.length * .22), d = h(V => W_(V).reach, i.length * 1.7), c = s.lift * d, $ = s.tilt * Math.PI / 180, f = Math.cos($), g = Math.sin($), w = V => (J, ve) => [o + (J - o) * f - (ve - l) * g + s.shift * d, l + (J - o) * g + (ve - l) * f + (s.drop - s.rise - s.lift) * d + V], x = V => n.every(J => { const ve = w(V)(J.hipX, J.hipY), G = W_(J); return Math.hypot(J.ankleX - ve[0], J.ankleY - c - ve[1]) <= Wo(Math.hypot(J.ankleX - J.hipX, J.ankleY - J.hipY) / G.reach, .5, 1) * G.reach + s.rise * d + 1e-6; });
+        const h = (V, J) => n.length ? n.reduce((ve, G) => ve + V(G), 0) / n.length : J, o = h(V => V.hipX, i.centerX), l = h(V => V.hipY, i.waistY + i.length * .22), d = h(V => W_(V).reach, i.length * 1.7), u = s.lift * d, $ = s.tilt * Math.PI / 180, f = Math.cos($), g = Math.sin($), w = V => (J, ve) => [o + (J - o) * f - (ve - l) * g + s.shift * d, l + (J - o) * g + (ve - l) * f + (s.drop - s.rise - s.lift) * d + V], m = V => n.every(J => { const ve = w(V)(J.hipX, J.hipY), G = W_(J); return Math.hypot(J.ankleX - ve[0], J.ankleY - u - ve[1]) <= Wo(Math.hypot(J.ankleX - J.hipX, J.ankleY - J.hipY) / G.reach, .5, 1) * G.reach + s.rise * d + 1e-6; });
         let p = 0;
-        if (!x(0)) {
+        if (!m(0)) {
             let V = 0, J = d * .25;
             for (let ve = 0; ve < 40; ve++) {
                 const G = (V + J) / 2;
-                x(G) ? J = G : V = G;
+                m(G) ? J = G : V = G;
             }
             p = J;
         }
-        const A = w(p), M = n.map(V => { const J = A(V.hipX, V.hipY), ve = [V.ankleX, V.ankleY - c]; return { h: J, a: ve, k: _f(V, o, ...J, ...ve, s.kneeIn) }; }), N = n.length ? Math.max(...n.map(V => V.hipY)) : l, _e = (V, J) => J <= V.hipY ? V.hipX : J < V.kneeY ? V.hipX + (V.kneeX - V.hipX) * Wo((J - V.hipY) / Math.max(1, V.kneeY - V.hipY), 0, 1) : J < V.ankleY ? V.kneeX + (V.ankleX - V.kneeX) * Wo((J - V.kneeY) / Math.max(1, V.ankleY - V.kneeY), 0, 1) : V.ankleX, Q = (V, J, ve) => {
+        const A = w(p), M = n.map(V => { const J = A(V.hipX, V.hipY), ve = [V.ankleX, V.ankleY - u]; return { h: J, a: ve, k: _f(V, o, ...J, ...ve, s.kneeIn) }; }), z = n.length ? Math.max(...n.map(V => V.hipY)) : l, _e = (V, J) => J <= V.hipY ? V.hipX : J < V.kneeY ? V.hipX + (V.kneeX - V.hipX) * Wo((J - V.hipY) / Math.max(1, V.kneeY - V.hipY), 0, 1) : J < V.ankleY ? V.kneeX + (V.ankleX - V.kneeX) * Wo((J - V.kneeY) / Math.max(1, V.ankleY - V.kneeY), 0, 1) : V.ankleX, Q = (V, J, ve) => {
             const G = n[V], te = M[V], W = [[G.hipX, G.hipY], [G.kneeX, G.kneeY], [G.ankleX, G.ankleY], [G.ankleX, Math.max(G.floorY, G.ankleY + 1)]];
-            let le = 1 / 0, ye = 0, Ke = 0;
+            let le = 1 / 0, xe = 0, Ke = 0;
             for (let D = 0; D < 3; D++) {
                 const Ie = W[D], Ce = W[D + 1], Ue = Ce[0] - Ie[0], $r = Ce[1] - Ie[1], Br = Math.max(1e-6, Math.hypot(Ue, $r));
                 let Dr = ((J - Ie[0]) * Ue + (ve - Ie[1]) * $r) / (Br * Br);
                 D > 0 && (Dr = Math.max(0, Dr)), D < 2 && (Dr = Math.min(1, Dr));
                 const Ar = Math.hypot(J - Ie[0] - Ue * Dr, ve - Ie[1] - $r * Dr);
-                Ar < le - 1e-9 && (le = Ar, ye = Ke + Dr * Br), Ke += Br;
+                Ar < le - 1e-9 && (le = Ar, xe = Ke + Dr * Br), Ke += Br;
             }
-            const ce = W_(G), Qe = Go((ye + d * .05) / (2 * d * .05)), Ge = Go((ye - ce.thigh + d * .07) / (2 * d * .07)), oe = Go((ye - ce.reach + d * .025) / (2 * d * .025)), xe = [[1 - Qe, A(J, ve)], [Qe - Ge, al([G.hipX, G.hipY], [G.kneeX, G.kneeY], te.h, te.k, J, ve)], [Ge - oe, al([G.kneeX, G.kneeY], [G.ankleX, G.ankleY], te.k, te.a, J, ve)], [oe, [J, ve - c]]], ae = [0, 0];
-            for (const [D, Ie] of xe)
+            const ce = W_(G), Qe = Go((xe + d * .05) / (2 * d * .05)), Ge = Go((xe - ce.thigh + d * .07) / (2 * d * .07)), oe = Go((xe - ce.reach + d * .025) / (2 * d * .025)), ye = [[1 - Qe, A(J, ve)], [Qe - Ge, al([G.hipX, G.hipY], [G.kneeX, G.kneeY], te.h, te.k, J, ve)], [Ge - oe, al([G.kneeX, G.kneeY], [G.ankleX, G.ankleY], te.k, te.a, J, ve)], [oe, [J, ve - u]]], ae = [0, 0];
+            for (const [D, Ie] of ye)
                 D > 0 && (ae[0] += D * Ie[0], ae[1] += D * Ie[1]);
             return ae;
         };
         return { pelvis: A, legPoint: (V, J) => {
                 if (!n.length)
                     return [V, J];
-                const ve = A(V, J), G = Go((J - N) / (.05 * d));
+                const ve = A(V, J), G = Go((J - z) / (.05 * d));
                 if (G <= 0)
                     return ve;
                 let te;
                 if (n.length === 1)
                     te = Q(0, V, J);
                 else {
-                    const W = n[0].hipX <= n[1].hipX ? 0 : 1, le = 1 - W, ye = _e(n[W], J), Ke = _e(n[le], J), ce = Math.max(1, Math.abs(Ke - ye) / 2), Qe = Go(((V - (ye + Ke) / 2) / (ce * .6) + 1) / 2), Ge = { i: W }, oe = { i: le };
+                    const W = n[0].hipX <= n[1].hipX ? 0 : 1, le = 1 - W, xe = _e(n[W], J), Ke = _e(n[le], J), ce = Math.max(1, Math.abs(Ke - xe) / 2), Qe = Go(((V - (xe + Ke) / 2) / (ce * .6) + 1) / 2), Ge = { i: W }, oe = { i: le };
                     te = tl(Q(Ge.i, V, J), Q(oe.i, V, J), Qe);
                 }
                 return G >= 1 ? te : tl(ve, te, G);
@@ -218,49 +218,49 @@
     }
     const Bi = n => { const i = Math.max(0, Math.min(1, n)); return i * i * (3 - 2 * i); };
     function il(n, i, s, h, o) {
-        const l = s / 10, d = h / 10, c = o.centerX, $ = o.waistY, f = o.length;
+        const l = s / 10, d = h / 10, u = o.centerX, $ = o.waistY, f = o.length;
         let g = n, w = i;
-        const x = $ - i;
+        const m = $ - i;
         if (l !== 0) {
-            const Q = 12 * l * Math.PI / 180 * Bi((x + f * .5) / (f * .5));
+            const Q = 12 * l * Math.PI / 180 * Bi((m + f * .5) / (f * .5));
             if (Q !== 0) {
-                const B = o.halfWidth * 1.1, V = Bi((o.shoulderY + f * .05 - i) / (f * .2)), J = B * (.7 + (.15 - .7) * V), ve = (n - c) / B, G = 3 * f, te = o.shoulderY - f * .5, W = (le, ye) => (G - le) / (G - ye);
+                const B = o.halfWidth * 1.1, V = Bi((o.shoulderY + f * .05 - i) / (f * .2)), J = B * (.7 + (.15 - .7) * V), ve = (n - u) / B, G = 3 * f, te = o.shoulderY - f * .5, W = (le, xe) => (G - le) / (G - xe);
                 if (Math.abs(ve) < 1) {
-                    const le = Math.sqrt(1 - ve * ve), ye = B * ve * Math.cos(Q) + J * le * Math.sin(Q), Ke = -B * ve * Math.sin(Q) + J * le * Math.cos(Q), ce = W(J * le, Ke);
-                    g = c + ye * ce, w = te + (i - te) * ce;
+                    const le = Math.sqrt(1 - ve * ve), xe = B * ve * Math.cos(Q) + J * le * Math.sin(Q), Ke = -B * ve * Math.sin(Q) + J * le * Math.cos(Q), ce = W(J * le, Ke);
+                    g = u + xe * ce, w = te + (i - te) * ce;
                 }
                 else {
-                    const le = Math.sign(ve), ye = W(0, -le * B * Math.sin(Q));
-                    g = c + (le * B * Math.cos(Q) + n - c - le * B) * ye, w = te + (i - te) * ye;
+                    const le = Math.sign(ve), xe = W(0, -le * B * Math.sin(Q));
+                    g = u + (le * B * Math.cos(Q) + n - u - le * B) * xe, w = te + (i - te) * xe;
                 }
             }
         }
-        const p = f * .35, A = x <= -p ? 0 : x >= p ? x : (x + p) * (x + p) / (4 * p), M = Bi(x / f), N = d < 0 ? -.015 * -d : .015 * d, _e = d < 0 ? .02 * -d : -.015 * d;
-        return w -= N * A, g += (g - c) * _e * M, [g, w];
+        const p = f * .35, A = m <= -p ? 0 : m >= p ? m : (m + p) * (m + p) / (4 * p), M = Bi(m / f), z = d < 0 ? -.015 * -d : .015 * d, _e = d < 0 ? .02 * -d : -.015 * d;
+        return w -= z * A, g += (g - u) * _e * M, [g, w];
     }
-    function sl(n, i, s, h, o, l, d, c) {
-        const $ = o.length, f = o.waistY, g = o.centerX, w = Math.max(-1, Math.min(1, h / 10)), x = ye => ye <= 0 ? 0 : ye >= 1 ? ye - .5 : ye * ye * ye * (1 - ye * .5), p = ye => c === void 0 || ye >= c ? ye : c - (c - ye) * (1 - .1 * w), A = f - i, M = f - l, N = 1 + .15 * w, _e = 1 + .08 * w, Q = 1 - .06 * w, B = (Q - 1) * 2 * $ * .35 * x((A + $ * .35) / (2 * $ * .35)) + (N - Q) * $ * .1 * x((A - M) / ($ * .1)), V = 1 + (_e - 1) * Bi(A / $) + (N - _e) * Bi((A - M) / ($ * .1));
+    function sl(n, i, s, h, o, l, d, u) {
+        const $ = o.length, f = o.waistY, g = o.centerX, w = Math.max(-1, Math.min(1, h / 10)), m = xe => xe <= 0 ? 0 : xe >= 1 ? xe - .5 : xe * xe * xe * (1 - xe * .5), p = xe => u === void 0 || xe >= u ? xe : u - (u - xe) * (1 - .1 * w), A = f - i, M = f - l, z = 1 + .15 * w, _e = 1 + .08 * w, Q = 1 - .06 * w, B = (Q - 1) * 2 * $ * .35 * m((A + $ * .35) / (2 * $ * .35)) + (z - Q) * $ * .1 * m((A - M) / ($ * .1)), V = 1 + (_e - 1) * Bi(A / $) + (z - _e) * Bi((A - M) / ($ * .1));
         if (n = g + (n - g) * V, i = (i >= f ? p(i) : i + p(f) - f) - B, s === 0)
             return [n, i, V];
-        const J = s / 10, ve = (ye, Ke) => {
-            const ce = o.halfWidth * 1.1, Qe = (ye - g) / ce, Ge = Bi((o.shoulderY + $ * .05 - Ke) / ($ * .2)), oe = Math.abs(Qe) >= 1 ? 0 : ce * (.7 + (.15 - .7) * Ge) * Math.sqrt(1 - Qe * Qe), xe = J * (J > 0 ? 28 : 12) * Math.PI / 180, ae = Math.max(f, d), D = ae - Ke, Ie = gn => xe * (.3 + .7 * Bi((gn - (ae - f) + $ * .6) / (2 * $ * .6))), Ce = D / 24;
+        const J = s / 10, ve = (xe, Ke) => {
+            const ce = o.halfWidth * 1.1, Qe = (xe - g) / ce, Ge = Bi((o.shoulderY + $ * .05 - Ke) / ($ * .2)), oe = Math.abs(Qe) >= 1 ? 0 : ce * (.7 + (.15 - .7) * Ge) * Math.sqrt(1 - Qe * Qe), ye = J * (J > 0 ? 28 : 12) * Math.PI / 180, ae = Math.max(f, d), D = ae - Ke, Ie = gn => ye * (.3 + .7 * Bi((gn - (ae - f) + $ * .6) / (2 * $ * .6))), Ce = D / 24;
             let Ue = 0, $r = 0;
             for (let gn = 0; gn < 24; gn++) {
                 const jt = Ie((gn + .5) * Ce);
                 Ue += Math.cos(jt) * Ce, $r += Math.sin(jt) * Ce;
             }
             const Br = ce * .7 * .5, Dr = Ie(D), Ar = ae - (Ue - (oe - Br) * Math.sin(Dr)), Ft = Br + $r + (oe - Br) * Math.cos(Dr), ur = 9 * $, We = o.shoulderY - $ * .5, Wr = (ur - oe) / (ur - Ft);
-            return [g + (ye - g) * Wr, We + (Ar - We) * Wr, Wr];
+            return [g + (xe - g) * Wr, We + (Ar - We) * Wr, Wr];
         }, G = Bi((l - i) / ($ * .1)), te = ve(n, i);
         if (G === 0)
             return [te[0], te[1], V * te[2]];
         const W = ve(g, l), le = [W[0] + (n - g) * W[2], W[1] - (l - i) * W[2]];
         return [te[0] + (le[0] - te[0]) * G, te[1] + (le[1] - te[1]) * G, V * (te[2] + (W[2] - te[2]) * G)];
     }
-    function hf(n, i, s, h, o, l, d, c, $, f, g) { const w = sl(s, d.shoulderY, h, o, d, c, $, f), x = w[2] * (1 - .06 * Math.max(-1, Math.min(1, o / 10))), p = (n - s) * x, A = (i - d.shoulderY) * x, M = l === 0 ? w : g(w[0], w[1]), N = 4 * l / 10 * Math.PI / 180; return [M[0] + p * Math.cos(N) - A * Math.sin(N), M[1] + p * Math.sin(N) + A * Math.cos(N)]; }
+    function hf(n, i, s, h, o, l, d, u, $, f, g) { const w = sl(s, d.shoulderY, h, o, d, u, $, f), m = w[2] * (1 - .06 * Math.max(-1, Math.min(1, o / 10))), p = (n - s) * m, A = (i - d.shoulderY) * m, M = l === 0 ? w : g(w[0], w[1]), z = 4 * l / 10 * Math.PI / 180; return [M[0] + p * Math.cos(z) - A * Math.sin(z), M[1] + p * Math.sin(z) + A * Math.cos(z)]; }
     function lf(...n) { const i = sl(...n); return [i[0], i[1]]; }
-    function ol(n, i, s, h) { const o = Math.fround, l = o(s / 30), d = o(h / 30), c = o(Math.max(0, o(1 - o(o(o(n - .5) * 2) ** 2)))), $ = o(o(n - .5) * 2); return [o(n + o(o(o(l * .9) * c) * .01)), o(o(i - o(o(o(o(d * .4) * c) * o(1 - i)) * .01)) + o(o(o(o(l * d) * $) * .8) * .01))]; }
-    function ff(n, i, s, h, o, l) { const d = Math.fround, [c, $, f, g] = o, [w, x, p, A] = l, M = Ge => Math.max(0, Math.min(1, Ge)), N = d(c + d(n * f)), _e = d($ + d(i * g)), Q = d(w + d(p * .5)), B = d(x + d(A * .92)), V = M(d(d(B - _e) / Math.max(d(A * .75), 1))), J = d(d(V * V) * d(3 - d(2 * V))), ve = d(d(d(d(s / 10) * 3) * d(Math.PI)) / 180), G = d(Math.cos(ve)), te = d(Math.sin(ve)), W = d(N - Q), le = d(_e - B); let ye = d(N + d(d(d(d(W * G) - d(le * te)) - W) * J)), Ke = d(_e + d(d(d(d(W * te) + d(le * G)) - le) * J)); const ce = d(x + d(A * .28)), Qe = M(d(1 - d(Math.abs(d(_e - ce)) / Math.max(d(A * .65), 1)))); return ye = d(ye + d(d(d(d(W * h) * Qe) * 2.5) / 100)), Ke = d(Ke - d(d(d(d(h * Qe) * A) * 3) / 100)), [d(d(ye - c) / Math.max(f, 1)), d(d(Ke - $) / Math.max(g, 1))]; }
+    function ol(n, i, s, h) { const o = Math.fround, l = o(s / 30), d = o(h / 30), u = o(Math.max(0, o(1 - o(o(o(n - .5) * 2) ** 2)))), $ = o(o(n - .5) * 2); return [o(n + o(o(o(l * .9) * u) * .01)), o(o(i - o(o(o(o(d * .4) * u) * o(1 - i)) * .01)) + o(o(o(o(l * d) * $) * .8) * .01))]; }
+    function ff(n, i, s, h, o, l) { const d = Math.fround, [u, $, f, g] = o, [w, m, p, A] = l, M = Ge => Math.max(0, Math.min(1, Ge)), z = d(u + d(n * f)), _e = d($ + d(i * g)), Q = d(w + d(p * .5)), B = d(m + d(A * .92)), V = M(d(d(B - _e) / Math.max(d(A * .75), 1))), J = d(d(V * V) * d(3 - d(2 * V))), ve = d(d(d(d(s / 10) * 3) * d(Math.PI)) / 180), G = d(Math.cos(ve)), te = d(Math.sin(ve)), W = d(z - Q), le = d(_e - B); let xe = d(z + d(d(d(d(W * G) - d(le * te)) - W) * J)), Ke = d(_e + d(d(d(d(W * te) + d(le * G)) - le) * J)); const ce = d(m + d(A * .28)), Qe = M(d(1 - d(Math.abs(d(_e - ce)) / Math.max(d(A * .65), 1)))); return xe = d(xe + d(d(d(d(W * h) * Qe) * 2.5) / 100)), Ke = d(Ke - d(d(d(d(h * Qe) * A) * 3) / 100)), [d(d(xe - u) / Math.max(f, 1)), d(d(Ke - $) / Math.max(g, 1))]; }
     const _l = new Set("hair back front headwear face detail eye iris brow white lash closed eyewear ear accessory nose mouth teeth upper lower tongue neck accessory top arm bottom leg foot tail wings object open left right".split(" "));
     function hl(n) {
         if (!Array.isArray(n) || n.some(s => typeof s != "string"))
@@ -277,7 +277,7 @@
             throw new RangeError("Layer tags must be normalized and unique");
     }
     const ll = [["BACK_HAIR", ["hair", "back"]], ["FRONT_HAIR", ["hair", "front"]], ["HEADWEAR", ["headwear"]], ["FACE", ["face"]], ["FACE_DETAIL", ["face", "detail"]], ["IRIDES", ["eye", "iris"]], ["EYEBROW", ["brow"]], ["EYEWHITE", ["eye", "white"]], ["EYELASH", ["eye", "lash"]], ["EYE_CLOSE", ["eye", "closed"]], ["EYEWEAR", ["eyewear"]], ["EARS", ["ear"]], ["EARWEAR", ["ear", "accessory"]], ["NOSE", ["nose"]], ["MOUTH", ["mouth"]], ["MOUTH_OPEN", ["mouth", "open"]], ["MOUTH_CLOSE", ["mouth", "closed"]], ["TOOTH_T", ["teeth", "upper"]], ["TOOTH_B", ["teeth", "lower"]], ["TONGUE", ["tongue"]], ["NECK", ["neck"]], ["NECKWEAR", ["neck", "accessory"]], ["TOPWEAR", ["top"]], ["HANDWEAR", ["arm"]], ["BOTTOMWEAR", ["bottom"]], ["LEGWEAR", ["leg"]], ["FOOTWEAR", ["foot"]], ["TAIL", ["tail"]], ["WINGS", ["wings"]], ["OBJECTS", ["object"]]];
-    function uf(n) { const i = hl(n), s = ll.filter(([, d]) => d.every(c => i.includes(c))), h = Math.max(0, ...s.map(([, d]) => d.length)), o = s.filter(([, d]) => d.length === h).map(([d]) => d), l = i.includes("left") && !i.includes("right") ? "LEFT" : i.includes("right") && !i.includes("left") ? "RIGHT" : "NONE"; return { tag: o.length === 1 ? o[0] : "UNKNOWN", side: l, candidates: o, ambiguous: o.length > 1, user: i.filter(d => !_l.has(d)) }; }
+    function uf(n) { const i = hl(n), s = ll.filter(([, d]) => d.every(u => i.includes(u))), h = Math.max(0, ...s.map(([, d]) => d.length)), o = s.filter(([, d]) => d.length === h).map(([d]) => d), l = i.includes("left") && !i.includes("right") ? "LEFT" : i.includes("right") && !i.includes("left") ? "RIGHT" : "NONE"; return { tag: o.length === 1 ? o[0] : "UNKNOWN", side: l, candidates: o, ambiguous: o.length > 1, user: i.filter(d => !_l.has(d)) }; }
     const t1 = ll.map(([n]) => n);
     function fl(n) {
         if (!n || Object.keys(n).sort().join(",") !== "parameter,role,side,switch_id,type" || !["PRESET", "TOGGLE", "SWITCH"].includes(n.type) || ![...t1, "UNKNOWN"].includes(n.role) || !["LEFT", "RIGHT", "NONE"].includes(n.side) || typeof n.parameter != "string" || !Number.isSafeInteger(n.switch_id) || n.switch_id < 0)
@@ -318,54 +318,54 @@
             return n;
         if (i.nativeCascade || i.bones.length)
             throw new RangeError("Head/body generation cannot replace an authored cascade or skeleton");
-        const d = s.map(oe => { const ae = n.meshes.find(Ue => Ue.id === oe.meshId).forms[0], D = Array.from(ae).filter((Ue, $r) => $r % 2 === 0), Ie = Array.from(ae).filter((Ue, $r) => $r % 2 === 1), Ce = La(n, oe.id); return { role: Ce.role, side: Ce.side, bounds: { left: Math.min(...D), right: Math.max(...D), top: Math.min(...Ie), bottom: Math.max(...Ie) } }; }), c = o.length ? el(d) : void 0, $ = o.length ? r1.from(d) : void 0, f = l.length ? nf(d) : void 0, g = f ? { centerX: (f.left + f.right) / 2, waistY: f.bottom, length: f.bottom - f.top } : void 0, w = g ? of(d, g) : [], x = new Set([...o, ...l].map(oe => oe.meshId)), p = n.meshes.filter(oe => x.has(oe.id)), A = p.flatMap(oe => Array.from(oe.forms[0]).filter((xe, ae) => ae % 2 === 0)), M = p.flatMap(oe => Array.from(oe.forms[0]).filter((xe, ae) => ae % 2 === 1)), N = Math.min(...A), _e = Math.min(...M), Q = Math.max(Math.max(...A) - N, 1), B = Math.max(Math.max(...M) - _e, 1), V = [N, _e, Q, B], J = [...n.parameters], ve = (oe, xe, ae = 0) => {
+        const d = s.map(oe => { const ae = n.meshes.find(Ue => Ue.id === oe.meshId).forms[0], D = Array.from(ae).filter((Ue, $r) => $r % 2 === 0), Ie = Array.from(ae).filter((Ue, $r) => $r % 2 === 1), Ce = La(n, oe.id); return { role: Ce.role, side: Ce.side, bounds: { left: Math.min(...D), right: Math.max(...D), top: Math.min(...Ie), bottom: Math.max(...Ie) } }; }), u = o.length ? el(d) : void 0, $ = o.length ? r1.from(d) : void 0, f = l.length ? nf(d) : void 0, g = f ? { centerX: (f.left + f.right) / 2, waistY: f.bottom, length: f.bottom - f.top } : void 0, w = g ? of(d, g) : [], m = new Set([...o, ...l].map(oe => oe.meshId)), p = n.meshes.filter(oe => m.has(oe.id)), A = p.flatMap(oe => Array.from(oe.forms[0]).filter((ye, ae) => ae % 2 === 0)), M = p.flatMap(oe => Array.from(oe.forms[0]).filter((ye, ae) => ae % 2 === 1)), z = Math.min(...A), _e = Math.min(...M), Q = Math.max(Math.max(...A) - z, 1), B = Math.max(Math.max(...M) - _e, 1), V = [z, _e, Q, B], J = [...n.parameters], ve = (oe, ye, ae = 0) => {
             if (J.some(D => D.id === oe))
                 throw new RangeError(`Generated parameter collision: ${oe}`);
-            return J.push({ id: oe, name: oe, min: xe[0], max: xe.at(-1), defaultValue: ae }), { parameterId: oe, keys: xe };
+            return J.push({ id: oe, name: oe, min: ye[0], max: ye.at(-1), defaultValue: ae }), { parameterId: oe, keys: ye };
         };
-        function G(oe, xe) { const ae = oe.reduce((D, Ie) => D * Ie.keys.length, 1); return { axes: oe, cells: Array.from({ length: ae }, (D, Ie) => { const Ce = oe.map(Ue => { const $r = Ie % Ue.keys.length; return Ie = Math.floor(Ie / Ue.keys.length), $r; }); return { coordinate: Ce, form: xe(oe.map((Ue, $r) => Ue.keys[Ce[$r]])) }; }) }; }
-        const te = (oe, xe, ae) => Array.from({ length: (oe + 1) * (xe + 1) }, (D, Ie) => ae(Ie % (oe + 1) / oe, Math.floor(Ie / (oe + 1)) / xe)).flat(), W = "rig:follow:", le = [{ id: W + "frame", parentId: null, type: "warp", columns: 1, rows: 1, bilinear: !0, grid: G([], () => ({ controlPoints: te(1, 1, (oe, xe) => [N + oe * Q, _e + xe * B]) })) }];
-        if (f && l.length && le.push({ id: W + "torso", parentId: W + "frame", type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyAngleX", [-10, 0, 10]), ve("ParamBodyAngleY", [-10, 0, 10])], oe => ({ controlPoints: te(4, 6, (xe, ae) => { let D = il(N + xe * Q, _e + ae * B, oe[0], oe[1], { centerX: (f.left + f.right) / 2, shoulderY: f.top, waistY: f.bottom, length: Math.max(1, f.bottom - f.top), halfWidth: Math.max(1, (f.right - f.left) / 2) }); return w.length && (D = nl(w, g, { shift: .025 * oe[0] / 10, drop: .035 * Math.max(0, -oe[1] / 10), rise: .012 * Math.max(0, oe[1] / 10), kneeIn: 10 + 35 * Math.max(0, -oe[1] / 10), lift: 0, tilt: 0 }).pelvis(...D)), [(D[0] - N) / Q, (D[1] - _e) / B]; }) })) }), f && l.length && le.push({ id: W + "lean", parentId: W + "torso", type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyLean", [-10, 0, 10]), ve("ParamBodyProportion", [-10, 0, 10])], oe => ({ controlPoints: te(4, 6, (xe, ae) => { const D = Math.max(1, f.bottom - f.top), Ie = lf(N + xe * Q, _e + ae * B, oe[0], oe[1], { centerX: (f.left + f.right) / 2, shoulderY: f.top, waistY: f.bottom, length: D, halfWidth: Math.max(1, (f.right - f.left) / 2) }, Math.max(_e, f.top - D * .12), f.bottom); return [(Ie[0] - N) / Q, (Ie[1] - _e) / B]; }) })) }), le.push({ id: W + "secondary", parentId: W + (f && l.length ? "lean" : "frame"), type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyAngleZ", [-10, 0, 10]), ve("ParamBreath", [0, .5, 1])], oe => ({ controlPoints: te(4, 6, (xe, ae) => ff(xe, ae, oe[0], oe[1], V, [f?.left ?? N, f?.top ?? _e, f ? f.right - f.left : Q, f ? f.bottom - f.top : B])) })) }), o.length) {
-            const oe = [(c.pivotX - N) / Q, (c.pivotY - _e) / B];
-            le.push({ id: W + "headRotation", parentId: W + "secondary", type: "rotation", baseAngle: 0, grid: G([ve("ParamAngleZ", [-30, 0, 30])], xe => ({ origin: oe, angleDegrees: xe[0], scale: 1 })) }), le.push({ id: W + "headContainer", parentId: W + "headRotation", type: "warp", columns: 4, rows: 5, bilinear: !0, grid: G([ve("ParamAngleX", [-30, 0, 30]), ve("ParamAngleY", [-30, 0, 30])], xe => ({ controlPoints: te(4, 5, (ae, D) => { const Ie = c, Ce = Ie.toAligned(N + ae * Q, _e + D * B), Ue = ol((Ce[0] - N) / Q, (Ce[1] - _e) / B, xe[0], xe[1]), $r = ol((Ce[0] - N) / Q, (Ce[1] - _e) / B, 0, 0), Br = Ie.toCanvas(Ce[0] + (Ue[0] - $r[0]) * Q, Ce[1] + (Ue[1] - $r[1]) * B); return [(Br[0] - N) / Q - oe[0], (Br[1] - _e) / B - oe[1]]; }) })) });
+        function G(oe, ye) { const ae = oe.reduce((D, Ie) => D * Ie.keys.length, 1); return { axes: oe, cells: Array.from({ length: ae }, (D, Ie) => { const Ce = oe.map(Ue => { const $r = Ie % Ue.keys.length; return Ie = Math.floor(Ie / Ue.keys.length), $r; }); return { coordinate: Ce, form: ye(oe.map((Ue, $r) => Ue.keys[Ce[$r]])) }; }) }; }
+        const te = (oe, ye, ae) => Array.from({ length: (oe + 1) * (ye + 1) }, (D, Ie) => ae(Ie % (oe + 1) / oe, Math.floor(Ie / (oe + 1)) / ye)).flat(), W = "rig:follow:", le = [{ id: W + "frame", parentId: null, type: "warp", columns: 1, rows: 1, bilinear: !0, grid: G([], () => ({ controlPoints: te(1, 1, (oe, ye) => [z + oe * Q, _e + ye * B]) })) }];
+        if (f && l.length && le.push({ id: W + "torso", parentId: W + "frame", type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyAngleX", [-10, 0, 10]), ve("ParamBodyAngleY", [-10, 0, 10])], oe => ({ controlPoints: te(4, 6, (ye, ae) => { let D = il(z + ye * Q, _e + ae * B, oe[0], oe[1], { centerX: (f.left + f.right) / 2, shoulderY: f.top, waistY: f.bottom, length: Math.max(1, f.bottom - f.top), halfWidth: Math.max(1, (f.right - f.left) / 2) }); return w.length && (D = nl(w, g, { shift: .025 * oe[0] / 10, drop: .035 * Math.max(0, -oe[1] / 10), rise: .012 * Math.max(0, oe[1] / 10), kneeIn: 10 + 35 * Math.max(0, -oe[1] / 10), lift: 0, tilt: 0 }).pelvis(...D)), [(D[0] - z) / Q, (D[1] - _e) / B]; }) })) }), f && l.length && le.push({ id: W + "lean", parentId: W + "torso", type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyLean", [-10, 0, 10]), ve("ParamBodyProportion", [-10, 0, 10])], oe => ({ controlPoints: te(4, 6, (ye, ae) => { const D = Math.max(1, f.bottom - f.top), Ie = lf(z + ye * Q, _e + ae * B, oe[0], oe[1], { centerX: (f.left + f.right) / 2, shoulderY: f.top, waistY: f.bottom, length: D, halfWidth: Math.max(1, (f.right - f.left) / 2) }, Math.max(_e, f.top - D * .12), f.bottom); return [(Ie[0] - z) / Q, (Ie[1] - _e) / B]; }) })) }), le.push({ id: W + "secondary", parentId: W + (f && l.length ? "lean" : "frame"), type: "warp", columns: 4, rows: 6, bilinear: !0, grid: G([ve("ParamBodyAngleZ", [-10, 0, 10]), ve("ParamBreath", [0, .5, 1])], oe => ({ controlPoints: te(4, 6, (ye, ae) => ff(ye, ae, oe[0], oe[1], V, [f?.left ?? z, f?.top ?? _e, f ? f.right - f.left : Q, f ? f.bottom - f.top : B])) })) }), o.length) {
+            const oe = [(u.pivotX - z) / Q, (u.pivotY - _e) / B];
+            le.push({ id: W + "headRotation", parentId: W + "secondary", type: "rotation", baseAngle: 0, grid: G([ve("ParamAngleZ", [-30, 0, 30])], ye => ({ origin: oe, angleDegrees: ye[0], scale: 1 })) }), le.push({ id: W + "headContainer", parentId: W + "headRotation", type: "warp", columns: 4, rows: 5, bilinear: !0, grid: G([ve("ParamAngleX", [-30, 0, 30]), ve("ParamAngleY", [-30, 0, 30])], ye => ({ controlPoints: te(4, 5, (ae, D) => { const Ie = u, Ce = Ie.toAligned(z + ae * Q, _e + D * B), Ue = ol((Ce[0] - z) / Q, (Ce[1] - _e) / B, ye[0], ye[1]), $r = ol((Ce[0] - z) / Q, (Ce[1] - _e) / B, 0, 0), Br = Ie.toCanvas(Ce[0] + (Ue[0] - $r[0]) * Q, Ce[1] + (Ue[1] - $r[1]) * B); return [(Br[0] - z) / Q - oe[0], (Br[1] - _e) / B - oe[1]]; }) })) });
         }
-        const ye = new Map, Ke = { EYEWHITE: "EYE", EYELASH: "EYE", EYE_CLOSE: "EYE", EYEWEAR: "EYE", IRIDES: "IRIS", EYEBROW: "BROW", NOSE: "NOSE", MOUTH: "MOUTH", TOOTH_T: "MOUTH", TOOTH_B: "MOUTH", MOUTH_OPEN: "MOUTH", MOUTH_CLOSE: "MOUTH", TONGUE: "MOUTH", EARS: "EAR", EARWEAR: "EAR" };
+        const xe = new Map, Ke = { EYEWHITE: "EYE", EYELASH: "EYE", EYE_CLOSE: "EYE", EYEWEAR: "EYE", IRIDES: "IRIS", EYEBROW: "BROW", NOSE: "NOSE", MOUTH: "MOUTH", TOOTH_T: "MOUTH", TOOTH_B: "MOUTH", MOUTH_OPEN: "MOUTH", MOUTH_CLOSE: "MOUTH", TONGUE: "MOUTH", EARS: "EAR", EARWEAR: "EAR" };
         for (const oe of o) {
-            const xe = La(n, oe.id).role;
-            if (!["FACE", "FACE_DETAIL", ...Object.keys(Ke)].includes(xe))
+            const ye = La(n, oe.id).role;
+            if (!["FACE", "FACE_DETAIL", ...Object.keys(Ke)].includes(ye))
                 continue;
-            const ae = W + "face:" + oe.id, D = Ke[xe], Ie = d[s.indexOf(oe)], Ce = d.filter(We => Ke[We.role] === D && We.side === Ie.side), Ue = Ce.length ? { left: Math.min(...Ce.map(We => We.bounds.left)), top: Math.min(...Ce.map(We => We.bounds.top)), right: Math.max(...Ce.map(We => We.bounds.right)), bottom: Math.max(...Ce.map(We => We.bounds.bottom)) } : Ie.bounds, $r = c.boundsToAligned(Ue), Br = D === "IRIS" ? .28 : D === "BROW" || D === "MOUTH" ? .22 : D === "NOSE" ? .3 : D === "EAR" ? .12 : .18, Dr = ($r.right - $r.left) * Br, Ar = ($r.bottom - $r.top) * Br, Ft = new Xi($r.left - Dr, $r.top - Ar, $r.right + Dr, $r.bottom + Ar), ur = ["ParamAngleX", "ParamAngleY"].map(We => ({ parameterId: We, keys: [-30, 0, 30] }));
-            le.push({ id: ae, parentId: W + "headContainer", type: "warp", columns: 8, rows: 8, bilinear: !0, grid: G(ur, We => ({ controlPoints: te(8, 8, (Wr, gn) => { const jt = N + Wr * Q, Nn = _e + gn * B, $i = c.toAligned(jt, Nn), lt = $.surfacePoint($i[0], $i[1], We[0], We[1], 1), _t = D ? $.featureOffset(D, Ft, ($i[0] - Ft.left) / Ft.width, ($i[1] - Ft.top) / Ft.height, We[0], We[1], 1) : [0, 0], Ts = c.toCanvas(lt[0] + _t[0], lt[1] + _t[1]); return [(Ts[0] - N) / Q, (Ts[1] - _e) / B]; }) })), ...D === "EAR" ? { channelGrids: { opacity: { axes: [ur[0]], cells: [-30, 0, 30].map((We, Wr) => ({ coordinate: [Wr], form: { kind: "Scalar", value: $.earOpacity(Ft, We, 1) } })) } } } : {} }), ye.set(oe.meshId, ae);
+            const ae = W + "face:" + oe.id, D = Ke[ye], Ie = d[s.indexOf(oe)], Ce = d.filter(We => Ke[We.role] === D && We.side === Ie.side), Ue = Ce.length ? { left: Math.min(...Ce.map(We => We.bounds.left)), top: Math.min(...Ce.map(We => We.bounds.top)), right: Math.max(...Ce.map(We => We.bounds.right)), bottom: Math.max(...Ce.map(We => We.bounds.bottom)) } : Ie.bounds, $r = u.boundsToAligned(Ue), Br = D === "IRIS" ? .28 : D === "BROW" || D === "MOUTH" ? .22 : D === "NOSE" ? .3 : D === "EAR" ? .12 : .18, Dr = ($r.right - $r.left) * Br, Ar = ($r.bottom - $r.top) * Br, Ft = new Xi($r.left - Dr, $r.top - Ar, $r.right + Dr, $r.bottom + Ar), ur = ["ParamAngleX", "ParamAngleY"].map(We => ({ parameterId: We, keys: [-30, 0, 30] }));
+            le.push({ id: ae, parentId: W + "headContainer", type: "warp", columns: 8, rows: 8, bilinear: !0, grid: G(ur, We => ({ controlPoints: te(8, 8, (Wr, gn) => { const jt = z + Wr * Q, Nn = _e + gn * B, $i = u.toAligned(jt, Nn), lt = $.surfacePoint($i[0], $i[1], We[0], We[1], 1), _t = D ? $.featureOffset(D, Ft, ($i[0] - Ft.left) / Ft.width, ($i[1] - Ft.top) / Ft.height, We[0], We[1], 1) : [0, 0], Ts = u.toCanvas(lt[0] + _t[0], lt[1] + _t[1]); return [(Ts[0] - z) / Q, (Ts[1] - _e) / B]; }) })), ...D === "EAR" ? { channelGrids: { opacity: { axes: [ur[0]], cells: [-30, 0, 30].map((We, Wr) => ({ coordinate: [Wr], form: { kind: "Scalar", value: $.earOpacity(Ft, We, 1) } })) } } } : {} }), xe.set(oe.meshId, ae);
         }
         const ce = new Map;
         for (const oe of ["LEFT", "RIGHT"]) {
-            const xe = l.filter(Ce => La(n, Ce.id).role === "HANDWEAR" && La(n, Ce.id).side === oe);
-            if (!xe.length)
+            const ye = l.filter(Ce => La(n, Ce.id).role === "HANDWEAR" && La(n, Ce.id).side === oe);
+            if (!ye.length)
                 continue;
             if (!f || !g)
                 throw new RangeError("Arms require torso anatomy");
             const ae = { ...g, shoulderY: f.top, halfWidth: (f.right - f.left) / 2 }, D = ae.centerX + (oe === "LEFT" ? -1 : 1) * ae.halfWidth * .9, Ie = W + "arm:" + oe;
-            le.push({ id: Ie, parentId: W + "frame", type: "warp", columns: 1, rows: 1, bilinear: !0, grid: G([{ parameterId: "ParamBodyAngleX", keys: [-10, 0, 10] }, { parameterId: "ParamBodyLean", keys: [-10, 0, 10] }, { parameterId: "ParamBodyProportion", keys: [-10, 0, 10] }], Ce => ({ controlPoints: te(1, 1, (Ue, $r) => { const Br = hf(N + Ue * Q, _e + $r * B, D, Ce[1], Ce[2], Ce[0], ae, f.top - ae.length * .08, w[0]?.hipY ?? f.bottom, w.length ? Math.max(...w.map(Dr => Dr.ankleY)) : void 0, (Dr, Ar) => { let Ft = il(Dr, Ar, Ce[0], 0, ae); return w.length && (Ft = nl(w, g, { shift: Ce[0] / 10 * .025, tilt: 0, drop: 0, rise: 0, kneeIn: 0, lift: 0 }).pelvis(Ft[0], Ft[1])), Ft; }); return [(Br[0] - N) / Q, (Br[1] - _e) / B]; }) })) });
-            for (const Ce of xe)
+            le.push({ id: Ie, parentId: W + "frame", type: "warp", columns: 1, rows: 1, bilinear: !0, grid: G([{ parameterId: "ParamBodyAngleX", keys: [-10, 0, 10] }, { parameterId: "ParamBodyLean", keys: [-10, 0, 10] }, { parameterId: "ParamBodyProportion", keys: [-10, 0, 10] }], Ce => ({ controlPoints: te(1, 1, (Ue, $r) => { const Br = hf(z + Ue * Q, _e + $r * B, D, Ce[1], Ce[2], Ce[0], ae, f.top - ae.length * .08, w[0]?.hipY ?? f.bottom, w.length ? Math.max(...w.map(Dr => Dr.ankleY)) : void 0, (Dr, Ar) => { let Ft = il(Dr, Ar, Ce[0], 0, ae); return w.length && (Ft = nl(w, g, { shift: Ce[0] / 10 * .025, tilt: 0, drop: 0, rise: 0, kneeIn: 0, lift: 0 }).pelvis(Ft[0], Ft[1])), Ft; }); return [(Br[0] - z) / Q, (Br[1] - _e) / B]; }) })) });
+            for (const Ce of ye)
                 ce.set(Ce.meshId, Ie);
         }
         if (l.some(oe => La(n, oe.id).role === "HANDWEAR" && !ce.has(oe.meshId)))
             throw new RangeError("Arms require explicit LEFT/RIGHT side");
-        const Qe = new Set(o.map(oe => oe.meshId)), Ge = oe => Float32Array.from(oe, (xe, ae) => (xe - (ae % 2 ? _e : N)) / (ae % 2 ? B : Q));
-        return { ...n, parameters: J, meshes: n.meshes.map(oe => x.has(oe.id) ? { ...oe, parentId: null, forms: oe.forms.map(Ge) } : oe), authoring: { ...i, nativeCascade: { coordinateSpace: "cubism-y-down", deformers: le, bindings: p.map(oe => ({ meshId: oe.id, parentId: ye.get(oe.id) ?? ce.get(oe.id) ?? W + (Qe.has(oe.id) ? "headContainer" : "secondary") })) } } };
+        const Qe = new Set(o.map(oe => oe.meshId)), Ge = oe => Float32Array.from(oe, (ye, ae) => (ye - (ae % 2 ? _e : z)) / (ae % 2 ? B : Q));
+        return { ...n, parameters: J, meshes: n.meshes.map(oe => m.has(oe.id) ? { ...oe, parentId: null, forms: oe.forms.map(Ge) } : oe), authoring: { ...i, nativeCascade: { coordinateSpace: "cubism-y-down", deformers: le, bindings: p.map(oe => ({ meshId: oe.id, parentId: xe.get(oe.id) ?? ce.get(oe.id) ?? W + (Qe.has(oe.id) ? "headContainer" : "secondary") })) } } };
     }
     function $f(n, i, s) {
-        const h = Math.fround, [o, l, d, c] = i.map(h);
-        if (![o, l, d, c].every(Number.isFinite) || d <= 0 || c <= 0)
+        const h = Math.fround, [o, l, d, u] = i.map(h);
+        if (![o, l, d, u].every(Number.isFinite) || d <= 0 || u <= 0)
             throw new RangeError("Invalid hair frame");
-        const $ = Math.min(d, c), f = h(h($ * h(s ? .12 : .1)) / Math.max(d, h(1e-4))), g = h(h($ * h(s ? .03 : .025)) / Math.max(c, h(1e-4)));
+        const $ = Math.min(d, u), f = h(h($ * h(s ? .12 : .1)) / Math.max(d, h(1e-4))), g = h(h($ * h(s ? .03 : .025)) / Math.max(u, h(1e-4)));
         return [-1, 0, 1].map(w => {
-            const x = new Float32Array(n.length);
+            const m = new Float32Array(n.length);
             for (let p = 0; p < n.length; p += 2) {
-                const A = h(h(n[p] - o) / d), M = h(h(n[p + 1] - l) / c), N = h(h(M * M) * M), _e = h(A + h(h(w * f) * N)), Q = h(M - h(h(h(w * w) * g) * N));
-                x[p] = h(_e - A), x[p + 1] = h(Q - M);
+                const A = h(h(n[p] - o) / d), M = h(h(n[p + 1] - l) / u), z = h(h(M * M) * M), _e = h(A + h(h(w * f) * z)), Q = h(M - h(h(h(w * w) * g) * z));
+                m[p] = h(_e - A), m[p + 1] = h(Q - M);
             }
-            return x;
+            return m;
         });
     }
     function pf(n, i, s) {
@@ -374,53 +374,53 @@
             const d = i.filter(M => l ? M.classificationOverride?.role === "FRONT_HAIR" : M.classificationOverride?.role === "BACK_HAIR");
             if (!d.length)
                 continue;
-            const c = l ? "ParamHairFront" : "ParamHairBack", $ = l ? "generated-hair-front-physics" : "generated-hair-back-physics";
+            const u = l ? "ParamHairFront" : "ParamHairBack", $ = l ? "generated-hair-front-physics" : "generated-hair-back-physics";
             if (h.some(M => M.id === $) || o.some(M => M.id === $))
                 throw new RangeError("Generated hair physics ID collision");
-            for (const M of [{ id: c, min: -1, max: 1, defaultValue: 0 }, { id: "ParamAngleX", min: -30, max: 30, defaultValue: 0 }, { id: "ParamAngleZ", min: -30, max: 30, defaultValue: 0 }, { id: "ParamBodyAngleX", min: -10, max: 10, defaultValue: 0 }, { id: "ParamBodyAngleZ", min: -10, max: 10, defaultValue: 0 }]) {
-                const N = s.find(_e => _e.id === M.id) ?? n.parameters.find(_e => _e.id === M.id);
-                if (N && (N.min !== M.min || N.max !== M.max || N.defaultValue !== 0))
+            for (const M of [{ id: u, min: -1, max: 1, defaultValue: 0 }, { id: "ParamAngleX", min: -30, max: 30, defaultValue: 0 }, { id: "ParamAngleZ", min: -30, max: 30, defaultValue: 0 }, { id: "ParamBodyAngleX", min: -10, max: 10, defaultValue: 0 }, { id: "ParamBodyAngleZ", min: -10, max: 10, defaultValue: 0 }]) {
+                const z = s.find(_e => _e.id === M.id) ?? n.parameters.find(_e => _e.id === M.id);
+                if (z && (z.min !== M.min || z.max !== M.max || z.defaultValue !== 0))
                     throw new RangeError(`Incompatible hair parameter ${M.id}`);
-                N || s.push(M);
+                z || s.push(M);
             }
-            const f = Math.min(...d.map(M => M.bounds[0])), g = Math.min(...d.map(M => M.bounds[1])), w = Math.max(...d.map(M => M.bounds[0] + M.bounds[2])) - f, x = Math.max(...d.map(M => M.bounds[1] + M.bounds[3])) - g, p = new Float32Array(Array.from({ length: 50 }, (M, N) => N % 2 ? g + Math.floor(N / 10) * x / 4 : f + Math.floor(N / 2) % 5 * w / 4)), A = $f(p, [f, g, w, x], l).map(M => Array.from(M, (N, _e) => p[_e] + N * (_e % 2 ? x : w)));
-            h.push({ id: $, parentId: null, meshIds: d.map(M => M.meshId), bounds: [f, g, w, x], rows: 4, cols: 4, bilinear: !1, axes: [{ parameterId: c, keys: [-1, 0, 1] }], forms: A }), o.push({ id: $, output: c, inputs: [{ parameterId: "ParamAngleX", weight: 60, type: "X", reflect: !1 }, { parameterId: "ParamAngleZ", weight: 60, type: "Angle", reflect: !1 }, { parameterId: "ParamBodyAngleX", weight: 40, type: "X", reflect: !1 }, { parameterId: "ParamBodyAngleZ", weight: 40, type: "Angle", reflect: !1 }], normalization: { position: [-10, 0, 10], angle: l ? [-10, 0, 10] : [-30, 0, 30] }, vertices: [{ x: 0, y: 0, mobility: 0, delay: 0, acceleration: 0, radius: 0 }, { x: 0, y: l ? 7.9 : 15, mobility: l ? .77 : .95, delay: l ? 1.45 : .8, acceleration: l ? .8 : 1.5, radius: l ? 7.9 : 15 }], vertexIndex: 1, scale: l ? 1.522 : 2.061, weight: 100, reflect: !1, angleScale: l ? 10 : 30 });
+            const f = Math.min(...d.map(M => M.bounds[0])), g = Math.min(...d.map(M => M.bounds[1])), w = Math.max(...d.map(M => M.bounds[0] + M.bounds[2])) - f, m = Math.max(...d.map(M => M.bounds[1] + M.bounds[3])) - g, p = new Float32Array(Array.from({ length: 50 }, (M, z) => z % 2 ? g + Math.floor(z / 10) * m / 4 : f + Math.floor(z / 2) % 5 * w / 4)), A = $f(p, [f, g, w, m], l).map(M => Array.from(M, (z, _e) => p[_e] + z * (_e % 2 ? m : w)));
+            h.push({ id: $, parentId: null, meshIds: d.map(M => M.meshId), bounds: [f, g, w, m], rows: 4, cols: 4, bilinear: !1, axes: [{ parameterId: u, keys: [-1, 0, 1] }], forms: A }), o.push({ id: $, output: u, inputs: [{ parameterId: "ParamAngleX", weight: 60, type: "X", reflect: !1 }, { parameterId: "ParamAngleZ", weight: 60, type: "Angle", reflect: !1 }, { parameterId: "ParamBodyAngleX", weight: 40, type: "X", reflect: !1 }, { parameterId: "ParamBodyAngleZ", weight: 40, type: "Angle", reflect: !1 }], normalization: { position: [-10, 0, 10], angle: l ? [-10, 0, 10] : [-30, 0, 30] }, vertices: [{ x: 0, y: 0, mobility: 0, delay: 0, acceleration: 0, radius: 0 }, { x: 0, y: l ? 7.9 : 15, mobility: l ? .77 : .95, delay: l ? 1.45 : .8, acceleration: l ? .8 : 1.5, radius: l ? 7.9 : 15 }], vertexIndex: 1, scale: l ? 1.522 : 2.061, weight: 100, reflect: !1, angleScale: l ? 10 : 30 });
         }
         return { warps: h, hairPhysics: o };
     }
     const Ee = Math.fround;
-    function wf(n, i, s, h, o) { const l = Math.max(-1, Math.min(1, Ee(Ee(n - Ee(h[0] + Ee(h[2] / 2))) / Math.max(Ee(h[2] * .5), 1e-4)))), d = Math.max(0, Ee(1 - Ee(l * l))), c = Ee(h[1] + Ee(Ee(h[3] * 34) / 100)), $ = Ee(c + Ee(Math.max(1.5, Ee(Ee(h[3] * 38) / 100)) * d)), f = Math.max(.015, Math.min(.55, Ee(1.2 / Math.max(s[3], 1)))); return [n, Ee($ + Ee(Ee(i - o) * f))]; }
+    function wf(n, i, s, h, o) { const l = Math.max(-1, Math.min(1, Ee(Ee(n - Ee(h[0] + Ee(h[2] / 2))) / Math.max(Ee(h[2] * .5), 1e-4)))), d = Math.max(0, Ee(1 - Ee(l * l))), u = Ee(h[1] + Ee(Ee(h[3] * 34) / 100)), $ = Ee(u + Ee(Math.max(1.5, Ee(Ee(h[3] * 38) / 100)) * d)), f = Math.max(.015, Math.min(.55, Ee(1.2 / Math.max(s[3], 1)))); return [n, Ee($ + Ee(Ee(i - o) * f))]; }
     function mf(n, i, s, h, o) {
         const l = Ee(s[0] + Ee(s[2] / 2)), d = Ee(Ee(n - l) / Math.max(Ee(s[2] * .5), 1e-4));
         o = Math.max(0, Math.min(1, o)), h = Math.max(-1, Math.min(1, h));
-        const c = Ee(Ee(o * o) * Ee(3 - Ee(2 * o))), $ = Ee(Ee(Ee(1 - .08) + Ee(c * .08)) + Ee(Ee(h * 7) / 100)), f = Ee(s[1] + Ee(Ee(s[3] * 48) / 100)), g = Math.max(.018, Math.min(.12, Ee(1.25 / Math.max(s[3], 1)))), w = Ee(g + Ee(c * Ee(1 - g))), x = [0, .1, .14, .14, .14, .1, 0].map((J, ve) => [Ee(ve / 6), Ee(J)]), p = Math.max(0, Math.min(1, Ee(Ee(d + 1) * .5))), A = p <= .5 ? 0 : 3, M = (J, ve) => { const G = Ee(1 - J); return Ee(Ee(Ee(Ee(Ee(G * G) * G) * x[A][ve]) + Ee(Ee(Ee(Ee(3 * G) * G) * J) * x[A + 1][ve])) + Ee(Ee(Ee(Ee(Ee(3 * G) * J) * J) * x[A + 2][ve]) + Ee(Ee(Ee(J * J) * J) * x[A + 3][ve]))); };
-        let N = 0, _e = 1;
+        const u = Ee(Ee(o * o) * Ee(3 - Ee(2 * o))), $ = Ee(Ee(Ee(1 - .08) + Ee(u * .08)) + Ee(Ee(h * 7) / 100)), f = Ee(s[1] + Ee(Ee(s[3] * 48) / 100)), g = Math.max(.018, Math.min(.12, Ee(1.25 / Math.max(s[3], 1)))), w = Ee(g + Ee(u * Ee(1 - g))), m = [0, .1, .14, .14, .14, .1, 0].map((J, ve) => [Ee(ve / 6), Ee(J)]), p = Math.max(0, Math.min(1, Ee(Ee(d + 1) * .5))), A = p <= .5 ? 0 : 3, M = (J, ve) => { const G = Ee(1 - J); return Ee(Ee(Ee(Ee(Ee(G * G) * G) * m[A][ve]) + Ee(Ee(Ee(Ee(3 * G) * G) * J) * m[A + 1][ve])) + Ee(Ee(Ee(Ee(Ee(3 * G) * J) * J) * m[A + 2][ve]) + Ee(Ee(Ee(J * J) * J) * m[A + 3][ve]))); };
+        let z = 0, _e = 1;
         for (let J = 0; J < 20; J++) {
-            const ve = Ee(Ee(N + _e) * .5);
-            M(ve, 0) < p ? N = ve : _e = ve;
+            const ve = Ee(Ee(z + _e) * .5);
+            M(ve, 0) < p ? z = ve : _e = ve;
         }
-        const Q = Ee(Ee(M(Ee(Ee(N + _e) * .5), 1) * s[3]) * Ee(1 - c)), B = Math.min(1.35, Ee(Math.pow(Math.abs(d), 1.55))), V = Ee(Ee(Ee(Ee(-h * s[3]) * Ee(1.8 + Ee(B * 10.5))) / 100) * Ee(.72 + Ee(c * .28)));
+        const Q = Ee(Ee(M(Ee(Ee(z + _e) * .5), 1) * s[3]) * Ee(1 - u)), B = Math.min(1.35, Ee(Math.pow(Math.abs(d), 1.55))), V = Ee(Ee(Ee(Ee(-h * s[3]) * Ee(1.8 + Ee(B * 10.5))) / 100) * Ee(.72 + Ee(u * .28)));
         return [Ee(l + Ee(Ee(n - l) * $)), Ee(Ee(Ee(f + Ee(Ee(i - f) * w)) + V) + Q)];
     }
-    function xf(n, i, s, h) {
+    function yf(n, i, s, h) {
         const o = [];
         for (const l of h === "blink" ? [0, 1] : [-1, 0, 1])
             for (const d of h === "blink" ? [0] : [0, 1]) {
-                const c = new Float32Array(n.length);
+                const u = new Float32Array(n.length);
                 for (let $ = 0; $ < n.length; $ += 2) {
                     const f = Ee(n[$]), g = Ee(n[$ + 1]), w = h === "blink" ? wf(f, g, i, i, Ee(i[1] + Ee(i[3] / 2))) : mf(f, g, i, l, d);
-                    c[$] = Ee(Ee(Ee(Ee(w[0] - f) / Math.max(s[2], 1e-4)) * (h === "blink" ? Ee(1 - l) : 1)) * s[2]), c[$ + 1] = Ee(Ee(Ee(Ee(w[1] - g) / Math.max(s[3], 1e-4)) * (h === "blink" ? Ee(1 - l) : 1)) * s[3]);
+                    u[$] = Ee(Ee(Ee(Ee(w[0] - f) / Math.max(s[2], 1e-4)) * (h === "blink" ? Ee(1 - l) : 1)) * s[2]), u[$ + 1] = Ee(Ee(Ee(Ee(w[1] - g) / Math.max(s[3], 1e-4)) * (h === "blink" ? Ee(1 - l) : 1)) * s[3]);
                 }
-                o.push(c);
+                o.push(u);
             }
         return o;
     }
-    function yf(n) {
+    function xf(n) {
         const i = n.rigPhysics;
         if (i === void 0)
             return;
-        const s = (d, c) => {
-            if (!d || typeof d != "object" || Array.isArray(d) || Object.keys(d).some($ => !c.includes($)))
+        const s = (d, u) => {
+            if (!d || typeof d != "object" || Array.isArray(d) || Object.keys(d).some($ => !u.includes($)))
                 throw new RangeError("Invalid physics fields");
         }, h = d => {
             if (typeof d != "number" || !Number.isFinite(d) || !Number.isFinite(Math.fround(d)) || Math.abs(d) > 1e6)
@@ -440,8 +440,8 @@
                 if (Object.keys($).length !== 4)
                     throw new RangeError("Missing physics segment fields");
             }
-            const c = d.normalization;
-            if (s(c, ["positionMin", "positionDefault", "positionMax", "angleMin", "angleDefault", "angleMax"]), Object.values(c).forEach(h), Object.keys(c).length !== 6 || !(c.positionMin < c.positionMax) || c.positionDefault < c.positionMin || c.positionDefault > c.positionMax || !(c.angleMin < c.angleMax) || c.angleDefault < c.angleMin || c.angleDefault > c.angleMax)
+            const u = d.normalization;
+            if (s(u, ["positionMin", "positionDefault", "positionMax", "angleMin", "angleDefault", "angleMax"]), Object.values(u).forEach(h), Object.keys(u).length !== 6 || !(u.positionMin < u.positionMax) || u.positionDefault < u.positionMin || u.positionDefault > u.positionMax || !(u.angleMin < u.angleMax) || u.angleDefault < u.angleMin || u.angleDefault > u.angleMax)
                 throw new RangeError("Invalid physics normalization");
             for (const [$, f] of [[d.inputs, !1], [d.outputs, !0]]) {
                 if (!Array.isArray($) || $.length > 64)
@@ -451,8 +451,8 @@
                     if (s(w, f ? ["parameter", "weight", "type", "reflect", "vertex", "scale"] : ["parameter", "weight", "type", "reflect"]), !l.has(w.parameter) || g.has(w.parameter) || !Number.isFinite(w.weight) || w.weight < 0 || w.weight > 100 || !["x", "angle"].includes(w.type) || typeof w.reflect != "boolean")
                         throw new RangeError("Invalid physics link");
                     if (g.add(w.parameter), f) {
-                        const x = w;
-                        if (!Number.isInteger(x.vertex) || x.vertex < 1 || x.vertex > d.segments.length || !Number.isFinite(x.scale))
+                        const m = w;
+                        if (!Number.isInteger(m.vertex) || m.vertex < 1 || m.vertex > d.segments.length || !Number.isFinite(m.scale))
                             throw new RangeError("Invalid physics output");
                     }
                 }
@@ -469,7 +469,7 @@
                     throw new RangeError("View asset budget");
                 const h = new Set;
                 for (const o of s) {
-                    if (Object.keys(o).some(l => !["id", "opacity", "rect", "rotation", "textureId", "flipX", "flipY", "pins"].includes(l)) || o.flipX !== void 0 && typeof o.flipX != "boolean" || o.flipY !== void 0 && typeof o.flipY != "boolean" || o.pins !== void 0 && (!Array.isArray(o.pins) || o.pins.length > 256 || o.pins.some(l => !l || typeof l != "object" || !Object.keys(l).length || Object.entries(l).some(([d, c]) => !n.parameters.some($ => $.id === d && c >= $.min && c <= $.max) || !Number.isFinite(c)))) || !o.id?.trim() || h.has(o.id) || !n.textures?.some(l => l.id === o.textureId) || !Number.isFinite(o.rotation) || !Number.isFinite(o.opacity) || o.opacity < 0 || o.opacity > 1 || !o.rect || Object.keys(o.rect).sort().join() !== "height,left,top,width" || !Object.values(o.rect).every(Number.isFinite) || o.rect.width <= 0 || o.rect.height <= 0)
+                    if (Object.keys(o).some(l => !["id", "opacity", "rect", "rotation", "textureId", "flipX", "flipY", "pins"].includes(l)) || o.flipX !== void 0 && typeof o.flipX != "boolean" || o.flipY !== void 0 && typeof o.flipY != "boolean" || o.pins !== void 0 && (!Array.isArray(o.pins) || o.pins.length > 256 || o.pins.some(l => !l || typeof l != "object" || !Object.keys(l).length || Object.entries(l).some(([d, u]) => !n.parameters.some($ => $.id === d && u >= $.min && u <= $.max) || !Number.isFinite(u)))) || !o.id?.trim() || h.has(o.id) || !n.textures?.some(l => l.id === o.textureId) || !Number.isFinite(o.rotation) || !Number.isFinite(o.opacity) || o.opacity < 0 || o.opacity > 1 || !o.rect || Object.keys(o.rect).sort().join() !== "height,left,top,width" || !Object.values(o.rect).every(Number.isFinite) || o.rect.width <= 0 || o.rect.height <= 0)
                         throw new RangeError("Invalid view raster");
                     h.add(o.id);
                 }
@@ -487,11 +487,11 @@
                 throw new RangeError("Invalid deform path");
             s.add(h.id);
             for (const l of h.points) {
-                if (Object.keys(l).sort().join() !== "a,b,c,corner,wa,wb,wc" || typeof l.corner != "boolean" || ![l.a, l.b, l.c].every(c => Number.isInteger(c) && c >= 0 && c < o.forms[0].length / 2) || ![l.wa, l.wb, l.wc].every(Number.isFinite) || Math.abs(l.wa + l.wb + l.wc - 1) >= .001)
+                if (Object.keys(l).sort().join() !== "a,b,c,corner,wa,wb,wc" || typeof l.corner != "boolean" || ![l.a, l.b, l.c].every(u => Number.isInteger(u) && u >= 0 && u < o.forms[0].length / 2) || ![l.wa, l.wb, l.wc].every(Number.isFinite) || Math.abs(l.wa + l.wb + l.wc - 1) >= .001)
                     throw new RangeError("Invalid path binding");
                 let d = !1;
-                for (let c = 0; c < o.indices.length; c += 3)
-                    o.indices[c] === l.a && o.indices[c + 1] === l.b && o.indices[c + 2] === l.c && (d = !0);
+                for (let u = 0; u < o.indices.length; u += 3)
+                    o.indices[u] === l.a && o.indices[u + 1] === l.b && o.indices[u + 2] === l.c && (d = !0);
                 if (!d)
                     throw new RangeError("Path binding must reference a mesh triangle");
             }
@@ -516,9 +516,9 @@
         if (new TextEncoder().encode(JSON.stringify(n)).byteLength > 4 * 1024 * 1024)
             throw new RangeError("Material metadata byte budget");
         for (const d of [...n.folders, ...n.items])
-            if (d.tags !== void 0 && (!Array.isArray(d.tags) || d.tags.length > 32 || new Set(d.tags).size !== d.tags.length || d.tags.some(c => typeof c != "string" || !c || c.length > 64 || /[\s,;#]/u.test(c) || [...c].some($ => $.charCodeAt(0) < 32))))
+            if (d.tags !== void 0 && (!Array.isArray(d.tags) || d.tags.length > 32 || new Set(d.tags).size !== d.tags.length || d.tags.some(u => typeof u != "string" || !u || u.length > 64 || /[\s,;#]/u.test(u) || [...u].some($ => $.charCodeAt(0) < 32))))
                 throw new RangeError("Invalid material tags");
-        const i = new Set, s = d => typeof d == "string" && d.length > 0 && d.length <= 1024 && ![...d].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+        const i = new Set, s = d => typeof d == "string" && d.length > 0 && d.length <= 1024 && ![...d].some(u => u.charCodeAt(0) < 32 || u.charCodeAt(0) === 127);
         for (const d of [...n.folders, ...n.items]) {
             if (!d || typeof d != "object" || !s(d.id) || !s(d.name) || i.has(d.id))
                 throw new RangeError("Invalid material metadata");
@@ -528,17 +528,17 @@
         for (const d of n.folders) {
             if (Object.keys(d).some($ => !["id", "name", "parentId", "tags"].includes($)) || !h(d.name) || d.parentId !== null && !s(d.parentId))
                 throw new RangeError("Invalid material folder");
-            const c = JSON.stringify([d.parentId, d.name]);
-            if (o.has(c))
+            const u = JSON.stringify([d.parentId, d.name]);
+            if (o.has(u))
                 throw new RangeError("Duplicate material folder");
-            o.add(c), vl(n, d.id);
+            o.add(u), vl(n, d.id);
         }
         const l = new Set;
         for (const d of n.items) {
             if (Object.keys(d).some(g => !["id", "name", "folderId", "path", "tags", "placement"].includes(g)) || !h(d.name) || d.folderId !== null && !s(d.folderId) || !s(d.path) || d.path.includes("\\") || d.path.includes(":") || d.path.split("/").some(g => !g || g === "." || g === ".."))
                 throw new RangeError("Invalid material path");
-            const c = d.path.split("/"), $ = c.pop(), f = vl(n, d.folderId).reverse().map(g => g.name).join("/");
-            if (c.join("/") !== f || $.replace(/\.[^.]+$/, "") !== d.name || l.has(d.path))
+            const u = d.path.split("/"), $ = u.pop(), f = vl(n, d.folderId).reverse().map(g => g.name).join("/");
+            if (u.join("/") !== f || $.replace(/\.[^.]+$/, "") !== d.name || l.has(d.path))
                 throw new RangeError("Inconsistent or duplicate material path");
             if (d.placement != null) {
                 const g = d.placement;
@@ -571,20 +571,20 @@
             if (s.add(l.id), o(l.targets), !l.targets.length || !Array.isArray(l.motions) || !l.motions.length || l.motions.length > 2)
                 throw new RangeError("Invalid swing author motions");
             const d = new Set;
-            for (const c of l.motions) {
-                if (h(c, ["config", "parameterIds", "generatedIds"]), o(c.parameterIds), o(c.generatedIds), !c.generatedIds.length || d.has(c.config.kind))
+            for (const u of l.motions) {
+                if (h(u, ["config", "parameterIds", "generatedIds"]), o(u.parameterIds), o(u.generatedIds), !u.generatedIds.length || d.has(u.config.kind))
                     throw new RangeError("Invalid swing author direction");
-                d.add(c.config.kind);
-                for (const $ of c.generatedIds) {
+                d.add(u.config.kind);
+                for (const $ of u.generatedIds) {
                     const f = n.authoring?.swings?.find(g => g.id === $);
-                    if (!f || f.authorGroup !== l.id || JSON.stringify(f.swingAuthor) !== JSON.stringify(c.config) || JSON.stringify(f.swingNative?.parameterIds) !== JSON.stringify(c.parameterIds))
+                    if (!f || f.authorGroup !== l.id || JSON.stringify(f.swingAuthor) !== JSON.stringify(u.config) || JSON.stringify(f.swingNative?.parameterIds) !== JSON.stringify(u.parameterIds))
                         throw new RangeError("Stale swing author projection");
                 }
             }
             if (!Array.isArray(l.journal))
                 throw new RangeError("Invalid swing author journal");
-            for (const c of l.journal)
-                h(c, ["added", "removed"]), o(c.added), o(c.removed);
+            for (const u of l.journal)
+                h(u, ["added", "removed"]), o(u.added), o(u.removed);
         }
     }
     function Mf(n) {
@@ -656,8 +656,8 @@
         }, h = new Set;
         for (const o of i) {
             s(o, ["target", "channels"]), s(o.target, ["kind", "id"]);
-            const { kind: l, id: d } = o.target, c = l === "mesh" ? n.meshes : l === "part" ? n.authoring?.parts : l === "glue" ? n.authoring?.glues : void 0;
-            if (typeof d != "string" || !c?.some(f => f.id === d))
+            const { kind: l, id: d } = o.target, u = l === "mesh" ? n.meshes : l === "part" ? n.authoring?.parts : l === "glue" ? n.authoring?.glues : void 0;
+            if (typeof d != "string" || !u?.some(f => f.id === d))
                 throw new RangeError("Missing override target");
             const $ = `${l}:${d}`;
             if (h.has($))
@@ -665,8 +665,8 @@
             h.add($), s(o.channels, l === "glue" ? ["intensity"] : l === "mesh" ? ["positions", "visible", "opacity", "drawOrder", "multiply", "screen", "culling", "invertMask"] : ["visible", "opacity", "drawOrder", "multiply", "screen"]);
             for (const [f, g] of Object.entries(o.channels))
                 if (f === "positions") {
-                    const w = n.meshes.find(x => x.id === d)?.forms[0]?.length ?? 0;
-                    if (l !== "mesh" || !Array.isArray(g) || g.length !== w || w < 6 || w > 131072 || w % 2 || Array.from(g).some(x => typeof x != "number" || !Number.isFinite(Math.fround(x))))
+                    const w = n.meshes.find(m => m.id === d)?.forms[0]?.length ?? 0;
+                    if (l !== "mesh" || !Array.isArray(g) || g.length !== w || w < 6 || w > 131072 || w % 2 || Array.from(g).some(m => typeof m != "number" || !Number.isFinite(Math.fround(m))))
                         throw new RangeError("Invalid override positions");
                 }
                 else if (f === "visible" || f === "culling" || f === "invertMask") {
@@ -685,37 +685,37 @@
         const i = n.authoring?.objectBlendShapes;
         if (i === void 0)
             return;
-        const s = () => { throw new RangeError("Invalid object blend shape"); }, h = (f, g, w = []) => { (!f || typeof f != "object" || Array.isArray(f) || g.some(x => !(x in f)) || Object.keys(f).some(x => ![...g, ...w].includes(x))) && s(); }, o = f => typeof f == "number" && Number.isFinite(f), l = f => o(f) && f >= 0 && f <= 1, d = f => n.parameters.find(g => g.id === f) ?? s();
+        const s = () => { throw new RangeError("Invalid object blend shape"); }, h = (f, g, w = []) => { (!f || typeof f != "object" || Array.isArray(f) || g.some(m => !(m in f)) || Object.keys(f).some(m => ![...g, ...w].includes(m))) && s(); }, o = f => typeof f == "number" && Number.isFinite(f), l = f => o(f) && f >= 0 && f <= 1, d = f => n.parameters.find(g => g.id === f) ?? s();
         (!Array.isArray(i) || i.length > 1024) && s();
-        const c = new Set;
+        const u = new Set;
         let $ = 0;
         for (const f of i) {
-            h(f, ["id", "target", "binding"]), (typeof f.id != "string" || !f.id.length || f.id.length > 256 || c.has(f.id)) && s(), c.add(f.id), h(f.target, ["kind", "id"]);
+            h(f, ["id", "target", "binding"]), (typeof f.id != "string" || !f.id.length || f.id.length > 256 || u.has(f.id)) && s(), u.add(f.id), h(f.target, ["kind", "id"]);
             const { kind: g, id: w } = f.target;
             typeof w != "string" && s();
-            const x = n.meshes.find(M => M.id === w);
-            (g === "mesh" ? x : g === "part" ? n.authoring?.parts?.find(M => M.id === w) : g === "glue" && n.authoring?.glues?.find(M => M.id === w)) || s();
+            const m = n.meshes.find(M => M.id === w);
+            (g === "mesh" ? m : g === "part" ? n.authoring?.parts?.find(M => M.id === w) : g === "glue" && n.authoring?.glues?.find(M => M.id === w)) || s();
             const p = f.binding;
             h(p, ["parameterId", "keys", "neutralIndex", "forms"], ["limits"]);
             const A = d(p.parameterId);
-            (!Array.isArray(p.keys) || p.keys.length < 2 || p.keys.length > 64 || p.keys.some((M, N) => !o(M) || M < A.min || M > A.max || N > 0 && M <= p.keys[N - 1]) || !Number.isInteger(p.neutralIndex) || p.neutralIndex < 0 || p.neutralIndex >= p.keys.length || !Array.isArray(p.forms) || p.forms.length !== p.keys.length || p.forms[p.neutralIndex] !== null) && s();
+            (!Array.isArray(p.keys) || p.keys.length < 2 || p.keys.length > 64 || p.keys.some((M, z) => !o(M) || M < A.min || M > A.max || z > 0 && M <= p.keys[z - 1]) || !Number.isInteger(p.neutralIndex) || p.neutralIndex < 0 || p.neutralIndex >= p.keys.length || !Array.isArray(p.forms) || p.forms.length !== p.keys.length || p.forms[p.neutralIndex] !== null) && s();
             for (const M of p.forms)
                 if (M !== null) {
                     h(M, [], g === "mesh" ? ["positions", "opacity", "drawOrder", "multiply", "screen"] : g === "part" ? ["opacity", "drawOrder", "multiply", "screen"] : ["intensity"]), Object.keys(M).length || s();
-                    for (const N of ["opacity", "intensity"])
-                        M[N] !== void 0 && !l(M[N]) && s();
+                    for (const z of ["opacity", "intensity"])
+                        M[z] !== void 0 && !l(M[z]) && s();
                     M.drawOrder !== void 0 && (!o(M.drawOrder) || Math.abs(M.drawOrder) > 1e6) && s();
-                    for (const N of ["multiply", "screen"])
-                        M[N] !== void 0 && (!Array.isArray(M[N]) || M[N].length !== 3 || !M[N].every(l)) && s();
-                    M.positions !== void 0 && (!Array.isArray(M.positions) || M.positions.length !== x.forms[0].length || !M.positions.every(o)) && s(), $ += (M.positions?.length ?? 0) + 9, $ > 1e6 && s();
+                    for (const z of ["multiply", "screen"])
+                        M[z] !== void 0 && (!Array.isArray(M[z]) || M[z].length !== 3 || !M[z].every(l)) && s();
+                    M.positions !== void 0 && (!Array.isArray(M.positions) || M.positions.length !== m.forms[0].length || !M.positions.every(o)) && s(), $ += (M.positions?.length ?? 0) + 9, $ > 1e6 && s();
                 }
             if (p.limits !== void 0) {
                 (!Array.isArray(p.limits) || p.limits.length > 64) && s();
                 const M = new Set;
-                for (const N of p.limits) {
-                    h(N, ["parameterId", "points"]);
-                    const _e = d(N.parameterId);
-                    M.has(N.parameterId) && s(), M.add(N.parameterId), (!Array.isArray(N.points) || !N.points.length || N.points.length > 64) && s(), N.points.forEach((Q, B) => { h(Q, ["value", "weight"]), (!o(Q.value) || Q.value < _e.min || Q.value > _e.max || !l(Q.weight) || B > 0 && Q.value <= N.points[B - 1].value) && s(); });
+                for (const z of p.limits) {
+                    h(z, ["parameterId", "points"]);
+                    const _e = d(z.parameterId);
+                    M.has(z.parameterId) && s(), M.add(z.parameterId), (!Array.isArray(z.points) || !z.points.length || z.points.length > 64) && s(), z.points.forEach((Q, B) => { h(Q, ["value", "weight"]), (!o(Q.value) || Q.value < _e.min || Q.value > _e.max || !l(Q.weight) || B > 0 && Q.value <= z.points[B - 1].value) && s(); });
                 }
             }
         }
@@ -725,7 +725,7 @@
         if (!i)
             return;
         const s = (f, g, w = []) => {
-            if (!f || typeof f != "object" || Array.isArray(f) || g.some(x => !(x in f)) || Object.keys(f).some(x => ![...g, ...w].includes(x)))
+            if (!f || typeof f != "object" || Array.isArray(f) || g.some(m => !(m in f)) || Object.keys(f).some(m => ![...g, ...w].includes(m)))
                 throw new RangeError(`Invalid native cascade fields: expected ${g.join(",")}; got ${Object.keys(f ?? {}).join(",")}`);
         };
         if (s(i, ["coordinateSpace", "deformers", "bindings"], ["runtimeCanvas", "ownershipOnlyParts", "renderGroups"]), i.coordinateSpace !== "cubism-y-down" || !Array.isArray(i.deformers) || i.deformers.length > 256 || !Array.isArray(i.bindings) || i.bindings.length > 256)
@@ -733,7 +733,7 @@
         const h = new Set;
         let o = 0;
         for (const f of i.deformers) {
-            if (s(f, ["id", "parentId", "type", "grid"], ["partId", "enabled", "visible", "baseAngle", "rows", "columns", "bilinear", "channelOverrides", "channelGrids", "geometryOverrides", "blendShapes"]), typeof f.id != "string" || !f.id || f.id.length > 128 || h.has(f.id) || !["warp", "rotation"].includes(f.type))
+            if (s(f, ["id", "parentId", "type", "grid"], ["partId", "enabled", "visible", "baseAngle", "handleLength", "rows", "columns", "bilinear", "channelOverrides", "channelGrids", "geometryOverrides", "blendShapes"]), typeof f.id != "string" || !f.id || f.id.length > 128 || h.has(f.id) || !["warp", "rotation"].includes(f.type))
                 throw new RangeError("Native cascade node");
             if (f.partId != null && !n.authoring?.parts?.some(p => p.id === f.partId))
                 throw new RangeError("Unknown native deformer Part");
@@ -744,16 +744,18 @@
                 throw new RangeError("Native parent ID");
             if (f.baseAngle !== void 0 && !Number.isFinite(f.baseAngle))
                 throw new RangeError("Native base angle");
+            if (f.handleLength !== void 0 && (f.type !== "rotation" || typeof f.handleLength != "number" || !Number.isFinite(Math.fround(f.handleLength)) || f.handleLength < 1e-4))
+                throw new RangeError("Invalid rotation placement");
             if (f.type === "warp" && (!Number.isInteger(f.rows) || !Number.isInteger(f.columns) || f.rows < 1 || f.columns < 1 || f.rows > 64 || f.columns > 64 || typeof f.bilinear != "boolean"))
                 throw new RangeError("Native warp dimensions");
             if ("geometryOverrides" in f) {
                 const p = f.geometryOverrides;
                 s(p, [], f.type === "rotation" ? ["origin", "angleDegrees", "scale"] : ["controlPoints"]);
-                const A = N => typeof N == "number" && Number.isFinite(N) && Number.isFinite(Math.fround(N)), M = (N, _e) => {
-                    if (!Array.isArray(N) || N.length !== _e || Object.keys(N).length !== _e)
+                const A = z => typeof z == "number" && Number.isFinite(z) && Number.isFinite(Math.fround(z)), M = (z, _e) => {
+                    if (!Array.isArray(z) || z.length !== _e || Object.keys(z).length !== _e)
                         return !1;
                     for (let Q = 0; Q < _e; Q++)
-                        if (!Object.prototype.hasOwnProperty.call(N, Q) || !A(N[Q]))
+                        if (!Object.prototype.hasOwnProperty.call(z, Q) || !A(z[Q]))
                             return !1;
                     return !0;
                 };
@@ -778,13 +780,13 @@
                     if (s(A, ["axes", "cells"]), !Array.isArray(A.axes) || A.axes.length > 8 || !Array.isArray(A.cells))
                         throw new RangeError("Native channel grid");
                     let M = 1;
-                    const N = new Set;
+                    const z = new Set;
                     for (const B of A.axes) {
                         s(B, ["parameterId", "keys"]);
                         const V = n.parameters.find(J => J.id === B.parameterId);
-                        if (!V || N.has(B.parameterId) || !Array.isArray(B.keys) || !B.keys.length || B.keys.some((J, ve) => typeof J != "number" || !Number.isFinite(Math.fround(J)) || J < V.min || J > V.max || Math.fround(J) < V.min || Math.fround(J) > V.max || ve > 0 && Math.fround(J) <= Math.fround(B.keys[ve - 1])))
+                        if (!V || z.has(B.parameterId) || !Array.isArray(B.keys) || !B.keys.length || B.keys.some((J, ve) => typeof J != "number" || !Number.isFinite(Math.fround(J)) || J < V.min || J > V.max || Math.fround(J) < V.min || Math.fround(J) > V.max || ve > 0 && Math.fround(J) <= Math.fround(B.keys[ve - 1])))
                             throw new RangeError("Native channel axis");
-                        if (N.add(B.parameterId), M *= B.keys.length, !Number.isSafeInteger(M) || M > 65536)
+                        if (z.add(B.parameterId), M *= B.keys.length, !Number.isSafeInteger(M) || M > 65536)
                             throw new RangeError("Native channel grid budget");
                     }
                     if (o += M, o > 262144 || A.cells.length > M)
@@ -817,17 +819,17 @@
             for (const p of f.grid.axes) {
                 s(p, ["parameterId", "keys"]);
                 const A = n.parameters.find(M => M.id === p.parameterId);
-                if (!A || w.has(p.parameterId) || !Array.isArray(p.keys) || !p.keys.length || p.keys.some((M, N) => !Number.isFinite(M) || M < A.min || M > A.max || N > 0 && M <= p.keys[N - 1]))
+                if (!A || w.has(p.parameterId) || !Array.isArray(p.keys) || !p.keys.length || p.keys.some((M, z) => !Number.isFinite(M) || M < A.min || M > A.max || z > 0 && M <= p.keys[z - 1]))
                     throw new RangeError("Native axis");
                 w.add(p.parameterId), g *= p.keys.length;
             }
             if (!Number.isSafeInteger(g) || g > 65536 || g !== f.grid.cells.length)
                 throw new RangeError("Native grid budget/completeness");
-            const x = new Set;
+            const m = new Set;
             for (const p of f.grid.cells) {
-                if (s(p, ["coordinate", "form"]), !Array.isArray(p.coordinate) || p.coordinate.length !== f.grid.axes.length || p.coordinate.some((M, N) => !Number.isInteger(M) || M < 0 || M >= f.grid.axes[N].keys.length) || x.has(p.coordinate.join(",")))
+                if (s(p, ["coordinate", "form"]), !Array.isArray(p.coordinate) || p.coordinate.length !== f.grid.axes.length || p.coordinate.some((M, z) => !Number.isInteger(M) || M < 0 || M >= f.grid.axes[z].keys.length) || m.has(p.coordinate.join(",")))
                     throw new RangeError("Native coordinate");
-                x.add(p.coordinate.join(",")), s(p.form, [], ["origin", "angleDegrees", "scale", "reflectX", "reflectY", "controlPoints", "opacity", "multiplyColor", "screenColor"]);
+                m.add(p.coordinate.join(",")), s(p.form, [], ["origin", "angleDegrees", "scale", "reflectX", "reflectY", "controlPoints", "opacity", "multiplyColor", "screenColor"]);
                 const A = p.form;
                 for (const M of ["angleDegrees", "scale", "opacity"])
                     if (A[M] !== void 0 && (!Number.isFinite(A[M]) || M === "opacity" && (A[M] < 0 || A[M] > 1)))
@@ -835,9 +837,9 @@
                 for (const M of ["reflectX", "reflectY"])
                     if (A[M] !== void 0 && typeof A[M] != "boolean")
                         throw new RangeError("Native flag");
-                for (const [M, N] of [["origin", 2], ["multiplyColor", 4], ["screenColor", 4], ["controlPoints", f.type === "warp" ? 2 * (f.rows + 1) * (f.columns + 1) : 0]]) {
+                for (const [M, z] of [["origin", 2], ["multiplyColor", 4], ["screenColor", 4], ["controlPoints", f.type === "warp" ? 2 * (f.rows + 1) * (f.columns + 1) : 0]]) {
                     const _e = A[M];
-                    if (_e !== void 0 && (!Array.isArray(_e) || _e.length !== N || _e.some(Q => !Number.isFinite(Q))))
+                    if (_e !== void 0 && (!Array.isArray(_e) || _e.length !== z || _e.some(Q => !Number.isFinite(Q))))
                         throw new RangeError("Native vector");
                     if ((M === "multiplyColor" || M === "screenColor") && _e?.some(Q => Q < 0 || Q > 1))
                         throw new RangeError("Native color range");
@@ -881,7 +883,7 @@
                 }
             }
         }
-        const l = new Set, d = new Set, c = f => {
+        const l = new Set, d = new Set, u = f => {
             if (d.has(f))
                 return;
             const g = i.deformers.find(w => w.id === f);
@@ -889,17 +891,18 @@
                 throw new RangeError("Missing native parent");
             if (l.has(f))
                 throw new RangeError("Native cascade cycle");
-            l.add(f), g.parentId !== null && c(g.parentId), l.delete(f), d.add(f);
+            l.add(f), g.parentId !== null && u(g.parentId), l.delete(f), d.add(f);
         };
         for (const f of i.deformers)
-            c(f.id);
+            u(f.id);
         const $ = new Set;
         for (const f of i.bindings) {
-            s(f, ["meshId", "parentId"]);
+            if (s(f, ["meshId", "parentId"], ["skinPose"]), f.skinPose !== void 0 && (!f.skinPose || typeof f.skinPose != "object" || Array.isArray(f.skinPose) || Object.entries(f.skinPose).some(([w, m]) => { const p = n.parameters.find(A => A.id === w); return !p || typeof m != "number" || !Number.isFinite(m) || m < p.min || m > p.max; })))
+                throw new RangeError("Invalid skin bind pose");
             const g = n.meshes.find(w => w.id === f.meshId);
             if (!g || $.has(f.meshId) || f.parentId !== null && !h.has(f.parentId))
                 throw new RangeError("Native binding");
-            if ($.add(f.meshId), g.parentId !== null || n.authoring?.skins?.some(w => w.meshId === g.id) || n.authoring?.bones.some(w => w.drawableIds.includes(g.id)) || n.authoring?.warps?.some(w => w.meshIds.includes(g.id)))
+            if ($.add(f.meshId), g.parentId !== null || n.authoring?.warps?.some(w => w.meshIds.includes(g.id)))
                 throw new RangeError("Ambiguous native/legacy geometry binding");
         }
     }
@@ -914,18 +917,18 @@
         }, o = (f, g) => {
             if (Object.keys(f).sort().join("|") !== g.sort().join("|"))
                 throw new RangeError("Invalid deformation fields");
-        }, l = i.warps ?? [], d = i.glues ?? [], c = i.swings ?? [], $ = i.modelPresets ?? [];
-        if (![l, d, c, $].every(f => Array.isArray(f) && f.length <= 128))
+        }, l = i.warps ?? [], d = i.glues ?? [], u = i.swings ?? [], $ = i.modelPresets ?? [];
+        if (![l, d, u, $].every(f => Array.isArray(f) && f.length <= 128))
             throw new RangeError("Deformation budget");
         for (const f of l) {
-            if (h(f.id), o(f, ["id", "parentId", "meshIds", "bounds", "cols", "rows", "bilinear", "axes", "forms"]), !Number.isInteger(f.cols) || !Number.isInteger(f.rows) || f.cols < 1 || f.rows < 1 || f.cols > 32 || f.rows > 32 || typeof f.bilinear != "boolean" || !Array.isArray(f.bounds) || f.bounds.length !== 4 || f.bounds.some(w => !Number.isFinite(w)) || f.bounds[2] <= 0 || f.bounds[3] <= 0 || !Array.isArray(f.meshIds) || !f.meshIds.length || new Set(f.meshIds).size !== f.meshIds.length || f.meshIds.some(w => !n.meshes.some(x => x.id === w)))
+            if (h(f.id), o(f, ["id", "parentId", "meshIds", "bounds", "cols", "rows", "bilinear", "axes", "forms"]), !Number.isInteger(f.cols) || !Number.isInteger(f.rows) || f.cols < 1 || f.rows < 1 || f.cols > 32 || f.rows > 32 || typeof f.bilinear != "boolean" || !Array.isArray(f.bounds) || f.bounds.length !== 4 || f.bounds.some(w => !Number.isFinite(w)) || f.bounds[2] <= 0 || f.bounds[3] <= 0 || !Array.isArray(f.meshIds) || !f.meshIds.length || new Set(f.meshIds).size !== f.meshIds.length || f.meshIds.some(w => !n.meshes.some(m => m.id === w)))
                 throw new RangeError("Invalid warp");
             if (!Array.isArray(f.axes) || f.axes.length > 4)
                 throw new RangeError("Warp axis budget");
             if (f.axes.some(w => !w || !Array.isArray(w.keys) || Object.keys(w).sort().join("|") !== "keys|parameterId"))
                 throw new RangeError("Invalid warp axis");
             const g = Zt(f.axes);
-            if (g.cellCount > 256 || f.axes.some(w => !n.parameters.some(x => x.id === w.parameterId && w.keys.every(p => p >= x.min && p <= x.max))) || !Array.isArray(f.forms) || f.forms.length !== g.cellCount || f.forms.some(w => !Array.isArray(w) || w.length !== (f.cols + 1) * (f.rows + 1) * 2 || w.some(x => !Number.isFinite(x))))
+            if (g.cellCount > 256 || f.axes.some(w => !n.parameters.some(m => m.id === w.parameterId && w.keys.every(p => p >= m.min && p <= m.max))) || !Array.isArray(f.forms) || f.forms.length !== g.cellCount || f.forms.some(w => !Array.isArray(w) || w.length !== (f.cols + 1) * (f.rows + 1) * 2 || w.some(m => !Number.isFinite(m))))
                 throw new RangeError("Invalid warp forms");
         }
         for (const f of l) {
@@ -934,17 +937,17 @@
             const g = new Set([f.id]);
             let w = f.parentId;
             for (; w !== null;) {
-                const x = l.find(p => p.id === w);
-                if (!x || g.has(w) || f.meshIds.some(p => !x.meshIds.includes(p)))
+                const m = l.find(p => p.id === w);
+                if (!m || g.has(w) || f.meshIds.some(p => !m.meshIds.includes(p)))
                     throw new RangeError("Invalid warp hierarchy");
                 if (g.size >= 32)
                     throw new RangeError("Warp nesting budget");
-                g.add(w), w = x.parentId;
+                g.add(w), w = m.parentId;
             }
         }
         for (const f of n.meshes) {
             const g = l.filter(w => w.meshIds.includes(f.id));
-            if (g.filter(w => !g.some(x => x.parentId === w.id)).length > 1)
+            if (g.filter(w => !g.some(m => m.parentId === w.id)).length > 1)
                 throw new RangeError("Mesh has unrelated warps");
         }
         for (const f of d) {
@@ -952,28 +955,28 @@
             const g = n.meshes.find(p => p.id === f.meshA), w = n.meshes.find(p => p.id === f.meshB);
             if (!g || !w || g === w || !Number.isFinite(f.intensity) || f.intensity < 0 || f.intensity > 1 || !Array.isArray(f.pairs) || !f.pairs.length || f.pairs.length > 65536)
                 throw new RangeError("Invalid glue");
-            const x = new Set;
+            const m = new Set;
             for (const p of f.pairs) {
-                if (o(p, ["a", "b", "weightA", "weightB"]), !Number.isInteger(p.a) || !Number.isInteger(p.b) || p.a < 0 || p.b < 0 || p.a >= g.forms[0].length / 2 || p.b >= w.forms[0].length / 2 || ![p.weightA, p.weightB].every(A => Number.isFinite(A) && A >= 0 && A <= 1) || x.has(`${p.a}:${p.b}`))
+                if (o(p, ["a", "b", "weightA", "weightB"]), !Number.isInteger(p.a) || !Number.isInteger(p.b) || p.a < 0 || p.b < 0 || p.a >= g.forms[0].length / 2 || p.b >= w.forms[0].length / 2 || ![p.weightA, p.weightB].every(A => Number.isFinite(A) && A >= 0 && A <= 1) || m.has(`${p.a}:${p.b}`))
                     throw new RangeError("Invalid glue pair");
-                x.add(`${p.a}:${p.b}`);
+                m.add(`${p.a}:${p.b}`);
             }
         }
-        for (const f of c) {
+        for (const f of u) {
             if (h(f.id), f.authorGroup !== void 0 && (typeof f.authorGroup != "string" || !f.authorGroup.trim()))
                 throw new RangeError("Invalid swing author group");
             if (o(f, ["id", "warpId", "parameterId", "amplitude", "axis", ...f.swingNative ? ["swingNative"] : [], ...f.swingAuthor ? ["swingAuthor"] : [], ...f.authorGroup !== void 0 ? ["authorGroup"] : []]), !l.some(g => g.id === f.warpId) || !n.parameters.some(g => g.id === f.parameterId && g.min < g.max) || !Number.isFinite(f.amplitude) || Math.abs(f.amplitude) > 10 || !["x", "y"].includes(f.axis))
                 throw new RangeError("Invalid swing");
         }
-        for (const f of c) {
+        for (const f of u) {
             if (f.swingAuthor !== void 0) {
-                const x = f.swingAuthor;
-                if (!x || typeof x != "object")
+                const m = f.swingAuthor;
+                if (!m || typeof m != "object")
                     throw new RangeError("Invalid swing author");
-                if (!["AUTO", "TOP", "BOTTOM", "LEFT", "RIGHT"].includes(x.fulcrum))
+                if (!["AUTO", "TOP", "BOTTOM", "LEFT", "RIGHT"].includes(m.fulcrum))
                     throw new RangeError("Invalid author fulcrum");
                 const { swingAuthor: p, ...A } = f;
-                if (kl({ ...n, authoring: { ...i, swings: [{ ...A, swingNative: { ...f.swingNative, shape: { ...x, fulcrum: x.fulcrum === "AUTO" ? "TOP" : x.fulcrum } } }] } }), !f.swingNative)
+                if (kl({ ...n, authoring: { ...i, swings: [{ ...A, swingNative: { ...f.swingNative, shape: { ...m, fulcrum: m.fulcrum === "AUTO" ? "TOP" : m.fulcrum } } }] } }), !f.swingNative)
                     throw new RangeError("Swing author requires native binding");
             }
             if (!f.swingNative)
@@ -981,15 +984,15 @@
             const g = f.swingNative;
             o(g, ["shape", "parameterIds", "scale"]);
             const w = g.shape;
-            if (o(w, ["version", "kind", "fulcrum", "flip", "magnitude", "lift", "softness", "zoom", "segments", "parallel", "placement"]), o(w.placement, ["tilt", "x", "y"]), w.version !== 1 || !["LATERAL", "VERTICAL"].includes(w.kind) || !["TOP", "BOTTOM", "LEFT", "RIGHT"].includes(w.fulcrum) || typeof w.flip != "boolean" || !Number.isInteger(w.segments) || w.segments < 1 || w.segments > 3 || ![w.magnitude, w.lift, w.softness, w.zoom, w.parallel].every(x => Number.isFinite(x) && x >= 0 && x <= 1) || !Object.values(w.placement).every(x => Number.isFinite(x)) || Math.abs(w.placement.tilt) > 75 || Math.abs(w.placement.x) > 1 || Math.abs(w.placement.y) > 1 || !Array.isArray(g.parameterIds) || g.parameterIds.length !== w.segments || !g.parameterIds.every(x => n.parameters.some(p => p.id === x && p.min < p.max)) || !Array.isArray(g.scale) || g.scale.length !== 2 || !g.scale.every(x => Number.isFinite(x) && x > 0))
+            if (o(w, ["version", "kind", "fulcrum", "flip", "magnitude", "lift", "softness", "zoom", "segments", "parallel", "placement"]), o(w.placement, ["tilt", "x", "y"]), w.version !== 1 || !["LATERAL", "VERTICAL"].includes(w.kind) || !["TOP", "BOTTOM", "LEFT", "RIGHT"].includes(w.fulcrum) || typeof w.flip != "boolean" || !Number.isInteger(w.segments) || w.segments < 1 || w.segments > 3 || ![w.magnitude, w.lift, w.softness, w.zoom, w.parallel].every(m => Number.isFinite(m) && m >= 0 && m <= 1) || !Object.values(w.placement).every(m => Number.isFinite(m)) || Math.abs(w.placement.tilt) > 75 || Math.abs(w.placement.x) > 1 || Math.abs(w.placement.y) > 1 || !Array.isArray(g.parameterIds) || g.parameterIds.length !== w.segments || !g.parameterIds.every(m => n.parameters.some(p => p.id === m && p.min < p.max)) || !Array.isArray(g.scale) || g.scale.length !== 2 || !g.scale.every(m => Number.isFinite(m) && m > 0))
                 throw new RangeError("Invalid native Swing v1");
         }
         for (const f of $) {
             if (h(f.id), o(f, ["id", "name", "parameters"]), typeof f.name != "string" || !f.name || f.name.length > 120 || !f.parameters || typeof f.parameters != "object" || Array.isArray(f.parameters) || Object.keys(f.parameters).length > 256)
                 throw new RangeError("Invalid preset");
             for (const [g, w] of Object.entries(f.parameters)) {
-                const x = n.parameters.find(p => p.id === g);
-                if (!x || !Number.isFinite(w) || w < x.min || w > x.max)
+                const m = n.parameters.find(p => p.id === g);
+                if (!m || !Number.isFinite(w) || w < m.min || w > m.max)
                     throw new RangeError("Invalid preset parameter");
             }
         }
@@ -1019,10 +1022,10 @@
         const s = new Set;
         let h = 0;
         for (const o of i) {
-            if (!o || Object.keys(o).some(c => !["meshId", "name", "kind", "weights"].includes(c)) || typeof o.name != "string" || !o.name.trim() || o.name.length > 256 || !Of.includes(o.kind))
+            if (!o || Object.keys(o).some(u => !["meshId", "name", "kind", "weights"].includes(u)) || typeof o.name != "string" || !o.name.trim() || o.name.length > 256 || !Of.includes(o.kind))
                 throw new RangeError("Invalid vertex group");
-            const l = n.meshes.find(c => c.id === o.meshId), d = JSON.stringify([o.meshId, o.name]);
-            if (!l || s.has(d) || !Array.isArray(o.weights) || o.weights.length !== l.forms[0].length / 2 || o.weights.some(c => typeof c != "number" || !Number.isFinite(c) || c < 0 || c > 1))
+            const l = n.meshes.find(u => u.id === o.meshId), d = JSON.stringify([o.meshId, o.name]);
+            if (!l || s.has(d) || !Array.isArray(o.weights) || o.weights.length !== l.forms[0].length / 2 || o.weights.some(u => typeof u != "number" || !Number.isFinite(u) || u < 0 || u > 1))
                 throw new RangeError("Invalid vertex group reference/weights");
             if (s.add(d), h += o.weights.length, h > 1e6)
                 throw new RangeError("Vertex group weight budget");
@@ -1066,17 +1069,17 @@
         for (const l of i) {
             if (o(l, ["id", "name", "duration", "loop", "curves", ...l.fps !== void 0 ? ["fps"] : [], ...l.events !== void 0 ? ["events"] : [], ...l.fadeIn !== void 0 ? ["fadeIn"] : [], ...l.fadeOut !== void 0 ? ["fadeOut"] : []]), l.fps !== void 0 && (!Number.isFinite(l.fps) || l.fps < 1 || l.fps > 120))
                 throw new RangeError("Invalid motion FPS");
-            for (const c of [l.fadeIn, l.fadeOut])
-                if (c !== void 0 && (!Number.isFinite(c) || c < 0 || c > 3600))
+            for (const u of [l.fadeIn, l.fadeOut])
+                if (u !== void 0 && (!Number.isFinite(u) || u < 0 || u > 3600))
                     throw new RangeError("Invalid fade");
             if (l.events !== void 0) {
                 if (!Array.isArray(l.events) || l.events.length > 4096)
                     throw new RangeError("Motion event budget");
-                let c = -1, $ = 0;
+                let u = -1, $ = 0;
                 for (const f of l.events) {
-                    if (o(f, ["time", "value"]), !Number.isFinite(f.time) || f.time < 0 || f.time > l.duration || f.time < c || typeof f.value != "string")
+                    if (o(f, ["time", "value"]), !Number.isFinite(f.time) || f.time < 0 || f.time > l.duration || f.time < u || typeof f.value != "string")
                         throw new RangeError("Invalid motion event");
-                    if (c = f.time, $ += new TextEncoder().encode(f.value).length, $ > 65536)
+                    if (u = f.time, $ += new TextEncoder().encode(f.value).length, $ > 65536)
                         throw new RangeError("Motion event byte budget");
                 }
             }
@@ -1084,17 +1087,17 @@
                 throw new RangeError("Invalid motion");
             s.add(l.id);
             const d = new Set;
-            for (const c of l.curves) {
-                o(c, ["parameterId", "keys", ...c.fadeIn !== void 0 ? ["fadeIn"] : [], ...c.fadeOut !== void 0 ? ["fadeOut"] : []]);
-                for (const g of [c.fadeIn, c.fadeOut])
+            for (const u of l.curves) {
+                o(u, ["parameterId", "keys", ...u.fadeIn !== void 0 ? ["fadeIn"] : [], ...u.fadeOut !== void 0 ? ["fadeOut"] : []]);
+                for (const g of [u.fadeIn, u.fadeOut])
                     if (g !== void 0 && (!Number.isFinite(g) || g < -1 || g > 3600))
                         throw new RangeError("Invalid curve fade");
-                const $ = n.parameters.find(g => g.id === c.parameterId);
-                if (!$ || d.has(c.parameterId) || !Array.isArray(c.keys) || !c.keys.length || c.keys.length > 4096)
+                const $ = n.parameters.find(g => g.id === u.parameterId);
+                if (!$ || d.has(u.parameterId) || !Array.isArray(u.keys) || !u.keys.length || u.keys.length > 4096)
                     throw new RangeError("Invalid motion curve");
-                d.add(c.parameterId);
+                d.add(u.parameterId);
                 let f = -1;
-                for (const g of c.keys) {
+                for (const g of u.keys) {
                     if (o(g, ["time", "value", "interpolation", "outHandle", "inHandle"]), ++h > 65536 || !Number.isFinite(g.time) || g.time < 0 || g.time > l.duration || g.time <= f || !Number.isFinite(g.value) || g.value < $.min || g.value > $.max || !["linear", "stepped", "inverse-stepped", "bezier"].includes(g.interpolation))
                         throw new RangeError("Invalid motion key");
                     f = g.time;
@@ -1111,25 +1114,25 @@
             throw new RangeError("Mask budget");
         const s = new Set;
         for (const d of i) {
-            if (!d || Object.keys(d).sort().join("|") !== "culling|invert|maskedBy|meshId" || s.has(d.meshId) || !n.meshes.some(c => c.id === d.meshId) || !Array.isArray(d.maskedBy) || d.maskedBy.length > 64 || new Set(d.maskedBy).size !== d.maskedBy.length || typeof d.invert != "boolean" || typeof d.culling != "boolean")
+            if (!d || Object.keys(d).sort().join("|") !== "culling|invert|maskedBy|meshId" || s.has(d.meshId) || !n.meshes.some(u => u.id === d.meshId) || !Array.isArray(d.maskedBy) || d.maskedBy.length > 64 || new Set(d.maskedBy).size !== d.maskedBy.length || typeof d.invert != "boolean" || typeof d.culling != "boolean")
                 throw new RangeError("Invalid mask");
             s.add(d.meshId);
-            for (const c of d.maskedBy)
-                if (c === d.meshId || !n.meshes.some($ => $.id === c))
+            for (const u of d.maskedBy)
+                if (u === d.meshId || !n.meshes.some($ => $.id === u))
                     throw new RangeError("Invalid mask reference");
         }
         const h = new Map(i.map(d => [d.meshId, d])), o = new Map;
-        function l(d, c) {
-            if (c.has(d))
+        function l(d, u) {
+            if (u.has(d))
                 throw new RangeError("Cyclic masks");
             const $ = o.get(d);
             if ($ !== void 0)
                 return $;
-            c.add(d);
+            u.add(d);
             let f = 0;
             for (const g of h.get(d)?.maskedBy ?? [])
-                f = Math.max(f, 1 + l(g, c));
-            if (c.delete(d), f > 8)
+                f = Math.max(f, 1 + l(g, u));
+            if (u.delete(d), f > 8)
                 throw new RangeError("Mask nesting budget");
             return o.set(d, f), f;
         }
@@ -1144,50 +1147,50 @@
         const s = i.parts ?? [], h = i.appearances ?? [];
         if (!Array.isArray(s) || !Array.isArray(h) || s.length > 256 || h.length > 256)
             throw new RangeError("Appearance budget");
-        const o = (x, p) => {
-            if (!x || typeof x != "object" || Array.isArray(x) || Object.keys(x).sort().join("|") !== p.sort().join("|"))
+        const o = (m, p) => {
+            if (!m || typeof m != "object" || Array.isArray(m) || Object.keys(m).sort().join("|") !== p.sort().join("|"))
                 throw new RangeError("Invalid appearance fields");
-        }, l = x => typeof x == "number" && Number.isFinite(x) && x >= 0 && x <= 1, d = new Set([...n.parameters, ...n.rotations, ...n.meshes, ...n.textures ?? [], ...i.bones, ...i.layers, ...i.chains ?? [], ...i.poses ?? []].map(x => x.id));
-        for (const x of s) {
-            if (x.composite && (!x.offscreen || Object.keys(x.composite).some(p => !["alpha", "color", "maskedBy", "invertMask"].includes(p)) || !Df.includes(x.composite.color) || !Hf.includes(x.composite.alpha)))
+        }, l = m => typeof m == "number" && Number.isFinite(m) && m >= 0 && m <= 1, d = new Set([...n.parameters, ...n.rotations, ...n.meshes, ...n.textures ?? [], ...i.bones, ...i.layers, ...i.chains ?? [], ...i.poses ?? []].map(m => m.id));
+        for (const m of s) {
+            if (m.composite && (!m.offscreen || Object.keys(m.composite).some(p => !["alpha", "color", "maskedBy", "invertMask"].includes(p)) || !Df.includes(m.composite.color) || !Hf.includes(m.composite.alpha)))
                 throw new RangeError("Invalid Part composite");
-            if (x.composite?.maskedBy && (!Array.isArray(x.composite.maskedBy) || x.composite.maskedBy.length > 64 || new Set(x.composite.maskedBy).size !== x.composite.maskedBy.length || x.composite.maskedBy.some(p => !n.meshes.some(A => A.id === p))))
+            if (m.composite?.maskedBy && (!Array.isArray(m.composite.maskedBy) || m.composite.maskedBy.length > 64 || new Set(m.composite.maskedBy).size !== m.composite.maskedBy.length || m.composite.maskedBy.some(p => !n.meshes.some(A => A.id === p))))
                 throw new RangeError("Invalid Part mask sources");
-            if (x.composite?.invertMask !== void 0 && typeof x.composite.invertMask != "boolean")
+            if (m.composite?.invertMask !== void 0 && typeof m.composite.invertMask != "boolean")
                 throw new RangeError("Invalid Part mask inversion");
-            if (x.offscreen !== void 0 && typeof x.offscreen != "boolean")
+            if (m.offscreen !== void 0 && typeof m.offscreen != "boolean")
                 throw new RangeError("Invalid offscreen");
-            if (o(x, x.offscreen === void 0 ? ["id", "name", "parentId", "visible", "opacity", ...x.composite ? ["composite"] : [], ...x.drawOrder !== void 0 ? ["drawOrder"] : []] : ["id", "name", "parentId", "visible", "opacity", "offscreen", ...x.groupMode !== void 0 ? ["groupMode"] : [], ...x.enabled !== void 0 ? ["enabled"] : [], ...x.composite ? ["composite"] : [], ...x.drawOrder !== void 0 ? ["drawOrder"] : []]), typeof x.id != "string" || !x.id || x.id.length > 240 || d.has(x.id) || typeof x.name != "string" || typeof x.visible != "boolean" || !l(x.opacity) || x.drawOrder !== void 0 && (typeof x.drawOrder != "number" || !Number.isFinite(x.drawOrder)))
+            if (o(m, m.offscreen === void 0 ? ["id", "name", "parentId", "visible", "opacity", ...m.composite ? ["composite"] : [], ...m.drawOrder !== void 0 ? ["drawOrder"] : []] : ["id", "name", "parentId", "visible", "opacity", "offscreen", ...m.groupMode !== void 0 ? ["groupMode"] : [], ...m.enabled !== void 0 ? ["enabled"] : [], ...m.composite ? ["composite"] : [], ...m.drawOrder !== void 0 ? ["drawOrder"] : []]), typeof m.id != "string" || !m.id || m.id.length > 240 || d.has(m.id) || typeof m.name != "string" || typeof m.visible != "boolean" || !l(m.opacity) || m.drawOrder !== void 0 && (typeof m.drawOrder != "number" || !Number.isFinite(m.drawOrder)))
                 throw new RangeError("Invalid part");
-            d.add(x.id);
+            d.add(m.id);
         }
-        for (const x of s) {
-            const p = new Set([x.id]);
-            let A = x.parentId;
+        for (const m of s) {
+            const p = new Set([m.id]);
+            let A = m.parentId;
             for (; A !== null;) {
-                const M = s.find(N => N.id === A);
+                const M = s.find(z => z.id === A);
                 if (!M || p.has(A))
                     throw new RangeError("Part cycle or missing parent");
                 p.add(A), A = M.parentId;
             }
         }
-        const c = i.partForms ?? [];
-        if (!Array.isArray(c) || c.length > 256)
+        const u = i.partForms ?? [];
+        if (!Array.isArray(u) || u.length > 256)
             throw new RangeError("Part animation budget");
         const $ = new Set;
-        for (const x of c) {
-            if (o(x, ["partId", "axes", "forms"]), !s.some(p => p.id === x.partId) || $.has(x.partId) || !Array.isArray(x.axes) || x.axes.length > 4 || !Array.isArray(x.forms) || x.forms.length > 256)
+        for (const m of u) {
+            if (o(m, ["partId", "axes", "forms"]), !s.some(p => p.id === m.partId) || $.has(m.partId) || !Array.isArray(m.axes) || m.axes.length > 4 || !Array.isArray(m.forms) || m.forms.length > 256)
                 throw new RangeError("Invalid part animation");
-            $.add(x.partId);
-            for (const p of x.axes) {
+            $.add(m.partId);
+            for (const p of m.axes) {
                 o(p, ["parameterId", "keys"]);
                 const A = n.parameters.find(M => M.id === p.parameterId);
                 if (!A || !Array.isArray(p.keys) || !p.keys.length || p.keys.length > 32 || p.keys.some(M => typeof M != "number" || !Number.isFinite(M) || M < A.min || M > A.max))
                     throw new RangeError("Invalid part axis");
             }
-            if (Zt(x.axes).cellCount !== x.forms.length)
+            if (Zt(m.axes).cellCount !== m.forms.length)
                 throw new RangeError("Part form coverage");
-            for (const p of x.forms) {
+            for (const p of m.forms) {
                 o(p, ["opacity", ...p.multiply !== void 0 ? ["multiply"] : [], ...p.screen !== void 0 ? ["screen"] : []]);
                 for (const A of [p.multiply, p.screen])
                     if (A !== void 0 && (!Array.isArray(A) || A.length !== 3 || !A.every(l)))
@@ -1199,19 +1202,19 @@
         const f = new Set, g = i.appearanceForms ?? [];
         if (!Array.isArray(g) || g.length > 256)
             throw new RangeError("Appearance keyform budget");
-        for (const x of g) {
-            if (o(x, ["meshId", "axes", "forms"]), !n.meshes.some(p => p.id === x.meshId) || f.has(x.meshId) || !Array.isArray(x.axes) || x.axes.length > 4 || !Array.isArray(x.forms) || x.forms.length > 256)
+        for (const m of g) {
+            if (o(m, ["meshId", "axes", "forms"]), !n.meshes.some(p => p.id === m.meshId) || f.has(m.meshId) || !Array.isArray(m.axes) || m.axes.length > 4 || !Array.isArray(m.forms) || m.forms.length > 256)
                 throw new RangeError("Invalid appearance animation");
-            f.add(x.meshId);
-            for (const p of x.axes) {
+            f.add(m.meshId);
+            for (const p of m.axes) {
                 o(p, ["parameterId", "keys"]);
                 const A = n.parameters.find(M => M.id === p.parameterId);
                 if (!A || !Array.isArray(p.keys) || !p.keys.length || p.keys.length > 32 || p.keys.some(M => typeof M != "number" || !Number.isFinite(M) || M < A.min || M > A.max))
                     throw new RangeError("Invalid appearance axis");
             }
-            if (Zt(x.axes).cellCount !== x.forms.length)
+            if (Zt(m.axes).cellCount !== m.forms.length)
                 throw new RangeError("Appearance form coverage");
-            for (const p of x.forms) {
+            for (const p of m.forms) {
                 if (o(p, ["opacity", "drawOrder", "multiply", "screen"]), !l(p.opacity) || !Number.isFinite(p.drawOrder) || Math.abs(p.drawOrder) > 1e6)
                     throw new RangeError("Invalid appearance form");
                 for (const A of [p.multiply, p.screen])
@@ -1220,40 +1223,43 @@
             }
         }
         const w = new Set;
-        for (const x of h) {
-            if (o(x, ["meshId", "partId", "visible", "opacity", "drawOrder", "multiply", "screen", "blend"]), !n.meshes.some(p => p.id === x.meshId) || w.has(x.meshId) || x.partId !== null && !s.some(p => p.id === x.partId) || typeof x.visible != "boolean" || !l(x.opacity) || typeof x.drawOrder != "number" || !Number.isFinite(x.drawOrder) || Math.abs(x.drawOrder) > 1e6 || !["normal", "additive", "multiplicative"].includes(x.blend))
+        for (const m of h) {
+            if (o(m, ["meshId", "partId", "visible", "opacity", "drawOrder", "multiply", "screen", "blend"]), !n.meshes.some(p => p.id === m.meshId) || w.has(m.meshId) || m.partId !== null && !s.some(p => p.id === m.partId) || typeof m.visible != "boolean" || !l(m.opacity) || typeof m.drawOrder != "number" || !Number.isFinite(m.drawOrder) || Math.abs(m.drawOrder) > 1e6 || !["normal", "additive", "multiplicative"].includes(m.blend))
                 throw new RangeError("Invalid mesh appearance");
-            w.add(x.meshId);
-            for (const p of [x.multiply, x.screen])
+            w.add(m.meshId);
+            for (const p of [m.multiply, m.screen])
                 if (!Array.isArray(p) || p.length !== 3 || !p.every(l))
                     throw new RangeError("Invalid RGB color");
         }
     }
-    function Xf(n) {
+    const Xf = 32;
+    function Bf(n, i) { return i.parentId === n.id && Math.hypot(i.head[0] - n.tail[0], i.head[1] - n.tail[1]) <= 1e-5; }
+    function Wf(n) { return new Set([...n.parameters, ...n.rotations, ...n.meshes, ...n.textures ?? [], ...n.authoring?.bones ?? [], ...n.authoring?.layers ?? []].map(i => i.id)); }
+    function Gf(n) {
         const i = n.authoring;
         if (!i)
             return;
         const s = i.chains ?? [], h = i.skins ?? [], o = i.poses ?? [];
         if (!Array.isArray(s) || !Array.isArray(h) || !Array.isArray(o) || s.length > 256 || h.length > 256 || o.length > 128)
             throw new RangeError("Skeleton collection budget");
-        const l = new Set([...n.parameters, ...n.rotations, ...n.meshes, ...n.textures ?? [], ...i.bones, ...i.layers].map(f => f.id)), d = f => {
+        const l = Wf(n), d = f => {
             if (typeof f != "string" || !f || f.length > 240 || l.has(f))
                 throw new RangeError("Skeleton duplicate ID");
             l.add(f);
-        }, c = (f, g) => {
+        }, u = (f, g) => {
             if (!f || typeof f != "object" || Array.isArray(f) || Object.keys(f).sort().join("|") !== g.sort().join("|"))
                 throw new RangeError("Invalid skeleton fields");
         };
         for (const f of s) {
-            if (c(f, ["id", "name", "boneIds", "bend"]), d(f.id), typeof f.name != "string" || !Array.isArray(f.boneIds) || f.boneIds.length < 2 || f.boneIds.length > 32 || ![1, -1].includes(f.bend) || new Set(f.boneIds).size !== f.boneIds.length)
+            if (u(f, ["id", "name", "boneIds", "bend"]), d(f.id), typeof f.name != "string" || !Array.isArray(f.boneIds) || f.boneIds.length < 2 || f.boneIds.length > Xf || ![1, -1].includes(f.bend) || new Set(f.boneIds).size !== f.boneIds.length)
                 throw new RangeError("Invalid bone chain");
             for (let g = 0; g < f.boneIds.length; g++) {
-                const w = i.bones.find(x => x.id === f.boneIds[g]);
+                const w = i.bones.find(m => m.id === f.boneIds[g]);
                 if (!w)
                     throw new RangeError("Missing chain bone");
                 if (g) {
-                    const x = i.bones.find(p => p.id === f.boneIds[g - 1]);
-                    if (w.parentId !== x.id || Math.hypot(w.head[0] - x.tail[0], w.head[1] - x.tail[1]) > 1e-5)
+                    const m = i.bones.find(p => p.id === f.boneIds[g - 1]);
+                    if (!Bf(m, w))
                         throw new RangeError("Chain must be connected and ordered");
                 }
             }
@@ -1262,7 +1268,7 @@
         }
         const $ = new Set;
         for (const f of h) {
-            if (c(f, f.mode === void 0 ? ["meshId", "vertices"] : ["meshId", "vertices", "mode"]), f.mode !== void 0 && !["linear", "joint-angle"].includes(f.mode))
+            if (u(f, f.mode === void 0 ? ["meshId", "vertices"] : ["meshId", "vertices", "mode"]), f.mode !== void 0 && !["linear", "joint-angle"].includes(f.mode))
                 throw new RangeError("Unknown skin mode");
             const g = n.meshes.find(w => w.id === f.meshId);
             if (!g || $.has(f.meshId) || !Array.isArray(f.vertices) || f.vertices.length !== g.forms[0].length / 2)
@@ -1272,12 +1278,12 @@
             for (const w of f.vertices) {
                 if (!Array.isArray(w) || w.length > 4)
                     throw new RangeError("At most four influences");
-                const x = new Set;
+                const m = new Set;
                 let p = 0;
                 for (const A of w) {
-                    if (c(A, ["boneId", "weight"]), !i.bones.some(M => M.id === A.boneId) || x.has(A.boneId) || !Number.isFinite(A.weight) || A.weight <= 0 || A.weight > 1)
+                    if (u(A, ["boneId", "weight"]), !i.bones.some(M => M.id === A.boneId) || m.has(A.boneId) || !Number.isFinite(A.weight) || A.weight <= 0 || A.weight > 1)
                         throw new RangeError("Invalid skin influence");
-                    x.add(A.boneId), p += A.weight;
+                    m.add(A.boneId), p += A.weight;
                 }
                 if (f.mode === "joint-angle" && w.length > 1 && (w.length !== 2 || i.bones.find(A => A.id === w[1].boneId)?.parentId !== w[0].boneId))
                     throw new RangeError("Joint-angle weights require ordered parent/child");
@@ -1286,16 +1292,16 @@
             }
         }
         for (const f of o) {
-            if (c(f, ["id", "name", "values"]), d(f.id), typeof f.name != "string" || !f.values || typeof f.values != "object" || Array.isArray(f.values) || Object.keys(f.values).length > 256)
+            if (u(f, ["id", "name", "values"]), d(f.id), typeof f.name != "string" || !f.values || typeof f.values != "object" || Array.isArray(f.values) || Object.keys(f.values).length > 256)
                 throw new RangeError("Invalid skeleton pose");
             for (const [g, w] of Object.entries(f.values)) {
-                const x = i.bones.find(A => A.id === g), p = n.parameters.find(A => A.id === x?.parameterId);
-                if (!x || !p || typeof w != "number" || !Number.isFinite(w) || w < p.min || w > p.max)
+                const m = i.bones.find(A => A.id === g), p = n.parameters.find(A => A.id === m?.parameterId);
+                if (!m || !p || typeof w != "number" || !Number.isFinite(w) || w < p.min || w > p.max)
                     throw new RangeError("Invalid pose value");
             }
         }
     }
-    function Bf(n) {
+    function Uf(n) {
         const i = n.authoring;
         if (!i)
             return;
@@ -1304,12 +1310,12 @@
                 throw new RangeError("Invalid Bezier records");
             const $ = new Set;
             for (const f of i.bezierWarps) {
-                const g = f.state, w = i.nativeCascade?.deformers.find(p => p.id === f.id), x = `${f.id}:${f.blendId ?? "base"}:${f.cell}`;
-                if (!w || w.type !== "warp" || !Number.isInteger(f.cell) || !(f.blendId ? w.blendShapes?.find(p => p.id === f.blendId)?.forms[f.cell] : w.grid.cells[f.cell]) || $.has(x) || !g || ![g.rows, g.columns].every(p => Number.isInteger(p) && p >= 1 && p <= 16) || !Array.isArray(g.anchors) || g.anchors.length !== (g.rows + 1) * (g.columns + 1) || !g.handles)
+                const g = f.state, w = i.nativeCascade?.deformers.find(p => p.id === f.id), m = `${f.id}:${f.blendId ?? "base"}:${f.cell}`;
+                if (!w || w.type !== "warp" || !Number.isInteger(f.cell) || !(f.blendId ? w.blendShapes?.find(p => p.id === f.blendId)?.forms[f.cell] : w.grid.cells[f.cell]) || $.has(m) || !g || ![g.rows, g.columns].every(p => Number.isInteger(p) && p >= 1 && p <= 16) || !Array.isArray(g.anchors) || g.anchors.length !== (g.rows + 1) * (g.columns + 1) || !g.handles)
                     throw new RangeError("Invalid Bezier record");
                 if (g.residual && g.residual.some(p => !Number.isFinite(p)))
                     throw new RangeError("Invalid Bezier residual");
-                $.add(x);
+                $.add(m);
                 for (const p of [...g.anchors, ...Object.values(g.handles)])
                     if (!Array.isArray(p) || p.length !== 2 || p.some(A => !Number.isFinite(A)))
                         throw new RangeError("Invalid Bezier point");
@@ -1353,11 +1359,11 @@
             const f = new Map($.map(g => [g.id, g]));
             for (const g of $) {
                 const w = new Set([g.id]);
-                let x = g.parentId;
-                for (; x !== null;) {
-                    if (w.has(x) || !f.has(x))
+                let m = g.parentId;
+                for (; m !== null;) {
+                    if (w.has(m) || !f.has(m))
                         throw new RangeError("Authoring hierarchy cycle or missing parent");
-                    w.add(x), x = f.get(x).parentId;
+                    w.add(m), m = f.get(m).parentId;
                 }
             }
         }
@@ -1374,8 +1380,8 @@
             if ($.textureId && !n.textures?.some(f => f.id === $.textureId) || $.meshId && !n.meshes.some(f => f.id === $.meshId))
                 throw new RangeError("Missing layer resource");
         }
-        Xf(n), Yf(n), Cf(n), Rf(n), Mf(n), Pf(n), Ff(n), Lf(n), d(i.layers), d(i.bones);
-        const c = new Set;
+        Gf(n), Yf(n), Cf(n), Rf(n), Mf(n), Pf(n), Ff(n), Lf(n), d(i.layers), d(i.bones);
+        const u = new Set;
         for (const $ of i.bones) {
             if ($.ikTarget && (Object.keys($.ikTarget).sort().join() !== "enabled,x,y" || !Number.isFinite($.ikTarget.x) || !Number.isFinite($.ikTarget.y) || typeof $.ikTarget.enabled != "boolean"))
                 throw new RangeError("Invalid IK target");
@@ -1386,110 +1392,110 @@
             if (!f || f.min < $.minAngle || f.max > $.maxAngle || typeof $.name != "string" || $.head.length !== 2 || $.tail.length !== 2 || ![...$.head, ...$.tail, $.minAngle, $.maxAngle, $.direction].every(g => Number.isFinite(Math.fround(g))) || $.minAngle >= $.maxAngle || Math.hypot($.tail[0] - $.head[0], $.tail[1] - $.head[1]) < 1e-8 || Math.abs($.direction) !== 1)
                 throw new RangeError("Invalid bone");
             for (const g of $.drawableIds) {
-                if (c.has(g) || !n.meshes.some(w => w.id === g))
+                if (u.has(g) || !n.meshes.some(w => w.id === g))
                     throw new RangeError("Invalid or duplicate bone binding");
-                c.add(g);
+                u.add(g);
             }
         }
     }
     function n1(n) {
-        if (yf(n), n.materialLibrary !== void 0 && ul(n.materialLibrary), n.parameters.length > 256 || n.rotations.length > 256 || n.meshes.length > 256 || (n.textures?.length ?? 0) > 64)
+        if (xf(n), n.materialLibrary !== void 0 && ul(n.materialLibrary), n.parameters.length > 256 || n.rotations.length > 256 || n.meshes.length > 256 || (n.textures?.length ?? 0) > 64)
             throw new RangeError("Document node budget");
-        if (n.materialLibrary !== void 0 && ul(n.materialLibrary), Bf(n), If(n), bf(n), n.schemaVersion !== 1)
+        if (n.materialLibrary !== void 0 && ul(n.materialLibrary), Uf(n), If(n), bf(n), n.schemaVersion !== 1)
             throw new RangeError("Unsupported schema");
-        const i = new Set, s = new Map, h = c => {
-            if (typeof c != "string" || !c || c.length > 256 || i.has(c))
+        const i = new Set, s = new Map, h = u => {
+            if (typeof u != "string" || !u || u.length > 256 || i.has(u))
                 throw new RangeError("Duplicate/empty ID");
-            i.add(c);
+            i.add(u);
         };
-        for (const c of n.parameters) {
-            if (h(c.id), c.kind !== void 0 && !["normal", "blend_shape"].includes(c.kind))
+        for (const u of n.parameters) {
+            if (h(u.id), u.kind !== void 0 && !["normal", "blend_shape"].includes(u.kind))
                 throw new RangeError("Invalid parameter kind");
-            if (c.repeat !== void 0 && typeof c.repeat != "boolean")
+            if (u.repeat !== void 0 && typeof u.repeat != "boolean")
                 throw new RangeError("Invalid parameter repeat");
-            if (c.kind === "blend_shape" && (n.meshes.some($ => $.grid.axes.some(f => f.parameterId === c.id)) || n.rotations.some($ => $.angleParameterId === c.id) || n.authoring?.bones.some($ => $.parameterId === c.id) || n.authoring?.appearanceForms?.some($ => $.axes.some(f => f.parameterId === c.id)) || n.authoring?.partForms?.some($ => $.axes.some(f => f.parameterId === c.id)) || n.p1Effects?.physics?.input === c.id || n.p1Effects?.physics?.output === c.id))
+            if (u.kind === "blend_shape" && (n.meshes.some($ => $.grid.axes.some(f => f.parameterId === u.id)) || n.rotations.some($ => $.angleParameterId === u.id) || n.authoring?.bones.some($ => $.parameterId === u.id) || n.authoring?.appearanceForms?.some($ => $.axes.some(f => f.parameterId === u.id)) || n.authoring?.partForms?.some($ => $.axes.some(f => f.parameterId === u.id)) || n.p1Effects?.physics?.input === u.id || n.p1Effects?.physics?.output === u.id))
                 throw new RangeError("Unsupported blend_shape binding; normal axes cannot be reinterpreted as additive bindings");
-            if (c.name !== void 0 && (typeof c.name != "string" || !c.name.trim() || c.name.length > 256))
+            if (u.name !== void 0 && (typeof u.name != "string" || !u.name.trim() || u.name.length > 256))
                 throw new RangeError("Invalid parameter name");
-            if (![c.min, c.max, c.defaultValue].every($ => Number.isFinite(Math.fround($))) || c.min >= c.max || c.defaultValue < c.min || c.defaultValue > c.max)
+            if (![u.min, u.max, u.defaultValue].every($ => Number.isFinite(Math.fround($))) || u.min >= u.max || u.defaultValue < u.min || u.defaultValue > u.max)
                 throw new RangeError("Invalid parameter range");
-            s.set(c.id, c);
+            s.set(u.id, u);
         }
         const o = new Map;
-        for (const c of n.textures ?? []) {
-            if (h(c.id), !Number.isInteger(c.width) || !Number.isInteger(c.height) || c.width < 1 || c.height < 1 || c.width * c.height > 2048 * 2048 || c.rgba.length !== c.width * c.height * 4)
+        for (const u of n.textures ?? []) {
+            if (h(u.id), !Number.isInteger(u.width) || !Number.isInteger(u.height) || u.width < 1 || u.height < 1 || u.width * u.height > 2048 * 2048 || u.rgba.length !== u.width * u.height * 4)
                 throw new RangeError("Invalid texture");
-            o.set(c.id, c);
+            o.set(u.id, u);
         }
         if (n.p1Effects) {
-            const c = n.p1Effects.maskRect;
-            if (c && (!Array.isArray(c) || c.length !== 4 || c.some(f => !Number.isFinite(f)) || c[0] >= c[2] || c[1] >= c[3]))
+            const u = n.p1Effects.maskRect;
+            if (u && (!Array.isArray(u) || u.length !== 4 || u.some(f => !Number.isFinite(f)) || u[0] >= u[2] || u[1] >= u[3]))
                 throw new RangeError("Invalid P1 rectangular mask");
             const $ = n.p1Effects.physics;
             if ($ && (!s.has($.input) || !s.has($.output) || $.input === $.output))
                 throw new RangeError("Invalid physics references");
         }
-        const l = new Map(n.rotations.map(c => [c.id, c]));
-        for (const c of n.rotations)
-            if (h(c.id), typeof c.transform.flipX != "boolean" || typeof c.transform.flipY != "boolean" || c.angleParameterId !== null && !s.has(c.angleParameterId) || c.angleParameterId === null && c.degreesPerUnit !== 0 || !Number.isFinite(Math.fround(c.degreesPerUnit)) || ![c.transform.angleDegrees, c.transform.scale, c.transform.ox, c.transform.oy].every($ => Number.isFinite(Math.fround($))))
+        const l = new Map(n.rotations.map(u => [u.id, u]));
+        for (const u of n.rotations)
+            if (h(u.id), typeof u.transform.flipX != "boolean" || typeof u.transform.flipY != "boolean" || u.angleParameterId !== null && !s.has(u.angleParameterId) || u.angleParameterId === null && u.degreesPerUnit !== 0 || !Number.isFinite(Math.fround(u.degreesPerUnit)) || ![u.transform.angleDegrees, u.transform.scale, u.transform.ox, u.transform.oy].every($ => Number.isFinite(Math.fround($))))
                 throw new RangeError("Invalid rotation reference/value");
-        const d = c => {
+        const d = u => {
             const $ = new Set;
-            for (; c !== null;) {
-                if ($.has(c))
+            for (; u !== null;) {
+                if ($.has(u))
                     throw new RangeError("Cyclic parent");
-                $.add(c);
-                const f = l.get(c);
+                $.add(u);
+                const f = l.get(u);
                 if (!f)
                     throw new RangeError("Missing parent");
-                c = f.parentId;
+                u = f.parentId;
             }
         };
-        for (const c of n.rotations)
-            d(c.id);
-        for (const c of n.meshes) {
-            h(c.id), d(c.parentId);
+        for (const u of n.rotations)
+            d(u.id);
+        for (const u of n.meshes) {
+            h(u.id), d(u.parentId);
             let $ = 1;
             const f = new Set;
-            for (const w of c.grid.axes) {
+            for (const w of u.grid.axes) {
                 if (!s.has(w.parameterId) || f.has(w.parameterId) || !w.keys.length)
                     throw new RangeError("Invalid grid axis");
                 f.add(w.parameterId);
-                for (let x = 0; x < w.keys.length; x++)
-                    if (!Number.isFinite(w.keys[x]) || x > 0 && w.keys[x] <= w.keys[x - 1])
+                for (let m = 0; m < w.keys.length; m++)
+                    if (!Number.isFinite(w.keys[m]) || m > 0 && w.keys[m] <= w.keys[m - 1])
                         throw new RangeError("Invalid keys");
                 $ *= w.keys.length;
             }
-            if ($ !== c.grid.cellCount || $ > 1e6 || c.forms.length !== $)
+            if ($ !== u.grid.cellCount || $ > 1e6 || u.forms.length !== $)
                 throw new RangeError("Invalid grid size");
-            const g = c.forms[0]?.length ?? 0;
-            if (g !== 0 && g < 6 || g > 131072 || g % 2 || c.forms.some(w => w.length !== g || w.some(x => !Number.isFinite(x))))
+            const g = u.forms[0]?.length ?? 0;
+            if (g !== 0 && g < 6 || g > 131072 || g % 2 || u.forms.some(w => w.length !== g || w.some(m => !Number.isFinite(m))))
                 throw new RangeError("Invalid forms");
-            if (c.textureId !== void 0 && (!o.has(c.textureId) || !c.uvs || c.uvs.length !== g || c.uvs.some(w => !Number.isFinite(w))))
+            if (u.textureId !== void 0 && (!o.has(u.textureId) || !u.uvs || u.uvs.length !== g || u.uvs.some(w => !Number.isFinite(w))))
                 throw new RangeError("Invalid texture reference/UV");
-            if (c.textureId === void 0 && c.uvs !== void 0)
+            if (u.textureId === void 0 && u.uvs !== void 0)
                 throw new RangeError("UV without texture");
-            if (!c.indices.length && g !== 0 || c.indices.length > 196608 || c.indices.length % 3 || c.indices.some(w => w >= g / 2))
+            if (!u.indices.length && g !== 0 || u.indices.length > 196608 || u.indices.length % 3 || u.indices.some(w => w >= g / 2))
                 throw new RangeError("Invalid topology");
         }
     }
-    function Wf(n, i, s, h = !1, o = "reject") {
+    function Kf(n, i, s, h = !1, o = "reject") {
         if (o !== "reject" && o !== "remove" && o !== "cascade")
             throw new RangeError("Unsupported empty glue policy");
         const l = n.authoring?.glues;
         if (!l)
             return n;
-        const d = new Set, c = { ...n, authoring: { ...n.authoring, glues: l.map($ => {
+        const d = new Set, u = { ...n, authoring: { ...n.authoring, glues: l.map($ => {
                     if ($.meshA !== i && $.meshB !== i)
                         return $;
                     const f = [], g = new Map;
                     for (const w of $.pairs) {
-                        const x = $.meshA === i ? s[w.a] : [w.a], p = $.meshB === i ? s[w.b] : [w.b];
-                        if ((!x.length || !p.length) && !h)
+                        const m = $.meshA === i ? s[w.a] : [w.a], p = $.meshB === i ? s[w.b] : [w.b];
+                        if ((!m.length || !p.length) && !h)
                             throw new RangeError("Cannot delete a vertex participating in a glue pair without drop-pairs policy");
-                        for (const A of x)
+                        for (const A of m)
                             for (const M of p) {
-                                const N = `${A}:${M}`, _e = g.get(N);
+                                const z = `${A}:${M}`, _e = g.get(z);
                                 if (_e) {
                                     if (_e.weightA !== w.weightA || _e.weightB !== w.weightB)
                                         throw new RangeError("Conflicting seam pair weights after remap");
@@ -1497,72 +1503,72 @@
                                 }
                                 if (f.length >= 4096)
                                     throw new RangeError("Seam pair budget exceeded");
-                                g.set(N, w), f.push({ ...w, a: A, b: M });
+                                g.set(z, w), f.push({ ...w, a: A, b: M });
                             }
                     }
                     if (!f.length) {
                         if (!h || o !== "remove" && o !== "cascade")
                             throw new RangeError("Seam edit would empty glue; remove glue explicitly first");
                         const w = n.authoring;
-                        if (o === "remove" && (w.objectBlendShapes?.some(x => x.target.kind === "glue" && x.target.id === $.id) || w.objectChannelOverrides?.some(x => x.target.kind === "glue" && x.target.id === $.id)))
+                        if (o === "remove" && (w.objectBlendShapes?.some(m => m.target.kind === "glue" && m.target.id === $.id) || w.objectChannelOverrides?.some(m => m.target.kind === "glue" && m.target.id === $.id)))
                             throw new RangeError("Cannot remove referenced empty glue");
                         return d.add($.id), null;
                     }
                     return { ...$, pairs: f };
                 }).filter($ => $ !== null) } };
         if (o === "cascade" && d.size) {
-            const $ = c.authoring;
-            return { ...c, authoring: { ...$, ...$.objectBlendShapes ? { objectBlendShapes: $.objectBlendShapes.filter(f => f.target.kind !== "glue" || !d.has(f.target.id)) } : {}, ...$.objectChannelOverrides ? { objectChannelOverrides: $.objectChannelOverrides.filter(f => f.target.kind !== "glue" || !d.has(f.target.id)) } : {} } };
+            const $ = u.authoring;
+            return { ...u, authoring: { ...$, ...$.objectBlendShapes ? { objectBlendShapes: $.objectBlendShapes.filter(f => f.target.kind !== "glue" || !d.has(f.target.id)) } : {}, ...$.objectChannelOverrides ? { objectChannelOverrides: $.objectChannelOverrides.filter(f => f.target.kind !== "glue" || !d.has(f.target.id)) } : {} } };
         }
-        return c;
+        return u;
     }
-    function Gf(n, i, s, h, o = !0) {
+    function Jf(n, i, s, h, o = !0) {
         const l = n.meshes.find(g => g.id === i);
         if (!l || h.length !== s.forms[0].length / 2)
             throw new RangeError("Invalid provenance size");
         const d = l.forms[0].length / 2;
         for (const g of h)
-            if (!g.length || g.some(w => !Number.isInteger(w.index) || w.index < 0 || w.index >= d || !Number.isFinite(w.weight) || w.weight <= 0) || Math.abs(g.reduce((w, x) => w + x.weight, 0) - 1) > 1e-9)
+            if (!g.length || g.some(w => !Number.isInteger(w.index) || w.index < 0 || w.index >= d || !Number.isFinite(w.weight) || w.weight <= 0) || Math.abs(g.reduce((w, m) => w + m.weight, 0) - 1) > 1e-9)
                 throw new RangeError("Invalid vertex provenance");
-        const c = g => h.flatMap(w => [0, 1].map(x => w.reduce((p, A) => p + g[A.index * 2 + x] * A.weight, 0))), $ = n.authoring, f = { ...n, meshes: n.meshes.map(g => g.id === i ? s : g), ...$ ? { authoring: { ...$, ...$.objectBlendShapes ? { objectBlendShapes: $.objectBlendShapes.map(g => g.target.kind !== "mesh" || g.target.id !== i ? g : { ...g, binding: { ...g.binding, forms: g.binding.forms.map(w => w?.positions ? { ...w, positions: c(w.positions) } : w) } }) } : {}, ...$.objectChannelOverrides ? { objectChannelOverrides: $.objectChannelOverrides.map(g => g.target.kind !== "mesh" || g.target.id !== i || !g.channels.positions ? g : { ...g, channels: { ...g.channels, positions: c(g.channels.positions) } }) } : {}, ...$.skins ? { skins: $.skins.map(g => g.meshId !== i ? g : { ...g, vertices: h.map(w => {
-                                const x = new Map;
+        const u = g => h.flatMap(w => [0, 1].map(m => w.reduce((p, A) => p + g[A.index * 2 + m] * A.weight, 0))), $ = n.authoring, f = { ...n, meshes: n.meshes.map(g => g.id === i ? s : g), ...$ ? { authoring: { ...$, ...$.objectBlendShapes ? { objectBlendShapes: $.objectBlendShapes.map(g => g.target.kind !== "mesh" || g.target.id !== i ? g : { ...g, binding: { ...g.binding, forms: g.binding.forms.map(w => w?.positions ? { ...w, positions: u(w.positions) } : w) } }) } : {}, ...$.objectChannelOverrides ? { objectChannelOverrides: $.objectChannelOverrides.map(g => g.target.kind !== "mesh" || g.target.id !== i || !g.channels.positions ? g : { ...g, channels: { ...g.channels, positions: u(g.channels.positions) } }) } : {}, ...$.skins ? { skins: $.skins.map(g => g.meshId !== i ? g : { ...g, vertices: h.map(w => {
+                                const m = new Map;
                                 for (const { index: p, weight: A } of w)
                                     for (const M of g.vertices[p])
-                                        x.set(M.boneId, (x.get(M.boneId) ?? 0) + M.weight * A);
-                                return Array.from(x, ([p, A]) => ({ boneId: p, weight: A })).filter(p => p.weight > 0);
-                            }) }) } : {}, ...$.vertexGroups ? { vertexGroups: $.vertexGroups.map(g => g.meshId !== i ? g : { ...g, weights: h.map(w => w.reduce((x, p) => x + g.weights[p.index] * p.weight, 0)) }) } : {} } } : {} };
+                                        m.set(M.boneId, (m.get(M.boneId) ?? 0) + M.weight * A);
+                                return Array.from(m, ([p, A]) => ({ boneId: p, weight: A })).filter(p => p.weight > 0);
+                            }) }) } : {}, ...$.vertexGroups ? { vertexGroups: $.vertexGroups.map(g => g.meshId !== i ? g : { ...g, weights: h.map(w => w.reduce((m, p) => m + g.weights[p.index] * p.weight, 0)) }) } : {} } } : {} };
         return o && n1(f), f;
     }
-    function Uf(n, i, s, h, o) {
+    function Zf(n, i, s, h, o) {
         const l = s.slice();
         for (const d of o) {
             if (!Number.isInteger(d) || d < 0)
                 throw new RangeError("Invalid vertex index");
-            const c = d * 2;
-            if (!(c + 1 >= i.length || c + 1 >= l.length))
+            const u = d * 2;
+            if (!(u + 1 >= i.length || u + 1 >= l.length))
                 if (!n)
-                    l[c] = i[c], l[c + 1] = -i[c + 1];
+                    l[u] = i[u], l[u + 1] = -i[u + 1];
                 else {
                     if (!n.inverse)
                         throw new RangeError("Parent mapping has no inverse");
-                    const $ = n.inverse(i[c], -i[c + 1], [l[c], l[c + 1]], !0);
-                    l[c] = $.local[0], l[c + 1] = $.local[1];
+                    const $ = n.inverse(i[u], -i[u + 1], [l[u], l[u + 1]], !0);
+                    l[u] = $.local[0], l[u + 1] = $.local[1];
                 }
         }
         return l;
     }
-    function Kf(n) { const i = new Set, s = l => { l && i.add(l); }, h = l => l.axes.forEach(d => s(d.parameterId)); n.rotations.forEach(l => s(l.angleParameterId)), n.meshes.forEach(l => h(l.grid)); const o = n.authoring; return o?.bones.forEach(l => s(l.parameterId)), o?.warps?.forEach(h), o?.swings?.forEach(l => { s(l.parameterId), l.swingNative?.parameterIds.forEach(s); }), o?.modelPresets?.forEach(l => Object.keys(l.parameters).forEach(s)), o?.motions?.forEach(l => l.curves.forEach(d => s(d.parameterId))), o?.parameterSprings?.forEach(l => { s(l.input), s(l.output); }), o?.nativeCascade?.deformers.forEach(l => h(l.grid)), o?.nativeCascade?.deformers.forEach(l => { l.blendShapes?.forEach(d => { s(d.parameterId), d.limits?.forEach(c => s(c.parameterId)); }); }), o?.appearanceForms?.forEach(l => h(l)), o?.partForms?.forEach(l => h(l)), o?.objectBlendShapes?.forEach(l => { s(l.binding.parameterId), l.binding.limits?.forEach(d => s(d.parameterId)); }), o?.hairPhysics?.forEach(l => { s(l.output), l.inputs.forEach(d => s(d.parameterId)); }), s(n.p1Effects?.physics?.input), s(n.p1Effects?.physics?.output), i; }
-    const Jf = [1, 0, 0, 1, 0, 0];
-    function Zf(n, i) { const [s, h, o, l, d, c] = n, [$, f, g, w, x, p] = i; return [s * $ + o * f, h * $ + l * f, s * g + o * w, h * g + l * w, s * x + o * p + d, h * x + l * p + c]; }
+    function Qf(n) { const i = new Set, s = l => { l && i.add(l); }, h = l => l.axes.forEach(d => s(d.parameterId)); n.rotations.forEach(l => s(l.angleParameterId)), n.meshes.forEach(l => h(l.grid)); const o = n.authoring; return o?.bones.forEach(l => s(l.parameterId)), o?.warps?.forEach(h), o?.swings?.forEach(l => { s(l.parameterId), l.swingNative?.parameterIds.forEach(s); }), o?.modelPresets?.forEach(l => Object.keys(l.parameters).forEach(s)), o?.motions?.forEach(l => l.curves.forEach(d => s(d.parameterId))), o?.parameterSprings?.forEach(l => { s(l.input), s(l.output); }), o?.nativeCascade?.deformers.forEach(l => h(l.grid)), o?.nativeCascade?.deformers.forEach(l => { l.blendShapes?.forEach(d => { s(d.parameterId), d.limits?.forEach(u => s(u.parameterId)); }); }), o?.appearanceForms?.forEach(l => h(l)), o?.partForms?.forEach(l => h(l)), o?.objectBlendShapes?.forEach(l => { s(l.binding.parameterId), l.binding.limits?.forEach(d => s(d.parameterId)); }), o?.hairPhysics?.forEach(l => { s(l.output), l.inputs.forEach(d => s(d.parameterId)); }), s(n.p1Effects?.physics?.input), s(n.p1Effects?.physics?.output), i; }
+    const Vf = [1, 0, 0, 1, 0, 0];
+    function ev(n, i) { const [s, h, o, l, d, u] = n, [$, f, g, w, m, p] = i; return [s * $ + o * f, h * $ + l * f, s * g + o * w, h * g + l * w, s * m + o * p + d, h * m + l * p + u]; }
     function gl(n, i, s) { return [n[0] * i + n[2] * s + n[4], n[1] * i + n[3] * s + n[5]]; }
-    function Qf(n) {
-        const [i, s, h, o, l, d] = n, c = i * o - s * h, $ = Math.max(Math.abs(i), Math.abs(s), Math.abs(h), Math.abs(o));
-        if (!n.every(Number.isFinite) || !$ || Math.abs(c) <= 1e-12 * $ * $)
+    function rv(n) {
+        const [i, s, h, o, l, d] = n, u = i * o - s * h, $ = Math.max(Math.abs(i), Math.abs(s), Math.abs(h), Math.abs(o));
+        if (!n.every(Number.isFinite) || !$ || Math.abs(u) <= 1e-12 * $ * $)
             throw new RangeError("Singular transform");
-        return [o / c, -s / c, -h / c, i / c, (h * d - o * l) / c, (s * l - i * d) / c];
+        return [o / u, -s / u, -h / u, i / u, (h * d - o * l) / u, (s * l - i * d) / u];
     }
-    const Wi = .001, Vf = .0015;
-    function ev(n, i) {
+    const Wi = .001, tv = .0015;
+    function av(n, i) {
         const s = i, h = n.length;
         if (h === 0)
             return { index: 0, fraction: 0 };
@@ -1578,7 +1584,7 @@
             l++;
         if (s <= n[l] - Wi) {
             const d = n[l] - n[l - 1];
-            return { index: l - 1, fraction: d >= Vf ? (s - n[l - 1]) / d : 0 };
+            return { index: l - 1, fraction: d >= tv ? (s - n[l - 1]) / d : 0 };
         }
         return { index: l, fraction: 0 };
     }
@@ -1589,17 +1595,17 @@
             const l = i[o.parameterId];
             if (l === void 0)
                 throw new RangeError(`Missing parameter: ${o.parameterId}`);
-            const d = ev(o.keys, l);
+            const d = av(o.keys, l);
             if (!d)
                 return null;
             if (d.fraction > 0) {
-                const c = [];
+                const u = [];
                 for (const $ of s)
-                    c.push({ linearIndex: $.linearIndex + d.index * h, weight: $.weight * (1 - d.fraction) }), c.push({ linearIndex: $.linearIndex + (d.index + 1) * h, weight: $.weight * d.fraction });
-                s = c;
+                    u.push({ linearIndex: $.linearIndex + d.index * h, weight: $.weight * (1 - d.fraction) }), u.push({ linearIndex: $.linearIndex + (d.index + 1) * h, weight: $.weight * d.fraction });
+                s = u;
             }
             else
-                s = s.map(c => ({ linearIndex: c.linearIndex + d.index * h, weight: c.weight }));
+                s = s.map(u => ({ linearIndex: u.linearIndex + d.index * h, weight: u.weight }));
             h *= o.keys.length;
         }
         return s;
@@ -1608,18 +1614,18 @@
         if (i.length !== n.cellCount || !i.length)
             throw new RangeError("Incomplete dense forms");
         const h = i[0].length;
-        if (h % 2 || i.some(d => d.length !== h || d.some(c => !Number.isFinite(c))))
+        if (h % 2 || i.some(d => d.length !== h || d.some(u => !Number.isFinite(u))))
             throw new RangeError("Invalid position form");
         const o = Kn(n, s);
         if (!o)
             return null;
         const l = new Float32Array(h);
         for (const d of o) {
-            const c = i[d.linearIndex];
-            if (!c)
+            const u = i[d.linearIndex];
+            if (!u)
                 throw new RangeError("Missing selected cell");
             for (let $ = 0; $ < h; $++)
-                l[$] = $l(l[$] + $l(c[$] * d.weight));
+                l[$] = $l(l[$] + $l(u[$] * d.weight));
         }
         if (l.some(d => !Number.isFinite(d)))
             throw new RangeError("Position sampling overflow");
@@ -1633,21 +1639,21 @@
         const s = new Map;
         for (const h of n.cells) {
             let o = 0, l = 1;
-            if (n.axes.forEach((d, c) => { o = o + Math.imul(h.coordinate[c] ?? 0, l) | 0, l = Math.imul(l, d.keys.length); }), s.has(o))
+            if (n.axes.forEach((d, u) => { o = o + Math.imul(h.coordinate[u] ?? 0, l) | 0, l = Math.imul(l, d.keys.length); }), s.has(o))
                 throw new RangeError(`keyform grid has two cells at linear index ${o}`);
             s.set(o, h);
         }
         return pl.set(n, s), s;
     }
-    function rv(n, i) { return i1({ axes: n }, i)?.[0]?.linearIndex ?? null; }
+    function nv(n, i) { return i1({ axes: n }, i)?.[0]?.linearIndex ?? null; }
     function i1(n, i) {
         const s = Object.create(null);
         for (const h of n.axes)
             s[h.parameterId] = i(h.parameterId);
         return Kn({ axes: n.axes }, s);
     }
-    function tv(n, i, s, h, o = null) { return av(n, i, h, o) ?? s; }
-    function av(n, i, s, h = null) {
+    function iv(n, i, s, h, o = null) { return sv(n, i, h, o) ?? s; }
+    function sv(n, i, s, h = null) {
         if (h?.kind === "Scalar")
             return h.value;
         const o = n.get(i);
@@ -1657,14 +1663,14 @@
         if (!l)
             return null;
         const d = Jo(o);
-        let c = 0, $ = !1;
+        let u = 0, $ = !1;
         for (const f of l) {
             const g = d.get(f.linearIndex)?.form;
-            g?.kind === "Scalar" && ($ = !0, c += g.value * f.weight);
+            g?.kind === "Scalar" && ($ = !0, u += g.value * f.weight);
         }
-        return $ ? c : null;
+        return $ ? u : null;
     }
-    function nv(n, i, s, h, o = null) {
+    function ov(n, i, s, h, o = null) {
         if (o?.kind === "Color")
             return o.color;
         const l = n.get(i);
@@ -1673,15 +1679,15 @@
         const d = i1(l, h);
         if (!d)
             return s;
-        const c = Jo(l);
+        const u = Jo(l);
         let $ = 0, f = 0, g = 0, w = !1;
-        for (const x of d) {
-            const p = c.get(x.linearIndex)?.form;
+        for (const m of d) {
+            const p = u.get(m.linearIndex)?.form;
             if (p?.kind !== "Color")
                 continue;
             w = !0;
             const A = p.color;
-            $ += A.red * x.weight, f += A.green * x.weight, g += A.blue * x.weight;
+            $ += A.red * m.weight, f += A.green * m.weight, g += A.blue * m.weight;
         }
         return w ? { red: $, green: f, blue: g } : s;
     }
@@ -1691,13 +1697,13 @@
         const l = n.get(i);
         if (!l)
             return s;
-        const d = rv(l.axes, h);
+        const d = nv(l.axes, h);
         if (d === null)
             return s;
-        const c = Jo(l).get(d)?.form;
-        return c?.kind === "Flag" ? c.flag : s;
+        const u = Jo(l).get(d)?.form;
+        return u?.kind === "Flag" ? u.flag : s;
     }
-    function iv(n, i) {
+    function _v(n, i) {
         if (!n)
             return null;
         const s = Kn({ axes: n.axes }, Object.fromEntries(n.axes.map(l => [l.parameterId, i(l.parameterId)])));
@@ -1709,182 +1715,182 @@
             const d = h.get(l.linearIndex)?.form;
             if (d) {
                 o ??= new Float32Array(d.controlPoints.length);
-                for (let c = 0; c < o.length; c++)
-                    o[c] = o[c] + l.weight * d.controlPoints[c];
+                for (let u = 0; u < o.length; u++)
+                    o[u] = o[u] + l.weight * d.controlPoints[u];
             }
         }
         return o;
     }
-    function sv(n, i) {
+    function hv(n, i) {
         if (!n)
             return null;
         const s = Kn({ axes: n.axes }, Object.fromEntries(n.axes.map(f => [f.parameterId, i(f.parameterId)])));
         if (!s)
             return null;
         const h = Jo(n);
-        let o = 0, l = 0, d = 0, c = 0, $ = !1;
+        let o = 0, l = 0, d = 0, u = 0, $ = !1;
         for (const f of s) {
             const g = h.get(f.linearIndex)?.form;
-            g && ($ = !0, o += f.weight * g.originX, l += f.weight * g.originY, d += f.weight * g.angle, c += f.weight * g.scale);
+            g && ($ = !0, o += f.weight * g.originX, l += f.weight * g.originY, d += f.weight * g.angle, u += f.weight * g.scale);
         }
-        return $ ? { originX: o, originY: l, angle: d, scale: c } : null;
+        return $ ? { originX: o, originY: l, angle: d, scale: u } : null;
     }
     const Zr = Math.imul, Gi = n => n | 0;
-    function ml(n, i, s, h, o, l, d, c) {
+    function ml(n, i, s, h, o, l, d, u) {
         if (o < 0 || l < 0 || o >= 1 || l >= 1)
             return !1;
-        const $ = i + 1 | 0, f = i * o, g = s * l, w = f - Gi(f), x = g - Gi(g), p = Zr(Gi(g), $) + Gi(f) | 0, A = Zr(p, 2), M = Zr(p + 1 | 0, 2), N = Zr(p + $ | 0, 2), _e = Zr((p + $ | 0) + 1 | 0, 2);
+        const $ = i + 1 | 0, f = i * o, g = s * l, w = f - Gi(f), m = g - Gi(g), p = Zr(Gi(g), $) + Gi(f) | 0, A = Zr(p, 2), M = Zr(p + 1 | 0, 2), z = Zr(p + $ | 0, 2), _e = Zr((p + $ | 0) + 1 | 0, 2);
         if (h) {
-            const Q = 1 - x;
-            d[c] = n[M] * w * Q + n[A] * (1 - w) * Q + n[N] * (1 - w) * x + n[_e] * w * x, d[c + 1 | 0] = Q * n[M + 1 | 0] * w + n[A + 1 | 0] * (1 - w) * Q + (1 - w) * n[N + 1 | 0] * x + w * n[_e + 1 | 0] * x;
+            const Q = 1 - m;
+            d[u] = n[M] * w * Q + n[A] * (1 - w) * Q + n[z] * (1 - w) * m + n[_e] * w * m, d[u + 1 | 0] = Q * n[M + 1 | 0] * w + n[A + 1 | 0] * (1 - w) * Q + (1 - w) * n[z + 1 | 0] * m + w * n[_e + 1 | 0] * m;
         }
-        else if (w + x <= 1)
-            d[c] = n[M] * w + n[A] * (1 - w - x) + n[N] * x, d[c + 1 | 0] = (1 - w - x) * n[A + 1 | 0] + n[M + 1 | 0] * w + n[N + 1 | 0] * x;
+        else if (w + m <= 1)
+            d[u] = n[M] * w + n[A] * (1 - w - m) + n[z] * m, d[u + 1 | 0] = (1 - w - m) * n[A + 1 | 0] + n[M + 1 | 0] * w + n[z + 1 | 0] * m;
         else {
-            const Q = w - 1 + x;
-            d[c] = n[N] * (1 - w) + n[_e] * Q + n[M] * (1 - x), d[c + 1 | 0] = Q * n[_e + 1 | 0] + (1 - w) * n[N + 1 | 0] + (1 - x) * n[M + 1 | 0];
+            const Q = w - 1 + m;
+            d[u] = n[z] * (1 - w) + n[_e] * Q + n[M] * (1 - m), d[u + 1 | 0] = Q * n[_e + 1 | 0] + (1 - w) * n[z + 1 | 0] + (1 - m) * n[M + 1 | 0];
         }
         return !0;
     }
-    function xl(n, i, s, h, o, l, d) {
-        const c = i + 1 | 0, $ = Zr(s, c), f = n[0], g = n[1], w = n[Zr(i, 2)], x = n[Zr(i, 2) + 1 | 0], p = n[Zr($, 2)], A = n[Zr($, 2) + 1 | 0], M = n[Zr(i + $ | 0, 2)], N = n[Zr(i + $ | 0, 2) + 1 | 0], _e = i * h, Q = s * o, B = (M - f + (w - p)) * .5, V = (M - f - (w - p)) * .5, J = (N - g + (x - A)) * .5, ve = (N - g - (x - A)) * .5, G = (f + w + p + M) * .25 - (M - f) * .5, te = (g + x + A + N) * .25 - (N - g) * .5;
+    function yl(n, i, s, h, o, l, d) {
+        const u = i + 1 | 0, $ = Zr(s, u), f = n[0], g = n[1], w = n[Zr(i, 2)], m = n[Zr(i, 2) + 1 | 0], p = n[Zr($, 2)], A = n[Zr($, 2) + 1 | 0], M = n[Zr(i + $ | 0, 2)], z = n[Zr(i + $ | 0, 2) + 1 | 0], _e = i * h, Q = s * o, B = (M - f + (w - p)) * .5, V = (M - f - (w - p)) * .5, J = (z - g + (m - A)) * .5, ve = (z - g - (m - A)) * .5, G = (f + w + p + M) * .25 - (M - f) * .5, te = (g + m + A + z) * .25 - (z - g) * .5;
         if (h <= -2 || h >= 3 || o <= -2 || o >= 3) {
             l[d] = B * h + G + V * o, l[d + 1 | 0] = ve * o + J * h + te;
             return;
         }
-        let W = 0, le = 0, ye = 0, Ke = 0, ce = 0, Qe = 0, Ge = 0, oe = 0, xe = 0, ae = 0;
+        let W = 0, le = 0, xe = 0, Ke = 0, ce = 0, Qe = 0, Ge = 0, oe = 0, ye = 0, ae = 0;
         if (h <= 0)
-            if (W = (h + 2) * .5, xe = G - 2 * B, ae = te - 2 * J, o <= 0)
-                Ge = f, oe = g, le = (o + 2) * .5, ce = G - 2 * V, ye = xe - 2 * V, Qe = te - 2 * ve, Ke = ae - 2 * ve;
+            if (W = (h + 2) * .5, ye = G - 2 * B, ae = te - 2 * J, o <= 0)
+                Ge = f, oe = g, le = (o + 2) * .5, ce = G - 2 * V, xe = ye - 2 * V, Qe = te - 2 * ve, Ke = ae - 2 * ve;
             else if (o < 1) {
                 let D = Gi(Q), Ie, Ce;
                 s === D ? (D = s - 1 | 0, Ce = s, Ie = s) : (Ce = D + 1 | 0, Ie = D + 1 | 0), le = Q - D;
                 const Ue = D / s;
-                ce = n[Zr(Zr(D, c), 2)], Qe = n[Zr(Zr(D, c), 2) + 1 | 0], Ge = n[Zr(Zr(Ce, c), 2)], oe = n[Zr(Zr(Ce, c), 2) + 1 | 0], ye = Ue * V + xe, Ke = Ue * ve + ae, xe = Ie / s * V + xe, ae = Ie / s * ve + ae;
+                ce = n[Zr(Zr(D, u), 2)], Qe = n[Zr(Zr(D, u), 2) + 1 | 0], Ge = n[Zr(Zr(Ce, u), 2)], oe = n[Zr(Zr(Ce, u), 2) + 1 | 0], xe = Ue * V + ye, Ke = Ue * ve + ae, ye = Ie / s * V + ye, ae = Ie / s * ve + ae;
             }
             else
-                ce = p, Qe = A, le = (o - 1) * .5, ye = xe + V, Ke = ae + ve, xe = 3 * V + xe, Ge = 3 * V + G, ae = 3 * ve + ae, oe = 3 * ve + te;
+                ce = p, Qe = A, le = (o - 1) * .5, xe = ye + V, Ke = ae + ve, ye = 3 * V + ye, Ge = 3 * V + G, ae = 3 * ve + ae, oe = 3 * ve + te;
         else if (h < 1)
             if (o <= 0) {
                 let D = Gi(_e), Ie, Ce, Ue;
-                i === D ? (D = i - 1 | 0, Ie = w, Ce = x, Ue = i) : (Ie = n[Zr(D + 1 | 0, 2)], Ce = n[Zr(D + 1 | 0, 2) + 1 | 0], Ue = D + 1 | 0), oe = Ce, le = (o + 2) * .5, W = _e - D;
+                i === D ? (D = i - 1 | 0, Ie = w, Ce = m, Ue = i) : (Ie = n[Zr(D + 1 | 0, 2)], Ce = n[Zr(D + 1 | 0, 2) + 1 | 0], Ue = D + 1 | 0), oe = Ce, le = (o + 2) * .5, W = _e - D;
                 const $r = D / i;
-                xe = n[Zr(D, 2)], ae = n[Zr(D, 2) + 1 | 0], Ge = Ie, ye = $r * B + G - 2 * V, Ke = $r * J + te - 2 * ve, ce = Ue / i * B + G - 2 * V, Qe = Ue / i * J + te - 2 * ve;
+                ye = n[Zr(D, 2)], ae = n[Zr(D, 2) + 1 | 0], Ge = Ie, xe = $r * B + G - 2 * V, Ke = $r * J + te - 2 * ve, ce = Ue / i * B + G - 2 * V, Qe = Ue / i * J + te - 2 * ve;
             }
             else if (o >= 1) {
                 let D = Gi(_e), Ie, Ce;
                 i === D ? (D = i - 1 | 0, Ce = i, Ie = i) : (Ce = D + 1 | 0, Ie = D + 1 | 0), le = (o - 1) * .5, W = _e - D;
                 const Ue = D / i;
-                ye = n[Zr(D + $ | 0, 2)], Ke = n[Zr(D + $ | 0, 2) + 1 | 0], ce = n[Zr($ + Ce | 0, 2)], Qe = n[Zr($ + Ce | 0, 2) + 1 | 0], Ge = Ie / i * B + G + 3 * V, xe = Ue * B + G + 3 * V, ae = Ue * J + te + 3 * ve, oe = Ie / i * J + te + 3 * ve;
+                xe = n[Zr(D + $ | 0, 2)], Ke = n[Zr(D + $ | 0, 2) + 1 | 0], ce = n[Zr($ + Ce | 0, 2)], Qe = n[Zr($ + Ce | 0, 2) + 1 | 0], Ge = Ie / i * B + G + 3 * V, ye = Ue * B + G + 3 * V, ae = Ue * J + te + 3 * ve, oe = Ie / i * J + te + 3 * ve;
             }
             else {
                 l[d] = G + B * h + V * o, l[d + 1 | 0] = te + ve * o + J * h;
                 return;
             }
         else if (W = (h - 1) * .5, Ge = 3 * B + G, oe = 3 * J + te, o <= 0)
-            xe = w, ae = x, le = (o + 2) * .5, ye = G + B - 2 * V, ce = Ge - 2 * V, Qe = oe - 2 * ve, Ke = te + J - 2 * ve;
+            ye = w, ae = m, le = (o + 2) * .5, xe = G + B - 2 * V, ce = Ge - 2 * V, Qe = oe - 2 * ve, Ke = te + J - 2 * ve;
         else if (o < 1) {
             let D = Gi(Q), Ie, Ce;
-            s === D ? (D = s - 1 | 0, Ce = s, Ie = s) : (Ce = D + 1 | 0, Ie = D + 1 | 0), le = Q - D, ye = n[Zr(Zr(D, c) + i | 0, 2)], Ke = n[Zr(Zr(D, c) + i | 0, 2) + 1 | 0], xe = n[Zr(Zr(Ce, c) + i | 0, 2)], ae = n[Zr(Zr(Ce, c) + i | 0, 2) + 1 | 0];
+            s === D ? (D = s - 1 | 0, Ce = s, Ie = s) : (Ce = D + 1 | 0, Ie = D + 1 | 0), le = Q - D, xe = n[Zr(Zr(D, u) + i | 0, 2)], Ke = n[Zr(Zr(D, u) + i | 0, 2) + 1 | 0], ye = n[Zr(Zr(Ce, u) + i | 0, 2)], ae = n[Zr(Zr(Ce, u) + i | 0, 2) + 1 | 0];
             const Ue = D / s;
             ce = Ue * V + Ge, Qe = Ue * ve + oe, Ge = Ie / s * V + Ge, oe = Ie / s * ve + oe;
         }
         else
-            ye = M, Ke = N, le = (o - 1) * .5, ce = Ge + V, Qe = oe + ve, xe = G + B + 3 * V, Ge = 3 * V + Ge, ae = te + J + 3 * ve, oe = 3 * ve + oe;
-        W + le <= 1 ? (l[d] = (ce - ye) * W + ye + (xe - ye) * le, l[d + 1 | 0] = (Qe - Ke) * W + Ke + (ae - Ke) * le) : (l[d] = (xe - Ge) * (1 - W) + Ge + (ce - Ge) * (1 - le), l[d + 1 | 0] = (1 - W) * (ae - oe) + oe + (1 - le) * (Qe - oe));
+            xe = M, Ke = z, le = (o - 1) * .5, ce = Ge + V, Qe = oe + ve, ye = G + B + 3 * V, Ge = 3 * V + Ge, ae = te + J + 3 * ve, oe = 3 * ve + oe;
+        W + le <= 1 ? (l[d] = (ce - xe) * W + xe + (ye - xe) * le, l[d + 1 | 0] = (Qe - Ke) * W + Ke + (ae - Ke) * le) : (l[d] = (ye - Ge) * (1 - W) + Ge + (ce - Ge) * (1 - le), l[d + 1 | 0] = (1 - W) * (ae - oe) + oe + (1 - le) * (Qe - oe));
     }
-    const yl = Math.imul;
-    function Ui(n, i, s, h, o, l, d, c) { ml(n, i, s, h, o, l, d, c) || xl(n, i, s, o, l, d, c); }
-    function ov(n, i, s, h, o, l) {
-        var d = s1(n.cp), c = h[o], $ = h[o + 1 | 0], f = c, g = $, w = 34028235e31, x = 0;
-        if (x < 20)
+    const xl = Math.imul;
+    function Ui(n, i, s, h, o, l, d, u) { ml(n, i, s, h, o, l, d, u) || yl(n, i, s, o, l, d, u); }
+    function lv(n, i, s, h, o, l) {
+        var d = s1(n.cp), u = h[o], $ = h[o + 1 | 0], f = u, g = $, w = 34028235e31, m = 0;
+        if (m < 20)
             e: do {
-                x = x + 1 | 0, Ui(n.cp, n.cols, n.rows, n.bilinear, c, $, l, 0);
+                m = m + 1 | 0, Ui(n.cp, n.cols, n.rows, n.bilinear, u, $, l, 0);
                 var p = l[0] - i, A = l[1] - s, M = p * p + A * A;
-                if (M < w && (w = M, f = c, g = $), M <= d)
+                if (M < w && (w = M, f = u, g = $), M <= d)
                     break e;
-                Ui(n.cp, n.cols, n.rows, n.bilinear, c + 1e-4, $, l, 0);
-                var N = (l[0] - (p + i)) / 1e-4, _e = (l[1] - (A + s)) / 1e-4;
-                Ui(n.cp, n.cols, n.rows, n.bilinear, c, $ + 1e-4, l, 0);
-                var Q = (l[0] - (p + i)) / 1e-4, B = (l[1] - (A + s)) / 1e-4, V = N * B - Q * _e;
+                Ui(n.cp, n.cols, n.rows, n.bilinear, u + 1e-4, $, l, 0);
+                var z = (l[0] - (p + i)) / 1e-4, _e = (l[1] - (A + s)) / 1e-4;
+                Ui(n.cp, n.cols, n.rows, n.bilinear, u, $ + 1e-4, l, 0);
+                var Q = (l[0] - (p + i)) / 1e-4, B = (l[1] - (A + s)) / 1e-4, V = z * B - Q * _e;
                 if (Math.abs(V) < 1e-12)
                     break e;
-                var J = (-p * B + Q * A) / V, ve = (-A * N + _e * p) / V, G = J * J + ve * ve, te = Math.sqrt(G);
+                var J = (-p * B + Q * A) / V, ve = (-A * z + _e * p) / V, G = J * J + ve * ve, te = Math.sqrt(G);
                 if (te > .5) {
                     var W = .5 / te;
                     J = J * W, ve = ve * W;
                 }
-                c = c + J, $ = $ + ve;
-            } while (x < 20);
+                u = u + J, $ = $ + ve;
+            } while (m < 20);
         h[o] = f, h[o + 1 | 0] = g;
     }
-    function _v(n, i, s, h, o, l, d) {
-        var c = h[o], $ = h[o + 1 | 0], f = c, g = $, w = 34028235e31, x = 0;
-        if (x < 24)
+    function fv(n, i, s, h, o, l, d) {
+        var u = h[o], $ = h[o + 1 | 0], f = u, g = $, w = 34028235e31, m = 0;
+        if (m < 24)
             e: do {
-                x = x + 1 | 0, Ui(n.cp, n.cols, n.rows, n.bilinear, c, $, d, 0);
+                m = m + 1 | 0, Ui(n.cp, n.cols, n.rows, n.bilinear, u, $, d, 0);
                 var p = d[0] - i, A = d[1] - s, M = p * p + A * A;
-                if (M < w && (w = M, f = c, g = $), M <= l)
+                if (M < w && (w = M, f = u, g = $), M <= l)
                     break e;
-                Ui(n.cp, n.cols, n.rows, n.bilinear, c + 1e-4, $, d, 0);
-                var N = (d[0] - (p + i)) / 1e-4, _e = (d[1] - (A + s)) / 1e-4;
-                Ui(n.cp, n.cols, n.rows, n.bilinear, c, $ + 1e-4, d, 0);
-                var Q = (d[0] - (p + i)) / 1e-4, B = (d[1] - (A + s)) / 1e-4, V = N * B - Q * _e;
+                Ui(n.cp, n.cols, n.rows, n.bilinear, u + 1e-4, $, d, 0);
+                var z = (d[0] - (p + i)) / 1e-4, _e = (d[1] - (A + s)) / 1e-4;
+                Ui(n.cp, n.cols, n.rows, n.bilinear, u, $ + 1e-4, d, 0);
+                var Q = (d[0] - (p + i)) / 1e-4, B = (d[1] - (A + s)) / 1e-4, V = z * B - Q * _e;
                 if (Math.abs(V) < 1e-12)
                     break e;
-                c = c + (-p * B + Q * A) / V, $ = $ + (-A * N + _e * p) / V;
-            } while (x < 24);
+                u = u + (-p * B + Q * A) / V, $ = $ + (-A * z + _e * p) / V;
+            } while (m < 24);
         h[o] = f, h[o + 1 | 0] = g;
     }
     function s1(n) {
         var i = 34028235e31, s = -34028235e31, h = 34028235e31, o = -34028235e31, l = n.length / 2 | 0, d = 0;
         if (d < l)
             do {
-                var c = d;
+                var u = d;
                 d = d + 1 | 0;
-                var $ = n[yl(c, 2)], f = n[yl(c, 2) + 1 | 0], g = i;
+                var $ = n[xl(u, 2)], f = n[xl(u, 2) + 1 | 0], g = i;
                 i = Math.min(g, $);
                 var w = s;
                 s = Math.max(w, $);
-                var x = h;
-                h = Math.min(x, f);
+                var m = h;
+                h = Math.min(m, f);
                 var p = o;
                 o = Math.max(p, f);
             } while (d < l);
-        var A = s - i, M = o - h, N = Math.max(A, M), _e = 1e-5 * N, Q = Math.max(_e, 1e-6);
+        var A = s - i, M = o - h, z = Math.max(A, M), _e = 1e-5 * z, Q = Math.max(_e, 1e-6);
         return Q * Q;
     }
-    function hv(n, i, s, h, o, l) {
+    function vv(n, i, s, h, o, l) {
         if (!Number.isInteger(i) || !Number.isInteger(s) || i < 1 || s < 1 || n.length !== 2 * (i + 1) * (s + 1) || [...n, ...o, ...l].some(f => !Number.isFinite(f)))
             throw new RangeError("Invalid inverse input");
         const d = Float32Array.from(l);
-        ov({ cp: n, cols: i, rows: s, bilinear: h }, Math.fround(o[0]), Math.fround(o[1]), d, 0, new Float32Array(8));
-        const c = new Float32Array(2);
-        Ui(n, i, s, h, d[0], d[1], c, 0);
-        const $ = Math.hypot(c[0] - o[0], c[1] - o[1]);
+        lv({ cp: n, cols: i, rows: s, bilinear: h }, Math.fround(o[0]), Math.fround(o[1]), d, 0, new Float32Array(8));
+        const u = new Float32Array(2);
+        Ui(n, i, s, h, d[0], d[1], u, 0);
+        const $ = Math.hypot(u[0] - o[0], u[1] - o[1]);
         return { local: d, residual: $, converged: $ * $ <= s1(n) };
     }
-    function lv(n, i, s, h, o, l) {
+    function uv(n, i, s, h, o, l) {
         if (!Number.isInteger(i) || !Number.isInteger(s) || i < 1 || s < 1 || n.length !== 2 * (i + 1) * (s + 1) || [...n, ...o, ...l].some(g => !Number.isFinite(g)))
             throw new RangeError("Invalid inverse input");
-        const d = Float32Array.from(l), c = s1(n);
-        _v({ cp: n, cols: i, rows: s, bilinear: h }, Math.fround(o[0]), Math.fround(o[1]), d, 0, c, new Float32Array(8));
+        const d = Float32Array.from(l), u = s1(n);
+        fv({ cp: n, cols: i, rows: s, bilinear: h }, Math.fround(o[0]), Math.fround(o[1]), d, 0, u, new Float32Array(8));
         const $ = new Float32Array(2);
         Ui(n, i, s, h, d[0], d[1], $, 0);
         const f = Math.hypot($[0] - o[0], $[1] - o[1]);
-        return { local: d, residual: f, converged: f * f <= c };
+        return { local: d, residual: f, converged: f * f <= u };
     }
     const dt = Math.fround;
     function bl(n) {
         const { angleDegrees: i, scale: s, flipX: h, flipY: o, ox: l, oy: d } = n;
         if (![i, s, l, d].every(p => Number.isFinite(dt(p))))
             throw new RangeError("Invalid rotation");
-        const c = dt(dt(dt(i) * dt(3.1415927)) / dt(180)), $ = dt(Math.sin(c)), f = dt(Math.cos(c)), g = dt(s), w = h ? -1 : 1, x = o ? -1 : 1;
-        return { c12: dt(dt(f * g) * w), c13: dt(dt(x * f) * g), c14: dt(dt(w * g) * $), c15: dt(dt(-$ * g) * x), ox: dt(l), oy: dt(d) };
+        const u = dt(dt(dt(i) * dt(3.1415927)) / dt(180)), $ = dt(Math.sin(u)), f = dt(Math.cos(u)), g = dt(s), w = h ? -1 : 1, m = o ? -1 : 1;
+        return { c12: dt(dt(f * g) * w), c13: dt(dt(m * f) * g), c14: dt(dt(w * g) * $), c15: dt(dt(-$ * g) * m), ox: dt(l), oy: dt(d) };
     }
     function Il(n, i, s) { return i = dt(i), s = dt(s), [dt(dt(dt(n.c15 * s) + dt(n.c12 * i)) + n.ox), dt(dt(dt(s * n.c13) + dt(i * n.c14)) + n.oy)]; }
     const tt = Math.fround, Zo = tt(3.1415927);
-    function fv(n, i) {
+    function cv(n, i) {
         const s = new Float32Array(n.controlPoints);
         if (!Number.isInteger(n.cols) || !Number.isInteger(n.rows) || n.cols < 1 || n.rows < 1 || s.length !== 2 * (n.cols + 1) * (n.rows + 1) || s.some(h => !Number.isFinite(h)))
             throw new RangeError("Invalid cascade lattice");
@@ -1893,20 +1899,20 @@
                 const o = i.apply(s[h], s[h + 1]);
                 s[h] = o[0], s[h + 1] = o[1];
             }
-        return { type: "warp", accY: i?.accY ?? 1, inverse(h, o, l, d = !1) { const c = (d ? lv : hv)(s, n.cols, n.rows, n.bilinear, [h, o], l); return { ...c, local: [c.local[0], c.local[1]] }; }, apply(h, o) { const l = new Float32Array(2); return ml(s, n.cols, n.rows, n.bilinear, tt(h), tt(o), l, 0) || xl(s, n.cols, n.rows, tt(h), tt(o), l, 0), [l[0], l[1]]; } };
+        return { type: "warp", accY: i?.accY ?? 1, inverse(h, o, l, d = !1) { const u = (d ? uv : vv)(s, n.cols, n.rows, n.bilinear, [h, o], l); return { ...u, local: [u.local[0], u.local[1]] }; }, apply(h, o) { const l = new Float32Array(2); return ml(s, n.cols, n.rows, n.bilinear, tt(h), tt(o), l, 0) || yl(s, n.cols, n.rows, tt(h), tt(o), l, 0), [l[0], l[1]]; } };
     }
-    function vv(n, i) {
+    function dv(n, i) {
         const s = n.transform;
         let h = tt(s.ox), o = tt(s.oy), l = tt(s.angleDegrees);
         const d = tt((i?.accY ?? 1) * tt(s.scale));
         if (i) {
             const $ = tt(i.type === "rotation" ? -10 : -.1), f = i.apply(h, o);
-            let g = 0, w = 0, x = tt(1);
+            let g = 0, w = 0, m = tt(1);
             for (let A = 0; A < 10; A++) {
-                let M = i.apply(h, tt(o + tt($ * x)));
-                if (g = tt(M[0] - f[0]), w = tt(M[1] - f[1]), g !== 0 || w !== 0 || (M = i.apply(h, tt(o - tt($ * x))), g = tt(f[0] - M[0]), w = tt(f[1] - M[1]), g !== 0 || w !== 0))
+                let M = i.apply(h, tt(o + tt($ * m)));
+                if (g = tt(M[0] - f[0]), w = tt(M[1] - f[1]), g !== 0 || w !== 0 || (M = i.apply(h, tt(o - tt($ * m))), g = tt(f[0] - M[0]), w = tt(f[1] - M[1]), g !== 0 || w !== 0))
                     break;
-                x = tt(x * tt(.1));
+                m = tt(m * tt(.1));
             }
             let p = tt(tt(Math.atan2($, 0)) - tt(Math.atan2(w, g)));
             for (; p > Zo;)
@@ -1915,16 +1921,16 @@
                 p = tt(p + tt(2 * Zo));
             l = tt(l - tt(tt(p * 180) / Zo)), h = f[0], o = f[1];
         }
-        const c = bl({ ...s, angleDegrees: l, scale: d, ox: h, oy: o });
-        return { type: "rotation", accY: d, apply: ($, f) => Il(c, $, f), inverse($, f, g) {
-                const w = c.c12 * c.c13 - c.c15 * c.c14;
+        const u = bl({ ...s, angleDegrees: l, scale: d, ox: h, oy: o });
+        return { type: "rotation", accY: d, apply: ($, f) => Il(u, $, f), inverse($, f, g) {
+                const w = u.c12 * u.c13 - u.c15 * u.c14;
                 if (Math.abs(w) < 1e-12)
-                    return { local: g, residual: Math.hypot($ - c.ox, f - c.oy), converged: !1 };
-                const x = $ - c.ox, p = f - c.oy, A = [tt((x * c.c13 - c.c15 * p) / w), tt((c.c12 * p - c.c14 * x) / w)], M = Il(c, ...A);
+                    return { local: g, residual: Math.hypot($ - u.ox, f - u.oy), converged: !1 };
+                const m = $ - u.ox, p = f - u.oy, A = [tt((m * u.c13 - u.c15 * p) / w), tt((u.c12 * p - u.c14 * m) / w)], M = Il(u, ...A);
                 return { local: A, residual: Math.hypot(M[0] - $, M[1] - f), converged: !0 };
             } };
     }
-    function uv(n) {
+    function kv(n) {
         const i = new Map(n.map(l => [l.id, l]));
         if (i.size !== n.length)
             throw new RangeError("Duplicate cascade ID");
@@ -1932,13 +1938,13 @@
             const d = s.get(l);
             if (d)
                 return d;
-            const c = i.get(l);
-            if (!c)
+            const u = i.get(l);
+            if (!u)
                 throw new RangeError("Missing cascade parent");
             if (h.has(l))
                 throw new RangeError("Cyclic cascade");
             h.add(l);
-            const $ = c.parentId === null ? void 0 : o(c.parentId), f = c.type === "warp" ? fv(c, $) : vv(c, $);
+            const $ = u.parentId === null ? void 0 : o(u.parentId), f = u.type === "warp" ? cv(u, $) : dv(u, $);
             return h.delete(l), s.set(l, f), f;
         };
         for (const l of n)
@@ -1955,7 +1961,7 @@
                 const d = h.coordinate[l];
                 if (!Number.isInteger(d) || d < 0 || d >= i.axes[l].keys.length)
                     throw new RangeError("Rig coordinate");
-                o += d * i.axes.slice(0, l).reduce((c, $) => c * $.keys.length, 1);
+                o += d * i.axes.slice(0, l).reduce((u, $) => u * $.keys.length, 1);
             }
             if (s[o] !== void 0)
                 throw new RangeError("Duplicate rig cell");
@@ -1966,7 +1972,7 @@
                 throw new RangeError("Incomplete rig grid");
         return s;
     }
-    function cv(n, i = {}) {
+    function gv(n, i = {}) {
         const s = {};
         for (const o of n.parameters) {
             const l = i[o.id] ?? o.default;
@@ -1975,64 +1981,64 @@
             s[o.id] = Math.fround(Math.max(o.minimum, Math.min(o.maximum, l)));
         }
         return { nodes: n.deformers.map(o => {
-                const l = El(o.grid), d = Zt(o.grid.axes), c = w => ({ axes: d.axes, cells: o.grid.cells.map(x => ({ coordinate: x.coordinate, form: w(x.form) })) }), $ = w => s[w] ?? 0;
+                const l = El(o.grid), d = Zt(o.grid.axes), u = w => ({ axes: d.axes, cells: o.grid.cells.map(m => ({ coordinate: m.coordinate, form: w(m.form) })) }), $ = w => s[w] ?? 0;
                 if (o.type === "warp") {
-                    const w = iv(c(x => ({ controlPoints: Float32Array.from(x.controlPoints ?? []) })), $);
+                    const w = _v(u(m => ({ controlPoints: Float32Array.from(m.controlPoints ?? []) })), $);
                     if (!w)
                         throw new RangeError("Missing warp form");
                     return { id: o.id, parentId: o.parentId, type: "warp", cols: o.columns, rows: o.rows, bilinear: o.bilinear ?? !1, controlPoints: w };
                 }
-                const f = sv(c(w => ({ originX: w.origin?.[0] ?? 0, originY: w.origin?.[1] ?? 0, angle: w.angleDegrees ?? 0, scale: w.scale ?? 1 })), $);
+                const f = hv(u(w => ({ originX: w.origin?.[0] ?? 0, originY: w.origin?.[1] ?? 0, angle: w.angleDegrees ?? 0, scale: w.scale ?? 1 })), $);
                 if (!f)
                     throw new RangeError("Missing rotation form");
                 let g = 0;
                 for (let w = 0; w < d.axes.length; w++) {
-                    const x = d.axes[w], p = s[x.parameterId];
+                    const m = d.axes[w], p = s[m.parameterId];
                     let A = 0;
-                    for (; A + 1 < x.keys.length && x.keys[A + 1] <= p;)
+                    for (; A + 1 < m.keys.length && m.keys[A + 1] <= p;)
                         A++;
-                    g += A * d.axes.slice(0, w).reduce((M, N) => M * N.keys.length, 1);
+                    g += A * d.axes.slice(0, w).reduce((M, z) => M * z.keys.length, 1);
                 }
                 return { id: o.id, parentId: o.parentId, type: "rotation", transform: { ox: f.originX, oy: f.originY, angleDegrees: Math.fround((o.baseAngle ?? 0) + f.angle), scale: f.scale, flipX: l[g].reflectX ?? !1, flipY: l[g].reflectY ?? !1 } };
             }), values: s };
     }
-    function dv(n, i = {}) { const { nodes: s, values: h } = cv(n, i); return { worlds: uv(s), values: h }; }
-    function kv(n, i, s, h) {
+    function $v(n, i = {}) { const { nodes: s, values: h } = gv(n, i); return { worlds: kv(s), values: h }; }
+    function pv(n, i, s, h) {
         const o = new Map;
         for (const f of [i, s])
             for (const g of f.grid.axes) {
                 const w = o.get(g.parameterId) ?? [];
-                for (const x of g.keys)
-                    w.some(p => Math.abs(p - x) < .001) || w.push(x);
+                for (const m of g.keys)
+                    w.some(p => Math.abs(p - m) < .001) || w.push(m);
                 o.set(g.parameterId, w);
             }
-        const l = Zt([...o].map(([f, g]) => ({ parameterId: f, keys: g.sort((w, x) => w - x) })));
+        const l = Zt([...o].map(([f, g]) => ({ parameterId: f, keys: g.sort((w, m) => w - m) })));
         if (l.cellCount > 4096)
             throw new RangeError("Native regeneration form budget");
         const d = (f, g) => {
-            const w = Zt(f.grid.axes), x = El(f.grid), p = { ...g };
-            for (const N of w.axes)
-                p[N.parameterId] = Math.min(N.keys.at(-1), Math.max(N.keys[0], g[N.parameterId]));
-            const A = N => {
-                const _e = Ko(w, x.map(Q => { const B = N(Q); return new Float32Array(B.length % 2 ? [...B, 0] : B); }), p);
+            const w = Zt(f.grid.axes), m = El(f.grid), p = { ...g };
+            for (const z of w.axes)
+                p[z.parameterId] = Math.min(z.keys.at(-1), Math.max(z.keys[0], g[z.parameterId]));
+            const A = z => {
+                const _e = Ko(w, m.map(Q => { const B = z(Q); return new Float32Array(B.length % 2 ? [...B, 0] : B); }), p);
                 if (!_e)
                     throw new RangeError("Native regeneration sampling failed");
-                return Array.from(_e).slice(0, N(x[0]).length);
-            }, M = N => A(_e => [N(_e)])[0];
-            return { origin: A(N => N.origin ?? [0, 0]), angleDegrees: M(N => N.angleDegrees ?? 0), scale: M(N => N.scale ?? 1), ...f.type === "warp" ? { controlPoints: A(N => N.controlPoints) } : {}, opacity: M(N => N.opacity ?? 1), multiplyColor: A(N => N.multiplyColor ?? [1, 1, 1, 1]), screenColor: A(N => N.screenColor ?? [0, 0, 0, 0]), reflectX: Kn(w, p).every(N => N.weight <= 0 || x[N.linearIndex].reflectX === !0), reflectY: Kn(w, p).every(N => N.weight <= 0 || x[N.linearIndex].reflectY === !0) };
-        }, c = Array.from({ length: l.cellCount }, (f, g) => {
+                return Array.from(_e).slice(0, z(m[0]).length);
+            }, M = z => A(_e => [z(_e)])[0];
+            return { origin: A(z => z.origin ?? [0, 0]), angleDegrees: M(z => z.angleDegrees ?? 0), scale: M(z => z.scale ?? 1), ...f.type === "warp" ? { controlPoints: A(z => z.controlPoints) } : {}, opacity: M(z => z.opacity ?? 1), multiplyColor: A(z => z.multiplyColor ?? [1, 1, 1, 1]), screenColor: A(z => z.screenColor ?? [0, 0, 0, 0]), reflectX: Kn(w, p).every(z => z.weight <= 0 || m[z.linearIndex].reflectX === !0), reflectY: Kn(w, p).every(z => z.weight <= 0 || m[z.linearIndex].reflectY === !0) };
+        }, u = Array.from({ length: l.cellCount }, (f, g) => {
             let w = g;
-            const x = [], p = {};
+            const m = [], p = {};
             for (const Q of l.axes) {
                 const B = w % Q.keys.length;
-                x.push(B), p[Q.parameterId] = Q.keys[B], w = Math.floor(w / Q.keys.length);
+                m.push(B), p[Q.parameterId] = Q.keys[B], w = Math.floor(w / Q.keys.length);
             }
-            const A = d(n, p), M = d(i, p), N = d(s, p), _e = { origin: M.origin, scale: M.scale, angleDegrees: Math.fround(M.angleDegrees + Math.fround(N.angleDegrees - A.angleDegrees)), reflectX: h(A.reflectX, M.reflectX, N.reflectX, s.id, "reflectX"), reflectY: h(A.reflectY, M.reflectY, N.reflectY, s.id, "reflectY"), opacity: h(A.opacity, M.opacity, N.opacity, s.id, "opacity"), multiplyColor: h(A.multiplyColor, M.multiplyColor, N.multiplyColor, s.id, "multiplyColor"), screenColor: h(A.screenColor, M.screenColor, N.screenColor, s.id, "screenColor"), ...i.type === "warp" ? { controlPoints: M.controlPoints.map((Q, B) => Math.fround(Q + Math.fround(N.controlPoints[B] - A.controlPoints[B]))) } : {} };
-            return { coordinate: x, form: Object.fromEntries(Object.entries(_e).filter(([, Q]) => Q !== void 0)) };
-        }), $ = { ...i, grid: { axes: l.axes.map(f => ({ parameterId: f.parameterId, keys: Array.from(f.keys) })), cells: c }, channelOverrides: h(n.channelOverrides, i.channelOverrides, s.channelOverrides, s.id, "channelOverrides"), geometryOverrides: h(n.geometryOverrides, i.geometryOverrides, s.geometryOverrides, s.id, "geometryOverrides"), blendShapes: h(n.blendShapes, i.blendShapes, s.blendShapes, s.id, "blendShapes") };
+            const A = d(n, p), M = d(i, p), z = d(s, p), _e = { origin: M.origin, scale: M.scale, angleDegrees: Math.fround(M.angleDegrees + Math.fround(z.angleDegrees - A.angleDegrees)), reflectX: h(A.reflectX, M.reflectX, z.reflectX, s.id, "reflectX"), reflectY: h(A.reflectY, M.reflectY, z.reflectY, s.id, "reflectY"), opacity: h(A.opacity, M.opacity, z.opacity, s.id, "opacity"), multiplyColor: h(A.multiplyColor, M.multiplyColor, z.multiplyColor, s.id, "multiplyColor"), screenColor: h(A.screenColor, M.screenColor, z.screenColor, s.id, "screenColor"), ...i.type === "warp" ? { controlPoints: M.controlPoints.map((Q, B) => Math.fround(Q + Math.fround(z.controlPoints[B] - A.controlPoints[B]))) } : {} };
+            return { coordinate: m, form: Object.fromEntries(Object.entries(_e).filter(([, Q]) => Q !== void 0)) };
+        }), $ = { ...i, grid: { axes: l.axes.map(f => ({ parameterId: f.parameterId, keys: Array.from(f.keys) })), cells: u }, channelOverrides: h(n.channelOverrides, i.channelOverrides, s.channelOverrides, s.id, "channelOverrides"), geometryOverrides: h(n.geometryOverrides, i.geometryOverrides, s.geometryOverrides, s.id, "geometryOverrides"), blendShapes: h(n.blendShapes, i.blendShapes, s.blendShapes, s.id, "blendShapes") };
         return Object.fromEntries(Object.entries($).filter(([, f]) => f !== void 0));
     }
-    function gv(n, i, s) {
+    function wv(n, i, s) {
         if (s <= 0)
             return [];
         var h = n.keys;
@@ -2040,12 +2046,12 @@
             return [];
         for (var o = 0; (o + 1 | 0) < h.length && h[o + 1 | 0] <= i;)
             o = o + 1 | 0;
-        var l = (o + 1 | 0) < h.length ? h[o + 1 | 0] - h[o] : 0, d = i <= h[0] || (o + 1 | 0) >= h.length ? 0 : l > 0 ? (i - h[o]) / l : 0, c = [], $ = (1 - d) * s;
-        o !== n.neutralIndex && $ > 0 && c.push({ index: o, weight: $ });
+        var l = (o + 1 | 0) < h.length ? h[o + 1 | 0] - h[o] : 0, d = i <= h[0] || (o + 1 | 0) >= h.length ? 0 : l > 0 ? (i - h[o]) / l : 0, u = [], $ = (1 - d) * s;
+        o !== n.neutralIndex && $ > 0 && u.push({ index: o, weight: $ });
         var f = d * s;
-        return d > 0 && (o + 1 | 0) !== n.neutralIndex && f > 0 && c.push({ index: o + 1 | 0, weight: f }), c;
+        return d > 0 && (o + 1 | 0) !== n.neutralIndex && f > 0 && u.push({ index: o + 1 | 0, weight: f }), u;
     }
-    function $v(n, i) {
+    function mv(n, i) {
         var s = 1;
         e: for (const p of n) {
             var h = p.points;
@@ -2059,48 +2065,48 @@
             else {
                 for (var d = 0; (d + 1 | 0) < h.length && h[d + 1 | 0].value <= o;)
                     d = d + 1 | 0;
-                var c = h[d], $ = h[d + 1 | 0], f = $.value - c.value, g;
+                var u = h[d], $ = h[d + 1 | 0], f = $.value - u.value, g;
                 if (f > 0) {
-                    var w = (o - c.value) / f;
-                    g = c.weight + w * ($.weight - c.weight);
+                    var w = (o - u.value) / f;
+                    g = u.weight + w * ($.weight - u.weight);
                 }
                 else
-                    g = c.weight;
+                    g = u.weight;
                 l = g;
             }
-            var x = l;
-            x < s && (s = x);
+            var m = l;
+            m < s && (s = m);
         }
         return s;
     }
-    function Al(n, i, s) { return gv(n, i, $v(n.limits ?? [], h => s[h])); }
+    function Al(n, i, s) { return wv(n, i, mv(n.limits ?? [], h => s[h])); }
     const o1 = (n, i) => n[i] ?? (i === "angleDegrees" ? 0 : 1), _1 = (n, i, s) => n[i] ?? Array(s).fill(i === "multiplyColor" ? 1 : 0);
-    function pv(n, i, s, h) {
+    function yv(n, i, s, h) {
         if (!n.blendShapes?.length)
             return i;
         const o = Zt(n.grid.axes), l = n.grid.cells, d = Array(o.cellCount);
         for (const g of l) {
-            let w = 0, x = 1;
+            let w = 0, m = 1;
             for (let p = 0; p < g.coordinate.length; p++)
-                w += g.coordinate[p] * x, x *= o.axes[p].keys.length;
+                w += g.coordinate[p] * m, m *= o.axes[p].keys.length;
             d[w] = g.form;
         }
-        const c = g => Ko(o, d.map(w => Float32Array.of(o1(w, g), 0)), h)[0], $ = (g, w) => Ko(o, d.map(x => Float32Array.from(_1(x, g, w))), h), f = { ...i };
+        const u = g => Ko(o, d.map(w => Float32Array.of(o1(w, g), 0)), h)[0], $ = (g, w) => Ko(o, d.map(m => Float32Array.from(_1(m, g, w))), h), f = { ...i };
         for (const g of n.blendShapes)
             for (const w of Al(g, s[g.parameterId], s)) {
-                const x = g.forms[w.index];
-                if (x) {
+                const m = g.forms[w.index];
+                if (m) {
                     for (const p of ["opacity", "angleDegrees", "scale"]) {
                         if (n.type === "warp" && p !== "opacity")
                             continue;
-                        const A = (o1(x, p) - c(p)) * w.weight;
+                        const A = (o1(m, p) - u(p)) * w.weight;
                         f[p] = (f[p] ?? o1(i, p)) + A;
                     }
                     for (const [p, A] of [["origin", 2], ["controlPoints", n.type === "warp" ? 2 * (n.rows + 1) * (n.columns + 1) : 0], ["multiplyColor", 4], ["screenColor", 4]]) {
                         if (n.type === "warp" && p === "origin" || n.type === "rotation" && p === "controlPoints")
                             continue;
-                        const M = $(p, A), N = _1(x, p, A), _e = _1(f, p, A);
-                        f[p] = Array.from({ length: A }, (Q, B) => p.endsWith("Color") && B === 3 ? _e[B] : _e[B] + (N[B] - M[B]) * w.weight);
+                        const M = $(p, A), z = _1(m, p, A), _e = _1(f, p, A);
+                        f[p] = Array.from({ length: A }, (Q, B) => p.endsWith("Color") && B === 3 ? _e[B] : _e[B] + (z[B] - M[B]) * w.weight);
                     }
                 }
             }
@@ -2109,7 +2115,7 @@
             f[g] && (f[g] = f[g].map(w => Math.max(0, Math.min(1, w))));
         return f;
     }
-    function wv(n, i) {
+    function xv(n, i) {
         return Object.fromEntries(n.parameters.map(s => {
             const h = i[s.id] ?? s.defaultValue;
             if (!Number.isFinite(h))
@@ -2117,13 +2123,13 @@
             return [s.id, Math.fround(Math.max(s.min, Math.min(s.max, h)))];
         }));
     }
-    function mv(n, i, s, h = !0) {
-        const o = n.authoring, l = void 0, d = o?.appearances?.find(f => f.meshId === i.id), c = { opacity: l?.opacity ?? d?.opacity ?? 1, multiply: d?.multiply ?? [1, 1, 1], screen: d?.screen ?? [0, 0, 0] };
+    function bv(n, i, s, h = !0) {
+        const o = n.authoring, l = void 0, d = o?.appearances?.find(f => f.meshId === i.id), u = { opacity: l?.opacity ?? d?.opacity ?? 1, multiply: d?.multiply ?? [1, 1, 1], screen: d?.screen ?? [0, 0, 0] };
         {
             const f = n.meshes.find(w => w.id === i.id), g = Ko(f.grid, f.forms, s);
             if (!g)
                 throw new RangeError("Missing object blend mesh reference");
-            c.positions = Array.from(g), c.drawOrder = d?.drawOrder ?? 0;
+            u.positions = Array.from(g), u.drawOrder = d?.drawOrder ?? 0;
         }
         const $ = o?.appearanceForms?.find(f => f.meshId === i.id);
         if ($) {
@@ -2131,110 +2137,111 @@
             if (!f)
                 throw new RangeError("Missing object blend channel reference");
             let g = 0, w = 0;
-            const x = [0, 0, 0], p = [0, 0, 0];
+            const m = [0, 0, 0], p = [0, 0, 0];
             for (const A of f) {
                 const M = $.forms[A.linearIndex];
                 g += A.weight * M.opacity, "drawOrder" in M && (w += A.weight * M.drawOrder);
-                for (let N = 0; N < 3; N++)
-                    x[N] += A.weight * (M.multiply?.[N] ?? 1), p[N] += A.weight * (M.screen?.[N] ?? 0);
+                for (let z = 0; z < 3; z++)
+                    m[z] += A.weight * (M.multiply?.[z] ?? 1), p[z] += A.weight * (M.screen?.[z] ?? 0);
             }
-            c.opacity = c.opacity * g, c.multiply = x, c.screen = p, c.drawOrder = w;
+            u.opacity = u.opacity * g, u.multiply = m, u.screen = p, u.drawOrder = w;
         }
-        return h ? { ...c, ...cl(n, i) } : c;
+        return h ? { ...u, ...cl(n, i) } : u;
     }
-    function xv(n, i) { return mv(n, i, Object.fromEntries(n.parameters.map(s => [s.id, s.defaultValue])), !1); }
-    function yv(n, i, s, h) {
+    function Iv(n, i) { return bv(n, i, Object.fromEntries(n.parameters.map(s => [s.id, s.defaultValue])), !1); }
+    function Ev(n, i, s, h) {
         for (const o of ["opacity", "drawOrder", "intensity"])
             i[o] !== void 0 && (n[o] = (n[o] ?? 0) + h * (i[o] - s[o]));
         for (const o of ["positions", "multiply", "screen"])
             i[o] !== void 0 && (n[o] = i[o].map((l, d) => (n[o]?.[d] ?? 0) + h * (l - s[o][d])));
     }
-    function bv(n, i, s) {
-        const h = n.authoring?.objectBlendShapes?.filter(c => c.target.kind === i.kind && c.target.id === i.id), o = {};
+    function Av(n, i, s) {
+        const h = n.authoring?.objectBlendShapes?.filter(u => u.target.kind === i.kind && u.target.id === i.id), o = {};
         if (!h?.length)
             return o;
-        const l = wv(n, s), d = xv(n, i);
-        for (const c of h) {
-            const $ = { ...c.binding, id: c.id, forms: c.binding.forms.map(() => null) };
+        const l = xv(n, s), d = Iv(n, i);
+        for (const u of h) {
+            const $ = { ...u.binding, id: u.id, forms: u.binding.forms.map(() => null) };
             for (const f of Al($, l[$.parameterId], l)) {
-                const g = c.binding.forms[f.index];
-                g && yv(o, g, d, f.weight);
+                const g = u.binding.forms[f.index];
+                g && Ev(o, g, d, f.weight);
             }
         }
         return o;
     }
     function Ml(n) { return !n.geometryOverrides && !n.channelOverrides ? n : { ...n, grid: { ...n.grid, cells: n.grid.cells.map(i => ({ ...i, form: { ...i.form, ...n.geometryOverrides, ...n.channelOverrides } })) } }; }
-    function Iv(n, i, s) {
+    function Mv(n, i, s) {
         const h = Ml(n), o = Zt(n.grid.axes), l = Kn(o, i);
         if (!l)
             throw new RangeError("Native pose out of grid");
-        const d = g => { let w = g; const x = o.axes.map(p => { const A = w % p.keys.length; return w = Math.floor(w / p.keys.length), A; }); return h.grid.cells.find(p => p.coordinate.every((A, M) => A === x[M])).form; }, c = (g, w, x) => Array.from({ length: w }, (p, A) => l.reduce((M, N) => M + (d(N.linearIndex)[g]?.[A] ?? x) * N.weight, 0)), $ = d(l[0].linearIndex), f = { opacity: l.reduce((g, w) => g + (d(w.linearIndex).opacity ?? 1) * w.weight, 0), multiplyColor: c("multiplyColor", 4, 1), screenColor: c("screenColor", 4, 0), ...n.type === "warp" ? { controlPoints: c("controlPoints", 2 * (n.rows + 1) * (n.columns + 1), 0) } : { origin: c("origin", 2, 0), angleDegrees: l.reduce((g, w) => g + (d(w.linearIndex).angleDegrees ?? 0) * w.weight, 0), scale: l.reduce((g, w) => g + (d(w.linearIndex).scale ?? 1) * w.weight, 0), reflectX: $.reflectX ?? !1, reflectY: $.reflectY ?? !1 } };
-        return { ...n, geometryOverrides: void 0, channelOverrides: void 0, blendShapes: void 0, grid: { axes: [], cells: [{ coordinate: [], form: pv(n, f, i, s) }] } };
+        const d = g => { let w = g; const m = o.axes.map(p => { const A = w % p.keys.length; return w = Math.floor(w / p.keys.length), A; }); return h.grid.cells.find(p => p.coordinate.every((A, M) => A === m[M])).form; }, u = (g, w, m) => Array.from({ length: w }, (p, A) => l.reduce((M, z) => M + (d(z.linearIndex)[g]?.[A] ?? m) * z.weight, 0)), $ = d(l[0].linearIndex), f = { opacity: l.reduce((g, w) => g + (d(w.linearIndex).opacity ?? 1) * w.weight, 0), multiplyColor: u("multiplyColor", 4, 1), screenColor: u("screenColor", 4, 0), ...n.type === "warp" ? { controlPoints: u("controlPoints", 2 * (n.rows + 1) * (n.columns + 1), 0) } : { origin: u("origin", 2, 0), angleDegrees: l.reduce((g, w) => g + (d(w.linearIndex).angleDegrees ?? 0) * w.weight, 0), scale: l.reduce((g, w) => g + (d(w.linearIndex).scale ?? 1) * w.weight, 0), reflectX: $.reflectX ?? !1, reflectY: $.reflectY ?? !1 } };
+        return { ...n, geometryOverrides: void 0, channelOverrides: void 0, blendShapes: void 0, grid: { axes: [], cells: [{ coordinate: [], form: yv(n, f, i, s) }] } };
     }
-    function Ev(n, i = {}) {
-        const s = n.authoring?.nativeCascade;
-        if (!s)
+    function zv(n, i = {}, s = !0) { return Nv(n, i, s)?.rig ?? null; }
+    function Nv(n, i, s) {
+        const h = n.authoring?.nativeCascade;
+        if (!h)
             return null;
-        const h = Object.fromEntries(n.parameters.map(l => [l.id, l.defaultValue])), o = Object.fromEntries(n.parameters.map(l => [l.id, Math.fround(Math.min(l.max, Math.max(l.min, i[l.id] ?? l.defaultValue)))]));
-        return { parameters: n.parameters.map(l => ({ id: l.id, minimum: l.min, maximum: l.max, default: l.defaultValue })), deformers: s.deformers.map(l => {
-                let d = l;
-                if (l.channelGrids) {
-                    const c = new Map(Object.entries(l.channelGrids).map(([f, g]) => [f, { axes: Zt(g.axes).axes, cells: g.cells }])), $ = f => o[f] ?? 0;
-                    d = { ...l, grid: { ...l.grid, cells: l.grid.cells.map(f => { const g = { ...f.form, ...l.channelOverrides }, w = (x, p) => { const A = nv(c, x, { red: p[0], green: p[1], blue: p[2] }, $); return [A.red, A.green, A.blue]; }; return { ...f, form: { ...f.form, opacity: tv(c, "opacity", g.opacity ?? 1, $), reflectX: wl(c, "reflectX", g.reflectX ?? !1, $), reflectY: wl(c, "reflectY", g.reflectY ?? !1, $), multiplyColor: w("multiplyColor", g.multiplyColor ?? [1, 1, 1]), screenColor: w("screenColor", g.screenColor ?? [0, 0, 0]) } }; }) }, channelOverrides: void 0 };
-                }
-                return d.blendShapes?.length ? Iv(d, o, h) : Ml(d);
-            }), drawables: s.bindings.map(l => {
-                const d = n.meshes.find($ => $.id === l.meshId), c = cl(n, { kind: "mesh", id: d.id })?.positions;
-                return { id: d.id, parentId: l.parentId, positions: Array.from(bv(n, { kind: "mesh", id: d.id }, o).positions ?? Array(d.forms[0].length).fill(0)), grid: { axes: d.grid.axes.map($ => ({ parameterId: $.parameterId, keys: Array.from($.keys) })), cells: d.forms.map(($, f) => {
-                            const g = [];
-                            for (const w of d.grid.axes)
-                                g.push(f % w.keys.length), f = Math.floor(f / w.keys.length);
-                            return { coordinate: g, form: { vertexOffsets: c ?? Array.from($) } };
-                        }) } };
-            }) };
+        const o = Object.fromEntries(n.parameters.map(u => [u.id, u.defaultValue])), l = Object.fromEntries(n.parameters.map(u => [u.id, Math.fround(Math.min(u.max, Math.max(u.min, i[u.id] ?? u.defaultValue)))]));
+        return { rig: { parameters: n.parameters.map(u => ({ id: u.id, minimum: u.min, maximum: u.max, default: u.defaultValue })), deformers: h.deformers.map(u => {
+                    let $ = u;
+                    if (u.channelGrids) {
+                        const f = new Map(Object.entries(u.channelGrids).map(([w, m]) => [w, { axes: Zt(m.axes).axes, cells: m.cells }])), g = w => l[w] ?? 0;
+                        $ = { ...u, grid: { ...u.grid, cells: u.grid.cells.map(w => { const m = { ...w.form, ...u.channelOverrides }, p = (A, M) => { const z = ov(f, A, { red: M[0], green: M[1], blue: M[2] }, g); return [z.red, z.green, z.blue]; }; return { ...w, form: { ...w.form, opacity: iv(f, "opacity", m.opacity ?? 1, g), reflectX: wl(f, "reflectX", m.reflectX ?? !1, g), reflectY: wl(f, "reflectY", m.reflectY ?? !1, g), multiplyColor: p("multiplyColor", m.multiplyColor ?? [1, 1, 1]), screenColor: p("screenColor", m.screenColor ?? [0, 0, 0]) } }; }) }, channelOverrides: void 0 };
+                    }
+                    return $.blendShapes?.length ? Mv($, l, o) : Ml($);
+                }), drawables: s ? h.bindings.map(u => {
+                    const $ = n.meshes.find(g => g.id === u.meshId), f = cl(n, { kind: "mesh", id: $.id })?.positions;
+                    return { id: $.id, parentId: u.parentId, positions: Array.from(Av(n, { kind: "mesh", id: $.id }, l).positions ?? Array($.forms[0].length).fill(0)), grid: { axes: $.grid.axes.map(g => ({ parameterId: g.parameterId, keys: Array.from(g.keys) })), cells: $.forms.map((g, w) => {
+                                const m = [];
+                                for (const p of $.grid.axes)
+                                    m.push(w % p.keys.length), w = Math.floor(w / p.keys.length);
+                                return { coordinate: m, form: { vertexOffsets: f ?? Array.from(g) } };
+                            }) } };
+                }) : [] }, values: l };
     }
     const Va = (n, i) => { const s = h => ArrayBuffer.isView(h) ? Array.from(h) : h; return JSON.stringify(n, (h, o) => s(o)) === JSON.stringify(i, (h, o) => s(o)); };
-    function Av(n, i, s, h) { return Va(s, n) ? i : (Va(i, n) || Va(s, i) || h(), s); }
+    function jv(n, i, s, h) { return Va(s, n) ? i : (Va(i, n) || Va(s, i) || h(), s); }
     function G_(n) {
         if (n1(n), n.meshes.some(i => i.forms.length > 4096))
             throw new RangeError("Regeneration form budget");
     }
     function zl(n, i, s) {
         if (i === null)
-            return Jf;
+            return Vf;
         const h = n.rotations.find(d => d.id === i);
         if (!h)
             throw new RangeError("Regeneration parent missing");
         const o = { ...h.transform };
         h.angleParameterId && (o.angleDegrees += (s[h.angleParameterId] ?? 0) * h.degreesPerUnit);
         const l = bl(o);
-        return Zf(zl(n, h.parentId, s), [l.c12, l.c14, l.c15, l.c13, l.ox, l.oy]);
+        return ev(zl(n, h.parentId, s), [l.c12, l.c14, l.c15, l.c13, l.ox, l.oy]);
     }
     function h1(n, i, s) {
         const h = n.authoring?.nativeCascade?.bindings.find(d => d.meshId === i.id);
         if (h) {
-            const d = h.parentId === null ? void 0 : dv(Ev(n, s), s).worlds.get(h.parentId);
-            return { forward: (c, $) => d ? d.apply(c, $) : [c, $], backward: (c, $, f) => {
+            const d = h.parentId === null ? void 0 : $v(zv(n, s), s).worlds.get(h.parentId);
+            return { forward: (u, $) => d ? d.apply(u, $) : [u, $], backward: (u, $, f) => {
                     if (!d)
-                        return [c, $];
+                        return [u, $];
                     if (!d.inverse)
                         throw new RangeError("Native parent inverse missing");
-                    const g = Uf(d, Float32Array.of(c, -$), Float32Array.from(f), Float32Array.of(c, -$), new Set([0])), w = d.apply(g[0], g[1]);
-                    if (Math.hypot(w[0] - c, w[1] - $) > .001)
+                    const g = Zf(d, Float32Array.of(u, -$), Float32Array.from(f), Float32Array.of(u, -$), new Set([0])), w = d.apply(g[0], g[1]);
+                    if (Math.hypot(w[0] - u, w[1] - $) > .001)
                         throw new RangeError("Native residual inverse did not converge");
                     return [g[0], g[1]];
                 } };
         }
-        const o = zl(n, i.parentId, s), l = Qf(o);
-        return { forward: (d, c) => gl(o, d, c), backward: (d, c) => gl(l, d, c) };
+        const o = zl(n, i.parentId, s), l = rv(o);
+        return { forward: (d, u) => gl(o, d, u), backward: (d, u) => gl(l, d, u) };
     }
-    function Mv(n) {
+    function Rv(n) {
         const i = new Map;
         for (const h of n)
             for (const o of h.axes) {
                 const l = i.get(o.parameterId) ?? [];
                 for (const d of o.keys)
-                    l.some(c => Math.abs(c - d) < Wi) || l.push(d);
+                    l.some(u => Math.abs(u - d) < Wi) || l.push(d);
                 i.set(o.parameterId, l);
             }
         const s = Zt([...i].map(([h, o]) => ({ parameterId: h, keys: o.sort((l, d) => l - d) })));
@@ -2251,14 +2258,14 @@
             throw new RangeError("Regeneration mesh sampling failed");
         return h;
     }
-    function zv(n, i, s) {
+    function Cv(n, i, s) {
         const h = { ...s };
         for (const o of n.axes)
             h[o.parameterId] = o.keys[i % o.keys.length], i = Math.floor(i / o.keys.length);
         return h;
     }
     function U_(n, i) { return Va(n.indices, i.indices) && Va(n.uvs, i.uvs) && n.forms[0].length === i.forms[0].length; }
-    function Nv(n, i) {
+    function Sv(n, i) {
         if (U_(n, i))
             return Array.from({ length: i.forms[0].length / 2 }, (h, o) => ({ indices: [o], weights: [1] }));
         if (!n.uvs || !i.uvs || n.textureId !== i.textureId)
@@ -2268,18 +2275,18 @@
         const s = n.uvs;
         return Array.from({ length: i.uvs.length / 2 }, (h, o) => {
             const l = i.uvs[o * 2], d = i.uvs[o * 2 + 1];
-            for (let c = 0; c < n.indices.length; c += 3) {
-                const $ = Array.from(n.indices.slice(c, c + 3)), [f, g, w] = $, x = s[f * 2], p = s[f * 2 + 1], A = s[g * 2], M = s[g * 2 + 1], N = s[w * 2], _e = s[w * 2 + 1], Q = (M - _e) * (x - N) + (N - A) * (p - _e);
+            for (let u = 0; u < n.indices.length; u += 3) {
+                const $ = Array.from(n.indices.slice(u, u + 3)), [f, g, w] = $, m = s[f * 2], p = s[f * 2 + 1], A = s[g * 2], M = s[g * 2 + 1], z = s[w * 2], _e = s[w * 2 + 1], Q = (M - _e) * (m - z) + (z - A) * (p - _e);
                 if (Math.abs(Q) < 1e-12)
                     continue;
-                const B = ((M - _e) * (l - N) + (N - A) * (d - _e)) / Q, V = ((_e - p) * (l - N) + (x - N) * (d - _e)) / Q, J = 1 - B - V;
+                const B = ((M - _e) * (l - z) + (z - A) * (d - _e)) / Q, V = ((_e - p) * (l - z) + (m - z) * (d - _e)) / Q, J = 1 - B - V;
                 if (Math.min(B, V, J) >= -1e-6)
                     return { indices: $, weights: [B, V, J] };
             }
             throw new RangeError("Regeneration UV lies outside generated source");
         });
     }
-    function jv(n, i) {
+    function Ov(n, i) {
         return Float32Array.from({ length: i.length * 2 }, (s, h) => {
             const o = i[Math.floor(h / 2)];
             let l = 0;
@@ -2305,63 +2312,63 @@
         const d = n.authoring?.regeneration;
         if (!d)
             throw new RangeError("Seed regeneration before authoring");
-        const c = { ...a1(d.baseline), textures: n.textures };
-        G_(c);
+        const u = { ...a1(d.baseline), textures: n.textures };
+        G_(u);
         for (const [G, te] of Object.entries(h)) {
             if (!Array.isArray(te) || te.some(Qe => !Array.isArray(Qe) || !Qe.length || Qe.some(Ge => !Ge || !Number.isInteger(Ge.index) || !Number.isFinite(Ge.weight) || Ge.weight <= 0)))
                 throw new RangeError("Invalid vertex provenance");
-            const W = c.meshes.find(Qe => Qe.id === G), le = o.meshes.find(Qe => Qe.id === G), ye = n.meshes.find(Qe => Qe.id === G);
-            if (!W || !le || !ye || ye.forms.some(Qe => Qe.length !== W.forms[0].length))
+            const W = u.meshes.find(Qe => Qe.id === G), le = o.meshes.find(Qe => Qe.id === G), xe = n.meshes.find(Qe => Qe.id === G);
+            if (!W || !le || !xe || xe.forms.some(Qe => Qe.length !== W.forms[0].length))
                 throw new RangeError("Provenance requires matching baseline and authored topology");
-            const Ke = Array.from({ length: W.forms[0].length / 2 }, (Qe, Ge) => te.flatMap((oe, xe) => oe.length === 1 && oe[0].index === Ge ? [xe] : [])), ce = (Qe, Ge) => { const oe = Ge.forms.map(xe => new Float32Array(te.flatMap(ae => [0, 1].map(D => ae.reduce((Ie, Ce) => Ie + xe[Ce.index * 2 + D] * Ce.weight, 0))))); return Gf(Wf(Qe, G, Ke), G, { ...Ge, forms: oe, indices: le.indices, ...le.uvs ? { uvs: le.uvs } : {} }, te); };
-            n = ce(n, ye), c.meshes = ce(c, W).meshes;
+            const Ke = Array.from({ length: W.forms[0].length / 2 }, (Qe, Ge) => te.flatMap((oe, ye) => oe.length === 1 && oe[0].index === Ge ? [ye] : [])), ce = (Qe, Ge) => { const oe = Ge.forms.map(ye => new Float32Array(te.flatMap(ae => [0, 1].map(D => ae.reduce((Ie, Ce) => Ie + ye[Ce.index * 2 + D] * Ce.weight, 0))))); return Jf(Kf(Qe, G, Ke), G, { ...Ge, forms: oe, indices: le.indices, ...le.uvs ? { uvs: le.uvs } : {} }, te); };
+            n = ce(n, xe), u.meshes = ce(u, W).meshes;
         }
-        const $ = (G, te, W, le, ye) => Av(G, te, W, () => l.push({ kind: "CONFLICT", target: le, field: ye })), f = (G, te, W, le) => {
-            const ye = [];
+        const $ = (G, te, W, le, xe) => jv(G, te, W, () => l.push({ kind: "CONFLICT", target: le, field: xe })), f = (G, te, W, le) => {
+            const xe = [];
             for (const Ke of new Set([...te.map(ce => ce.id), ...W.map(ce => ce.id)])) {
                 const ce = G.find(oe => oe.id === Ke), Qe = te.find(oe => oe.id === Ke), Ge = W.find(oe => oe.id === Ke);
-                ce ? Ge ? Qe ? ye.push(le(ce, Qe, Ge)) : Va(ce, Ge) || (ye.push(Ge), l.push({ kind: "REMOVED_EDITED", target: Ke })) : Qe && l.push({ kind: "AUTHORED_DELETED", target: Ke }) : Qe && Ge ? ye.push($(void 0, Qe, Ge, Ke, "added")) : ye.push(Ge ?? Qe);
+                ce ? Ge ? Qe ? xe.push(le(ce, Qe, Ge)) : Va(ce, Ge) || (xe.push(Ge), l.push({ kind: "REMOVED_EDITED", target: Ke })) : Qe && l.push({ kind: "AUTHORED_DELETED", target: Ke }) : Qe && Ge ? xe.push($(void 0, Qe, Ge, Ke, "added")) : xe.push(Ge ?? Qe);
             }
-            return ye;
-        }, g = f(c.rotations, o.rotations, n.rotations, (G, te, W) => ({ ...W, parentId: $(G.parentId, te.parentId, W.parentId, W.id, "parent"), degreesPerUnit: $(G.degreesPerUnit, te.degreesPerUnit, W.degreesPerUnit, W.id, "degreesPerUnit"), transform: Object.fromEntries(Object.keys(W.transform).map(le => { const ye = le; return [ye, $(G.transform[ye], te.transform[ye], W.transform[ye], W.id, ye)]; })) })), w = f(c.parameters, o.parameters, n.parameters, (G, te, W) => $(G, te, W, W.id, "definition")), x = c.authoring?.nativeCascade, p = o.authoring?.nativeCascade, A = n.authoring?.nativeCascade, M = x || p || A ? { coordinateSpace: "cubism-y-down", deformers: f(x?.deformers ?? [], p?.deformers ?? [], A?.deformers ?? [], (G, te, W) => Va(W, G) ? te : Va(te, G) ? W : W.type !== G.type || te.type !== G.type || W.parentId !== G.parentId ? (l.push({ kind: "CONFLICT", target: W.id, field: "kind or authored parent; authored deformer retained" }), W) : te.parentId !== G.parentId || te.rows !== G.rows || te.columns !== G.columns ? (l.push({ kind: "CONFLICT", target: W.id, field: "generated frame owns reframed geometry; authored channels retained" }), { ...te, ...W.channelOverrides ? { channelOverrides: W.channelOverrides } : {}, ...W.blendShapes ? { blendShapes: W.blendShapes } : {} }) : kv(G, te, W, $)), bindings: f((x?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (p?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (A?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (G, te, W) => ({ ...W, parentId: $(G.parentId, te.parentId, W.parentId, W.id, "native parent") })).map(({ meshId: G, parentId: te }) => ({ meshId: G, parentId: te })) } : void 0, _e = Object.entries(n.authoring ?? {}).filter(([G, te]) => !["canvas", "layers", "bones", "regeneration", "nativeCascade"].includes(G) && te !== void 0).length > 0 || !!n.p1Effects || !!n.authoring?.layers.length || !!n.authoring?.bones.length;
+            return xe;
+        }, g = f(u.rotations, o.rotations, n.rotations, (G, te, W) => ({ ...W, parentId: $(G.parentId, te.parentId, W.parentId, W.id, "parent"), degreesPerUnit: $(G.degreesPerUnit, te.degreesPerUnit, W.degreesPerUnit, W.id, "degreesPerUnit"), transform: Object.fromEntries(Object.keys(W.transform).map(le => { const xe = le; return [xe, $(G.transform[xe], te.transform[xe], W.transform[xe], W.id, xe)]; })) })), w = f(u.parameters, o.parameters, n.parameters, (G, te, W) => $(G, te, W, W.id, "definition")), m = u.authoring?.nativeCascade, p = o.authoring?.nativeCascade, A = n.authoring?.nativeCascade, M = m || p || A ? { coordinateSpace: "cubism-y-down", deformers: f(m?.deformers ?? [], p?.deformers ?? [], A?.deformers ?? [], (G, te, W) => Va(W, G) ? te : Va(te, G) ? W : W.type !== G.type || te.type !== G.type || W.parentId !== G.parentId ? (l.push({ kind: "CONFLICT", target: W.id, field: "kind or authored parent; authored deformer retained" }), W) : te.parentId !== G.parentId || te.rows !== G.rows || te.columns !== G.columns ? (l.push({ kind: "CONFLICT", target: W.id, field: "generated frame owns reframed geometry; authored channels retained" }), { ...te, ...W.channelOverrides ? { channelOverrides: W.channelOverrides } : {}, ...W.blendShapes ? { blendShapes: W.blendShapes } : {} }) : pv(G, te, W, $)), bindings: f((m?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (p?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (A?.bindings ?? []).map(G => ({ ...G, id: G.meshId })), (G, te, W) => ({ ...W, parentId: $(G.parentId, te.parentId, W.parentId, W.id, "native parent") })).map(({ meshId: G, parentId: te }) => ({ meshId: G, parentId: te })) } : void 0, _e = Object.entries(n.authoring ?? {}).filter(([G, te]) => !["canvas", "layers", "bones", "regeneration", "nativeCascade"].includes(G) && te !== void 0).length > 0 || !!n.p1Effects || !!n.authoring?.layers.length || !!n.authoring?.bones.length;
         if (_e) {
             for (const G of n.rotations)
                 g.some(te => te.id === G.id) || (g.push(G), l.push({ kind: "ASSOCIATION_KEPT", target: G.id }));
             for (const G of A?.deformers ?? [])
                 M && !M.deformers.some(te => te.id === G.id) && (M.deformers.push(G), l.push({ kind: "ASSOCIATION_KEPT", target: G.id }));
         }
-        const Q = [], B = f(c.meshes, o.meshes, n.meshes, (G, te, W) => {
+        const Q = [], B = f(u.meshes, o.meshes, n.meshes, (G, te, W) => {
             if (!U_(G, te) && _e)
                 return l.push({ kind: "CONFLICT", target: W.id, field: "source rebuild retained: authored associations require explicit migration" }), W;
             if (Va(W, G))
                 return te;
-            if (Va(te, G) && Va(c.rotations, g) && Va(c.authoring?.nativeCascade, M))
+            if (Va(te, G) && Va(u.rotations, g) && Va(u.authoring?.nativeCascade, M))
                 return W;
             if (!U_(G, W) || W.parentId !== G.parentId)
                 return l.push({ kind: "CONFLICT", target: W.id, field: U_(G, W) ? "authored reparent retained" : "authored topology retained" }), { ...W, textureId: $(G.textureId, te.textureId, W.textureId, W.id, "texture") };
-            const le = { ...W, parentId: te.parentId, textureId: $(G.textureId, te.textureId, W.textureId, W.id, "texture"), ...te.uvs ? { uvs: te.uvs } : {}, indices: te.indices, grid: Mv([te.grid, W.grid, ...[c, o, n].flatMap(Ke => {
+            const le = { ...W, parentId: te.parentId, textureId: $(G.textureId, te.textureId, W.textureId, W.id, "texture"), ...te.uvs ? { uvs: te.uvs } : {}, indices: te.indices, grid: Rv([te.grid, W.grid, ...[u, o, n].flatMap(Ke => {
                         const ce = [];
                         for (const Qe of Ke.rotations)
                             if (Qe.angleParameterId) {
                                 const Ge = Ke.parameters.find(oe => oe.id === Qe.angleParameterId);
-                                ce.push(Zt([{ parameterId: Ge.id, keys: [Ge.min, Ge.defaultValue, Ge.max].filter((oe, xe, ae) => ae.indexOf(oe) === xe).sort((oe, xe) => oe - xe) }]));
+                                ce.push(Zt([{ parameterId: Ge.id, keys: [Ge.min, Ge.defaultValue, Ge.max].filter((oe, ye, ae) => ae.indexOf(oe) === ye).sort((oe, ye) => oe - ye) }]));
                             }
                         for (const Qe of Ke.authoring?.nativeCascade?.deformers ?? [])
                             ce.push(Zt(Qe.grid.axes));
                         return ce;
-                    })]), forms: te.forms }, ye = { ...n, parameters: w, rotations: g, meshes: [le], ...n.authoring ? { authoring: { ...n.authoring, nativeCascade: M } } : M ? { authoring: { canvas: { width: 1, height: 1 }, layers: [], bones: [], nativeCascade: M } } : {} };
+                    })]), forms: te.forms }, xe = { ...n, parameters: w, rotations: g, meshes: [le], ...n.authoring ? { authoring: { ...n.authoring, nativeCascade: M } } : M ? { authoring: { canvas: { width: 1, height: 1 }, layers: [], bones: [], nativeCascade: M } } : {} };
             try {
-                const Ke = Nv(G, te), ce = Object.fromEntries(w.map(Qe => [Qe.id, Qe.defaultValue]));
+                const Ke = Sv(G, te), ce = Object.fromEntries(w.map(Qe => [Qe.id, Qe.defaultValue]));
                 return le.forms = Array.from({ length: le.grid.cellCount }, (Qe, Ge) => {
-                    const oe = zv(le.grid, Ge, ce), xe = l1(G, oe), ae = l1(W, oe), D = l1(te, oe);
-                    if (!xe || !ae || !D)
+                    const oe = Cv(le.grid, Ge, ce), ye = l1(G, oe), ae = l1(W, oe), D = l1(te, oe);
+                    if (!ye || !ae || !D)
                         throw new RangeError("Regeneration grid sampling outside supported keys");
-                    const Ie = h1(c, G, oe), Ce = h1(n, W, oe), Ue = h1(ye, le, oe), $r = new Float32Array(xe.length);
-                    for (let Ar = 0; Ar < xe.length; Ar += 2) {
-                        const Ft = Ie.forward(xe[Ar], xe[Ar + 1]), ur = Ce.forward(ae[Ar], ae[Ar + 1]);
+                    const Ie = h1(u, G, oe), Ce = h1(n, W, oe), Ue = h1(xe, le, oe), $r = new Float32Array(ye.length);
+                    for (let Ar = 0; Ar < ye.length; Ar += 2) {
+                        const Ft = Ie.forward(ye[Ar], ye[Ar + 1]), ur = Ce.forward(ae[Ar], ae[Ar + 1]);
                         $r[Ar] = Math.fround(ur[0] - Ft[0]), $r[Ar + 1] = Math.fround(ur[1] - Ft[1]);
                     }
-                    const Br = jv($r, Ke), Dr = new Float32Array(D.length);
+                    const Br = Ov($r, Ke), Dr = new Float32Array(D.length);
                     for (let Ar = 0; Ar < D.length; Ar += 2) {
                         const Ft = Ue.forward(D[Ar], D[Ar + 1]), ur = Ue.backward(Ft[0] + Br[Ar], Ft[1] + Br[Ar + 1], [D[Ar], D[Ar + 1]]);
                         Dr[Ar] = ur[0], Dr[Ar + 1] = ur[1];
@@ -2376,8 +2383,8 @@
         if (_e)
             for (const G of n.meshes)
                 B.some(te => te.id === G.id) || (B.push(G), l.push({ kind: "ASSOCIATION_KEPT", target: G.id }));
-        const V = Kf({ ...n, rotations: g, meshes: B, authoring: n.authoring ? { ...n.authoring, nativeCascade: M } : void 0 });
-        for (const G of [...n.parameters, ...c.parameters])
+        const V = Qf({ ...n, rotations: g, meshes: B, authoring: n.authoring ? { ...n.authoring, nativeCascade: M } : void 0 });
+        for (const G of [...n.parameters, ...u.parameters])
             V.has(G.id) && !w.some(te => te.id === G.id) && (w.push(G), l.push({ kind: "RETIRED_KEPT", target: G.id }));
         Q.push(...B);
         const J = (G, te) => {
@@ -2394,44 +2401,44 @@
         return ve.authoring.regeneration.issues = structuredClone(l), G_(ve), { document: ve, issues: l };
     }
     function jl(n, i, s) { return { ...n, authoring: { canvas: { width: 1, height: 1 }, layers: [], bones: [], ...n.authoring, regeneration: { version: 1, generation: s, baseline: structuredClone(i) } } }; }
-    function Rv(n, i, s, h, o, l = 4.5, d = 11) {
-        const c = Math.fround;
+    function qv(n, i, s, h, o, l = 4.5, d = 11) {
+        const u = Math.fround;
         return [-1, 0, 1].map($ => {
-            const f = new Float32Array(n.length), g = c(1 - c(c($ * c(l)) / 100)), w = c(1 + c(c($ * c(d)) / 100));
-            for (let x = 0; x < n.length; x += 2) {
-                const p = c(n[x]), A = c(n[x + 1]), M = c(c(i) + c(c(p - c(i)) * g)), N = c(c(s) + c(c(A - c(s)) * w));
-                f[x] = c(c(M - p) / Math.max(c(h), c(1e-4))), f[x + 1] = c(c(N - A) / Math.max(c(o), c(1e-4)));
+            const f = new Float32Array(n.length), g = u(1 - u(u($ * u(l)) / 100)), w = u(1 + u(u($ * u(d)) / 100));
+            for (let m = 0; m < n.length; m += 2) {
+                const p = u(n[m]), A = u(n[m + 1]), M = u(u(i) + u(u(p - u(i)) * g)), z = u(u(s) + u(u(A - u(s)) * w));
+                f[m] = u(u(M - p) / Math.max(u(h), u(1e-4))), f[m + 1] = u(u(z - A) / Math.max(u(o), u(1e-4)));
             }
             return f;
         });
     }
-    function Cv(n, i, s = 8) {
+    function Tv(n, i, s = 8) {
         if (!n)
             throw new RangeError("Iris centroid requires source raster texture");
         if (i[2] - i[0] !== n.width || i[3] - i[1] !== n.height)
             throw new RangeError("Iris centroid requires unscaled source raster");
         let h = 0, o = 0, l = 0;
-        for (let c = 0; c < n.height; c++)
+        for (let u = 0; u < n.height; u++)
             for (let $ = 0; $ < n.width; $++)
-                n.rgba[(c * n.width + $) * 4 + 3] < s || (h++, o += $, l += c);
+                n.rgba[(u * n.width + $) * 4 + 3] < s || (h++, o += $, l += u);
         const d = Math.fround;
         return h ? [d(i[0] + d(d(o) / h)), d(i[1] + d(d(l) / h))] : [d(d(i[0] + i[2]) / 2), d(d(i[1] + i[3]) / 2)];
     }
-    function Sv(n, i, s, h = 12) {
+    function Fv(n, i, s, h = 12) {
         const o = Math.fround;
         return [-1, 0, 1].map(l => {
-            const d = new Float32Array(n * 2), c = o(o(o(o(-l * o(i)) * o(h)) / 100) / o(s));
+            const d = new Float32Array(n * 2), u = o(o(o(o(-l * o(i)) * o(h)) / 100) / o(s));
             for (let $ = 1; $ < d.length; $ += 2)
-                d[$] = c;
+                d[$] = u;
             return d;
         });
     }
-    const Ov = (function () {
+    const Lv = (function () {
         const n = {};
         return (function () { typeof n != "object" && (Object.defineProperty(Object.prototype, "__magic__", { get: function () { return this; }, configurable: !0 }), __magic__.globalThis = __magic__, delete Object.prototype.__magic__); })(), typeof Math.imul > "u" && (Math.imul = function (s, h) { return (s & 4294901760) * (h & 65535) + (s & 65535) * (h | 0) | 0; }), typeof ArrayBuffer.isView > "u" && (ArrayBuffer.isView = function (i) { return i != null && i.__proto__ != null && i.__proto__.__proto__ === Int8Array.prototype.__proto__; }), typeof Array.prototype.fill > "u" && Object.defineProperty(Array.prototype, "fill", { value: function (i) {
                 if (this == null)
                     throw new TypeError("this is null or not defined");
-                for (var s = Object(this), h = s.length >>> 0, o = arguments[1], l = o >> 0, d = l < 0 ? Math.max(h + l, 0) : Math.min(l, h), c = arguments[2], $ = c === void 0 ? h : c >> 0, f = $ < 0 ? Math.max(h + $, 0) : Math.min($, h); d < f;)
+                for (var s = Object(this), h = s.length >>> 0, o = arguments[1], l = o >> 0, d = l < 0 ? Math.max(h + l, 0) : Math.min(l, h), u = arguments[2], $ = u === void 0 ? h : u >> 0, f = $ < 0 ? Math.max(h + $, 0) : Math.min($, h); d < f;)
                     s[d] = i, d++;
                 return s;
             } }), [Int8Array, Int16Array, Uint16Array, Int32Array, Float32Array, Float64Array].forEach(function (i) { typeof i.prototype.fill > "u" && Object.defineProperty(i.prototype, "fill", { value: Array.prototype.fill }); }), typeof Math.clz32 > "u" && (Math.clz32 = (function (i, s) { return function (h) { var o = h >>> 0; return o === 0 ? 32 : 31 - (i(o) / s | 0) | 0; }; })(Math.log, Math.LN2)), typeof Math.hypot > "u" && (Math.hypot = function () {
@@ -2443,7 +2450,7 @@
             return Math.sqrt(i);
         }), (function (i) { n["kotlin-kotlin-stdlib"] = i(typeof n["kotlin-kotlin-stdlib"] > "u" ? {} : n["kotlin-kotlin-stdlib"]); })(function (i) {
             var s = Math.imul, h = ArrayBuffer.isView, o = Math.clz32;
-            Qt(d, "CharSequence"), Qt(c, "Comparable"), Pe($, "Number"), Pe(Or), Pe(r_, "Char", de, de, [c]), Qt(ot, "Collection"), Qt(oa, "List", de, de, [ot]), Qt(en, "Entry"), Qt(rn, "Map"), Qt(Pa, "Set", de, de, [ot]), nn(k1), Pe(qr, "Enum", de, de, [c]), nn(Jn), Pe(Ir, "Long", de, $, [c]), Qt(Zn, "FunctionAdapter"), Qt(Ks, "Comparator"), ti(No, "Unit"), Pe(Me, "AbstractCollection", de, de, [ot]), Pe(ba, "AbstractMutableCollection", de, Me, [ot]), Pe(Fn, "IteratorImpl"), Pe(ai, "ListIteratorImpl", de, Fn), Pe(Ca, "AbstractMutableList", de, ba, [oa, ot]), Pe(Be, "AbstractMap", de, de, [rn]), Pe(ga, "AbstractMutableMap", de, Be, [rn]), Pe(Ha, "AbstractMutableSet", de, ba, [Pa, ot]), nn(Zs), Qt(ms, "RandomAccess"), Pe(Ur, "ArrayList", Ei, Ca, [oa, ot, ms]), Pe(ha, "HashMap", Oo, ga, [rn]), Pe(yn, "HashMapKeys", de, Ha, [Pa, ot]), Pe(Rt, "HashMapValues", de, ba, [ot]), Pe(Pt, "HashMapEntrySetBase", de, Ha, [Pa, ot]), Pe(Pn, "HashMapEntrySet", de, Pt), Pe(Dn), Pe(ta, "HashMapKeysDefault", de, Ha), Pe(Yr), Pe(Et, "HashMapValuesDefault", de, ba), Pe(Ya, "HashSet", Ni, Ha, [Pa, ot]), nn(qh), Pe(on, "Itr"), Pe(q_, "KeysItr", de, on), Pe(_n, "ValuesItr", de, on), Pe(ro, "EntriesItr", de, on), Pe(fi, "EntryRef", de, de, [en]);
+            Qt(d, "CharSequence"), Qt(u, "Comparable"), Pe($, "Number"), Pe(Or), Pe(r_, "Char", de, de, [u]), Qt(ot, "Collection"), Qt(oa, "List", de, de, [ot]), Qt(en, "Entry"), Qt(rn, "Map"), Qt(Pa, "Set", de, de, [ot]), nn(k1), Pe(qr, "Enum", de, de, [u]), nn(Jn), Pe(Ir, "Long", de, $, [u]), Qt(Zn, "FunctionAdapter"), Qt(Ks, "Comparator"), ti(No, "Unit"), Pe(Me, "AbstractCollection", de, de, [ot]), Pe(ba, "AbstractMutableCollection", de, Me, [ot]), Pe(Fn, "IteratorImpl"), Pe(ai, "ListIteratorImpl", de, Fn), Pe(Ca, "AbstractMutableList", de, ba, [oa, ot]), Pe(Be, "AbstractMap", de, de, [rn]), Pe(ga, "AbstractMutableMap", de, Be, [rn]), Pe(Ha, "AbstractMutableSet", de, ba, [Pa, ot]), nn(Zs), Qt(ms, "RandomAccess"), Pe(Ur, "ArrayList", Ei, Ca, [oa, ot, ms]), Pe(ha, "HashMap", Oo, ga, [rn]), Pe(xn, "HashMapKeys", de, Ha, [Pa, ot]), Pe(Rt, "HashMapValues", de, ba, [ot]), Pe(Pt, "HashMapEntrySetBase", de, Ha, [Pa, ot]), Pe(Pn, "HashMapEntrySet", de, Pt), Pe(Dn), Pe(ta, "HashMapKeysDefault", de, Ha), Pe(Yr), Pe(Et, "HashMapValuesDefault", de, ba), Pe(Ya, "HashSet", Ni, Ha, [Pa, ot]), nn(qh), Pe(on, "Itr"), Pe(q_, "KeysItr", de, on), Pe(_n, "ValuesItr", de, on), Pe(ro, "EntriesItr", de, on), Pe(fi, "EntryRef", de, de, [en]);
             function l(e) {
                 var r;
                 e: {
@@ -2463,14 +2470,14 @@
                 }
                 return r;
             }
-            Qt(Th, "InternalMap"), Pe(pt, "InternalHashMap", ds, de, [Th]), Pe(Ci, "LinkedHashMap", T_, ha, [rn]), Pe(Wa, "LinkedHashSet", to, Ya, [Pa, ot]), Pe(Fi, "Exception", Gh, Error), Pe(la, "RuntimeException", Xh, Fi), Pe(Si, "UnsupportedOperationException", Ga, la), Pe(Oi, "IllegalStateException", no, la), Pe(qi, "IllegalArgumentException", Vr, la), Pe(_, "NoSuchElementException", Ut, la), Pe(E, "IndexOutOfBoundsException", k, la), Pe(O, "ArithmeticException", R, la), Pe(H, "ConcurrentModificationException", L, la), Pe(K, "NoWhenBranchMatchedException", X, la), Pe(Z, "NullPointerException", U, la), Pe(he, "ClassCastException", re, la), Pe(ge, "KClassImpl"), Pe(ke, "PrimitiveKClassImpl", de, ge), ti(we, "NothingKClassImpl", de, ge), Pe(Re, "StringBuilder", me, de, [d]), Pe(Ne, "AbstractIterator"), Pe(Se, "IteratorImpl"), Pe(nr, "ListIteratorImpl", de, Se), nn(Le), Pe(ze, "AbstractList", de, Me, [oa]), Pe(He), Pe(Ye), nn(Ve), Pe(tr, "AbstractSet", de, Me, [Pa]), Pe(Xe, de, de, tr), Pe(Fe, de, de, Me), nn(sr), nn(Cr), Pe(ar, "ArrayDeque", pr, Ca), ti(gr, "EmptyList", de, de, [oa, ms]), ti(Rr, "EmptyIterator"), Pe(Xr, "IndexedValue"), Pe(ut, "IndexingIterable"), Pe(Ct, "IndexingIterator"), Qt(ct, "MapWithDefault", de, de, [rn]), Pe(St, "IntIterator"), Pe(Ot), Pe(At, "ReversedListReadOnly", de, ze), Pe(Mt), Pe(qt, "FilteringSequence"), Pe(Ht), Pe(aa, "FlatteningSequence"), Pe($a, "DistinctSequence"), Pe(pa, "DistinctIterator", de, Ne), ti(xt, "EmptySet", de, de, [Pa]), ti(va, "NaturalOrderComparator", de, de, [Ks]), Pe(zt, "EnumEntriesList", de, ze, [oa, ms]), nn(Xn), Pe(sa, "IntProgression"), Qt(Za, "ClosedRange"), Pe($t, "IntRange", de, sa, [Za]), Pe(Ta, "IntProgressionIterator", de, St), nn(hn), Qt(Kt, "ClosedFloatingPointRange", de, de, [Za]), Pe(Ma, "ClosedFloatRange", de, de, [Kt]), Pe(za, "Pair"), Pe(Qa, "Triple");
+            Qt(Th, "InternalMap"), Pe(pt, "InternalHashMap", ds, de, [Th]), Pe(Ci, "LinkedHashMap", T_, ha, [rn]), Pe(Wa, "LinkedHashSet", to, Ya, [Pa, ot]), Pe(Fi, "Exception", Gh, Error), Pe(la, "RuntimeException", Xh, Fi), Pe(Si, "UnsupportedOperationException", Ga, la), Pe(Oi, "IllegalStateException", no, la), Pe(qi, "IllegalArgumentException", Vr, la), Pe(_, "NoSuchElementException", Ut, la), Pe(E, "IndexOutOfBoundsException", k, la), Pe(O, "ArithmeticException", R, la), Pe(H, "ConcurrentModificationException", L, la), Pe(K, "NoWhenBranchMatchedException", X, la), Pe(Z, "NullPointerException", U, la), Pe(he, "ClassCastException", re, la), Pe(ge, "KClassImpl"), Pe(ke, "PrimitiveKClassImpl", de, ge), ti(we, "NothingKClassImpl", de, ge), Pe(Re, "StringBuilder", me, de, [d]), Pe(Ne, "AbstractIterator"), Pe(Se, "IteratorImpl"), Pe(nr, "ListIteratorImpl", de, Se), nn(Le), Pe(ze, "AbstractList", de, Me, [oa]), Pe(He), Pe(Ye), nn(Ve), Pe(tr, "AbstractSet", de, Me, [Pa]), Pe(Xe, de, de, tr), Pe(Fe, de, de, Me), nn(sr), nn(Cr), Pe(ar, "ArrayDeque", pr, Ca), ti(gr, "EmptyList", de, de, [oa, ms]), ti(Rr, "EmptyIterator"), Pe(Xr, "IndexedValue"), Pe(ut, "IndexingIterable"), Pe(Ct, "IndexingIterator"), Qt(ct, "MapWithDefault", de, de, [rn]), Pe(St, "IntIterator"), Pe(Ot), Pe(At, "ReversedListReadOnly", de, ze), Pe(Mt), Pe(qt, "FilteringSequence"), Pe(Ht), Pe(aa, "FlatteningSequence"), Pe($a, "DistinctSequence"), Pe(pa, "DistinctIterator", de, Ne), ti(yt, "EmptySet", de, de, [Pa]), ti(va, "NaturalOrderComparator", de, de, [Ks]), Pe(zt, "EnumEntriesList", de, ze, [oa, ms]), nn(Xn), Pe(sa, "IntProgression"), Qt(Za, "ClosedRange"), Pe($t, "IntRange", de, sa, [Za]), Pe(Ta, "IntProgressionIterator", de, St), nn(hn), Qt(Kt, "ClosedFloatingPointRange", de, de, [Za]), Pe(Ma, "ClosedFloatRange", de, de, [Kt]), Pe(za, "Pair"), Pe(Qa, "Triple");
             function d() { }
-            function c() { }
+            function u() { }
             function $() { }
             function f(e) { return te(e, Dh(e.length)); }
             function g(e, r, v, b, j, q, ie) { return r = r === de ? ", " : r, v = v === de ? "" : v, b = b === de ? "" : b, j = j === de ? -1 : j, q = q === de ? "..." : q, ie = ie === de ? null : ie, W(e, me(), r, v, b, j, q, ie).toString(); }
             function w(e, r, v, b, j, q, ie) { return r = r === de ? ", " : r, v = v === de ? "" : v, b = b === de ? "" : b, j = j === de ? -1 : j, q = q === de ? "..." : q, ie = ie === de ? null : ie, le(e, me(), r, v, b, j, q, ie).toString(); }
-            function x(e, r, v, b, j, q, ie) { return r = r === de ? ", " : r, v = v === de ? "" : v, b = b === de ? "" : b, j = j === de ? -1 : j, q = q === de ? "..." : q, ie = ie === de ? null : ie, ye(e, me(), r, v, b, j, q, ie).toString(); }
+            function m(e, r, v, b, j, q, ie) { return r = r === de ? ", " : r, v = v === de ? "" : v, b = b === de ? "" : b, j = j === de ? -1 : j, q = q === de ? "..." : q, ie = ie === de ? null : ie, xe(e, me(), r, v, b, j, q, ie).toString(); }
             function p(e) { return new $t(0, Ke(e)); }
             function A(e) {
                 switch (e.length) {
@@ -2484,7 +2491,7 @@
                     throw a("Array is empty.");
                 return e[ce(e)];
             }
-            function N(e) { return new $t(0, ce(e)); }
+            function z(e) { return new $t(0, ce(e)); }
             function _e(e) {
                 if (e.length === 0)
                     throw a("Array is empty.");
@@ -2549,7 +2556,7 @@
                 }
                 return q >= 0 && je > q && r.append_jgojdo_k$(ie), r.append_jgojdo_k$(j), r;
             }
-            function ye(e, r, v, b, j, q, ie, pe) {
+            function xe(e, r, v, b, j, q, ie, pe) {
                 v = v === de ? ", " : v, b = b === de ? "" : b, j = j === de ? "" : j, q = q === de ? -1 : q, ie = ie === de ? "..." : ie, pe = pe === de ? null : pe, r.append_jgojdo_k$(b);
                 var je = 0, De = 0, or = e.length;
                 e: for (; De < or;) {
@@ -2597,7 +2604,7 @@
                 }
                 return q >= 0 && je > q && r.append_jgojdo_k$(ie), r.append_jgojdo_k$(j), r;
             }
-            function xe(e) {
+            function ye(e) {
                 if (cr(e, ot)) {
                     var r;
                     switch (e.get_size_woubt6_k$()) {
@@ -2627,7 +2634,7 @@
             function Ie(e) {
                 if (cr(e, ot)) {
                     if (e.get_size_woubt6_k$() <= 1)
-                        return xe(e);
+                        return ye(e);
                     var r = sn(e), v = hs(r) ? r : Lt();
                     return fs(v), ls(v);
                 }
@@ -2661,7 +2668,7 @@
                     return wt(b, r), b;
                 }
             }
-            function Dr(e) { return xe(K_(e)); }
+            function Dr(e) { return ye(K_(e)); }
             function Ar(e, r) {
                 for (var v = e.iterator_jk1svi_k$(), b = r.iterator_jk1svi_k$(), j = kt(e, 10), q = kt(r, 10), ie = Math.min(j, q), pe = Xt(ie); v.hasNext_bitz1p_k$() && b.hasNext_bitz1p_k$();) {
                     var je = v.next_20eer_k$(), De = b.next_20eer_k$(), or = bs(je, De);
@@ -2730,7 +2737,7 @@
                     throw Bt(ka(v));
                 }
                 if (r === 0)
-                    return xe(e);
+                    return ye(e);
                 var b;
                 if (cr(e, ot)) {
                     var j = e.get_size_woubt6_k$() - r | 0;
@@ -2768,7 +2775,7 @@
             function _t(e, r) {
                 if (cr(e, ot)) {
                     if (e.get_size_woubt6_k$() <= 1)
-                        return xe(e);
+                        return ye(e);
                     var v = sn(e), b = hs(v) ? v : Lt();
                     return p_(b, r), ls(b);
                 }
@@ -2788,9 +2795,9 @@
             function f1(e) {
                 var r;
                 if (cr(e, ot) ? r = e.get_size_woubt6_k$() <= 1 : r = !1, r)
-                    return xe(e);
+                    return ye(e);
                 var v = lt(e);
-                return yh(v), v;
+                return xh(v), v;
             }
             function $n(e, r) {
                 for (var v = e.iterator_jk1svi_k$(); v.hasNext_bitz1p_k$();) {
@@ -2804,7 +2811,7 @@
             function Or(e) { this.$this_asSequence_1 = e; }
             I(Or).iterator_jk1svi_k$ = function () { return this.$this_asSequence_1.iterator_jk1svi_k$(); };
             function Fs(e, r) { return r <= -2147483648 ? ia().EMPTY_1 : os(e, r - 1 | 0); }
-            function u1(e, r) { return ys(r > 0, r), An.fromClosedRange_y6bqsv_k$(e.first_1, e.last_1, e.step_1 > 0 ? r : -r | 0); }
+            function u1(e, r) { return xs(r > 0, r), An.fromClosedRange_y6bqsv_k$(e.first_1, e.last_1, e.step_1 > 0 ? r : -r | 0); }
             function Ls(e, r) { return e < r ? r : e; }
             function J_(e, r, v) {
                 if (r > v)
@@ -2855,7 +2862,7 @@
             var pi;
             function Na() { return pi == null && new Jn, pi; }
             function Ir(e, r) { Na(), $.call(this), this.low_1 = e, this.high_1 = r; }
-            I(Ir).compareTo_222nlo_k$ = function (e) { return Ys(this, e); }, I(Ir).compareTo_hpufkf_k$ = function (e) { return this.compareTo_222nlo_k$(e instanceof Ir ? e : Lt()); }, I(Ir).toString = function () { return Cn(this, 10); }, I(Ir).equals = function (e) { var r; return e instanceof Ir ? r = ya(this, e) : r = !1, r; }, I(Ir).hashCode = function () { return lh(this); }, I(Ir).valueOf = function () { return ei(this); };
+            I(Ir).compareTo_222nlo_k$ = function (e) { return Ys(this, e); }, I(Ir).compareTo_hpufkf_k$ = function (e) { return this.compareTo_222nlo_k$(e instanceof Ir ? e : Lt()); }, I(Ir).toString = function () { return Cn(this, 10); }, I(Ir).equals = function (e) { var r; return e instanceof Ir ? r = xa(this, e) : r = !1, r; }, I(Ir).hashCode = function () { return lh(this); }, I(Ir).valueOf = function () { return ei(this); };
             function wo(e) { var r; return e < 0 ? r = -e : r = e, r; }
             function Zn() { }
             function Ds(e) { var r = "BooleanArray", v = Hs(Array(e), !1); return v.$type$ = r, v; }
@@ -2874,15 +2881,15 @@
             var Zi;
             function Qi() { return Vi(), eh; }
             var eh;
-            function xo() { return Vi(), wi; }
+            function yo() { return Vi(), wi; }
             var wi;
             function Vn() { return Vi(), rh; }
             var rh;
             function th() { return Vi(), t_; }
             var t_;
-            function yo(e) { return Vi(), (e | 0) === e ? $h(e) : (Qi()[0] = e, s(xo()[th()], 31) + xo()[Vn()] | 0); }
+            function xo(e) { return Vi(), (e | 0) === e ? $h(e) : (Qi()[0] = e, s(yo()[th()], 31) + yo()[Vn()] | 0); }
             var bo;
-            function Vi() { bo || (bo = !0, Zi = new ArrayBuffer(8), eh = new Float64Array(Qn()), new Float32Array(Qn()), wi = new Int32Array(Qn()), Qi()[0] = -1, rh = xo()[0] !== 0 ? 1 : 0, t_ = 1 - Vn() | 0); }
+            function Vi() { bo || (bo = !0, Zi = new ArrayBuffer(8), eh = new Float64Array(Qn()), new Float32Array(Qn()), wi = new Int32Array(Qn()), Qi()[0] = -1, rh = yo()[0] !== 0 ? 1 : 0, t_ = 1 - Vn() | 0); }
             function Rn() { return Gr(), ah; }
             var ah;
             function Io() { return Gr(), nh; }
@@ -2896,7 +2903,7 @@
             function _h() { return Gr(), hh; }
             var hh;
             function Ys(e, r) {
-                if (Gr(), ya(e, r))
+                if (Gr(), xa(e, r))
                     return 0;
                 var v = Da(e), b = Da(r);
                 return v && !b ? -1 : !v && b ? 1 : Da(rs(e, r)) ? -1 : 1;
@@ -2907,7 +2914,7 @@
                 if (Gr(), On(e))
                     return "0";
                 if (Da(e))
-                    if (ya(e, tn())) {
+                    if (xa(e, tn())) {
                         var v = Sn(r), b = ja(e, v), j = es(rs(an(b, v), e)), q = Cn(b, r);
                         return q + j.toString(r);
                     }
@@ -2922,7 +2929,7 @@
                     De = Ze + De;
                 }
             }
-            function ya(e, r) { return Gr(), e.high_1 === r.high_1 && e.low_1 === r.low_1; }
+            function xa(e, r) { return Gr(), e.high_1 === r.high_1 && e.low_1 === r.low_1; }
             function lh(e) { return Gr(), e.low_1 ^ e.high_1; }
             function Sn(e) { return Gr(), new Ir(e, e < 0 ? -1 : 0); }
             function Da(e) { return Gr(), e.high_1 < 0; }
@@ -2934,9 +2941,9 @@
                     return Rn();
                 if (On(r))
                     return Rn();
-                if (ya(e, tn()))
+                if (xa(e, tn()))
                     return fh(r) ? tn() : Rn();
-                if (ya(r, tn()))
+                if (xa(r, tn()))
                     return fh(e) ? tn() : Rn();
                 if (Da(e)) {
                     var v;
@@ -2971,18 +2978,18 @@
                     throw Uh("division by zero");
                 if (On(e))
                     return Rn();
-                if (ya(e, tn())) {
-                    if (ya(r, Io()) || ya(r, a_()))
+                if (xa(e, tn())) {
+                    if (xa(r, Io()) || xa(r, a_()))
                         return tn();
-                    if (ya(r, tn()))
+                    if (xa(r, tn()))
                         return Io();
                     var v = Eo(e, 1), b = i_(ja(v, r), 1);
-                    if (ya(b, Rn()))
+                    if (xa(b, Rn()))
                         return Da(r) ? Io() : a_();
                     var j = rs(e, an(r, b));
                     return mi(b, ja(j, r));
                 }
-                else if (ya(r, tn()))
+                else if (xa(r, tn()))
                     return Rn();
                 if (Da(e)) {
                     var q;
@@ -3024,7 +3031,7 @@
                     new ke(e, "LongArray", m1);
                 }
             }
-            function x1(e) {
+            function y1(e) {
                 var r = e;
                 if (r == null)
                     return 0;
@@ -3036,7 +3043,7 @@
                     } while (b < j);
                 return v;
             }
-            function y1(e, r) {
+            function x1(e, r) {
                 var v = e, b = r;
                 if (v === b)
                     return !0;
@@ -3051,7 +3058,7 @@
                     } while (j < q);
                 return !0;
             }
-            function b1(e) { return x(e, ", ", "[", "]", de, de, I1); }
+            function b1(e) { return m(e, ", ", "[", "]", de, de, I1); }
             function I1(e) { return ka(e); }
             function Bs(e, r) {
                 var v;
@@ -3114,7 +3121,7 @@
                         v = _s(e) ? Mo(e) : h_(e);
                         break;
                     case "number":
-                        v = yo(e);
+                        v = xo(e);
                         break;
                     case "boolean":
                         v = Ws(e);
@@ -3169,7 +3176,7 @@
                     if (!rt(e.$bound) || !rt(r.$bound))
                         return !1;
                     var q = e.$bound, ie = r.$bound;
-                    return y1(q, ie);
+                    return x1(q, ie);
                 }
                 return e === r;
             }
@@ -3183,7 +3190,7 @@
                 var j = e.$bound;
                 if (j != null && rt(j)) {
                     var q = j;
-                    r = s(31, r) + x1(q) | 0;
+                    r = s(31, r) + y1(q) | 0;
                 }
                 return r;
             }
@@ -3242,15 +3249,15 @@
                 return v;
             }
             function k_(e) { return e === de; }
-            function xi(e, r, v) { is(e, "message", ri(r, v)), is(e, "cause", v), is(e, "name", Object.getPrototypeOf(e).constructor.name); }
+            function yi(e, r, v) { is(e, "message", ri(r, v)), is(e, "cause", v), is(e, "name", Object.getPrototypeOf(e).constructor.name); }
             function is(e, r, v) { Object.defineProperty(e, r, { configurable: !0, writable: !0, value: v }); }
             function kh() { throw X(); }
             function gh() { throw U(); }
             function Lt() { throw re(); }
             function _a(e) { var r; return e == null ? gh() : r = e, r; }
             function Gs(e, r, v, b, j, q) { var ie = de; return { kind: e, simpleName: r, associatedObjectKey: b, associatedObjects: j, suspendArity: q, $kClass$: ie, defaultConstructor: v }; }
-            function Pe(e, r, v, b, j, q, ie, pe) { var je = "class"; yi(je, e, r, v, b, j, q, ie, pe); }
-            function yi(e, r, v, b, j, q, ie, pe, je) {
+            function Pe(e, r, v, b, j, q, ie, pe) { var je = "class"; xi(je, e, r, v, b, j, q, ie, pe); }
+            function xi(e, r, v, b, j, q, ie, pe, je) {
                 j != null && (r.prototype = Object.create(j.prototype), r.prototype.constructor = r);
                 var De = Gs(e, v, b, pe, je, ie);
                 r.$metadata$ = De;
@@ -3265,8 +3272,8 @@
             function z1() { return "#__interface_" + N1(); }
             function N1() { return ss === de && (ss = 0), ss = ss + 1 | 0, ss; }
             var ss;
-            function ti(e, r, v, b, j, q, ie, pe) { var je = "object"; yi(je, e, r, v, b, j, q, ie, pe); }
-            function Qt(e, r, v, b, j, q, ie, pe) { var je = "interface"; yi(je, e, r, v, b, j, q, ie, pe); }
+            function ti(e, r, v, b, j, q, ie, pe) { var je = "object"; xi(je, e, r, v, b, j, q, ie, pe); }
+            function Qt(e, r, v, b, j, q, ie, pe) { var je = "interface"; xi(je, e, r, v, b, j, q, ie, pe); }
             function nn(e, r, v, b) { ti(e, "Companion", de, r, v, b, de, de); }
             function j1(e) { return e << 24 >> 24; }
             function $h(e) { var r; return e instanceof Ir ? r = es(e) : r = R1(e), r; }
@@ -3279,7 +3286,7 @@
             function cr(e, r) { return e[r.Symbol] === !0; }
             function hs(e) { var r; return rt(e) ? r = !e.$type$ : r = !1, r; }
             function g_(e) { var r; return typeof e == "number" ? r = !0 : r = e instanceof Ir, r; }
-            function zo(e) { var r = typeof e; return r === "string" || r === "boolean" || g_(e) || cr(e, c); }
+            function zo(e) { var r = typeof e; return r === "string" || r === "boolean" || g_(e) || cr(e, u); }
             function wh(e) { return typeof e == "string" || cr(e, d); }
             var de;
             function ls(e) { return new Ur(e); }
@@ -3303,14 +3310,14 @@
             function fs(e) { e.length > 1 && So(e); }
             function p_(e, r) { e.length > 1 && Ai(e, r); }
             function Us(e, r, v, b) { v = v === de ? 0 : v, b = b === de ? e.length : b, qe.checkRangeIndexes_mmy49x_k$(v, b, e.length), e.fill(r, v, b); }
-            function xh(e, r) {
+            function yh(e, r) {
                 if (!(r >= 0)) {
                     var v = "Invalid new array size: " + r + ".";
                     throw Bt(ka(v));
                 }
                 return fe(e, r, null);
             }
-            function yh(e) {
+            function xh(e) {
                 var r = (e.get_size_woubt6_k$() / 2 | 0) - 1 | 0;
                 if (r < 0)
                     return Ra;
@@ -3341,7 +3348,7 @@
             function No() { }
             I(No).toString = function () { return "kotlin.Unit"; };
             var Ra;
-            function x_(e) { return Pr(e); }
+            function y_(e) { return Pr(e); }
             function q1(e, r) { return r; }
             function T1(e, r) { return Array(r); }
             function Eh(e) { Ah(e, ea()); }
@@ -3385,7 +3392,7 @@
                         b = b + 1 | 0, e.set_82063s_k$(q, v[q]);
                     } while (b < j);
             }
-            function sn(e) { var r; return e.toArray !== void 0 ? r = e.toArray() : r = x_(e), r; }
+            function sn(e) { var r; return e.toArray !== void 0 ? r = e.toArray() : r = y_(e), r; }
             function Mh(e) { return e < 0 && Jr(), e; }
             function Tn(e) { return e < 0 && st(), e; }
             function ba() { Me.call(this); }
@@ -3486,11 +3493,11 @@
                 return Array(e);
             }
             function Nh(e, r, v) { e.fill(null, r, v); }
-            function jh(e, r) { return xh(e, r); }
+            function jh(e, r) { return yh(e, r); }
             function Rh(e, r) { e[r] = null; }
-            function Zs() { y_ = this; var e = this, r = Xt(0); r.isReadOnly_1 = !0, e.Empty_1 = r; }
-            var y_;
-            function Ch() { return y_ == null && new Zs, y_; }
+            function Zs() { x_ = this; var e = this, r = Xt(0); r.isReadOnly_1 = !0, e.Empty_1 = r; }
+            var x_;
+            function Ch() { return x_ == null && new Zs, x_; }
             function F1(e) { var r = []; return Ur.call(e, r), e; }
             function Ei() { return F1(Tr(I(Ur))); }
             function Sh(e, r) {
@@ -3506,9 +3513,9 @@
             function Fr(e) { return Ia(e, Tr(I(Ur))); }
             function ft(e, r) { var v = e.get_size_woubt6_k$(); return e.array_1.length = e.get_size_woubt6_k$() + r | 0, v; }
             function Ln(e, r) { return qe.checkElementIndex_s0yg86_k$(r, e.get_size_woubt6_k$()), r; }
-            function xn(e, r) { return qe.checkPositionIndex_w4k0on_k$(r, e.get_size_woubt6_k$()), r; }
+            function yn(e, r) { return qe.checkPositionIndex_w4k0on_k$(r, e.get_size_woubt6_k$()), r; }
             function Ur(e) { Ch(), Ca.call(this), this.array_1 = e, this.isReadOnly_1 = !1; }
-            I(Ur).get_size_woubt6_k$ = function () { return this.array_1.length; }, I(Ur).get_c1px32_k$ = function (e) { return this.array_1[Ln(this, e)]; }, I(Ur).set_82063s_k$ = function (e, r) { this.checkIsMutable_jn1ih0_k$(), Ln(this, e); var v = this.array_1[e]; return this.array_1[e] = r, v; }, I(Ur).add_utx5q5_k$ = function (e) { return this.checkIsMutable_jn1ih0_k$(), this.array_1.push(e), this.modCount_1 = this.modCount_1 + 1 | 0, !0; }, I(Ur).add_dl6gt3_k$ = function (e, r) { this.checkIsMutable_jn1ih0_k$(), this.array_1.splice(xn(this, e), 0, r), this.modCount_1 = this.modCount_1 + 1 | 0; }, I(Ur).addAll_h3ej1q_k$ = function (e) {
+            I(Ur).get_size_woubt6_k$ = function () { return this.array_1.length; }, I(Ur).get_c1px32_k$ = function (e) { return this.array_1[Ln(this, e)]; }, I(Ur).set_82063s_k$ = function (e, r) { this.checkIsMutable_jn1ih0_k$(), Ln(this, e); var v = this.array_1[e]; return this.array_1[e] = r, v; }, I(Ur).add_utx5q5_k$ = function (e) { return this.checkIsMutable_jn1ih0_k$(), this.array_1.push(e), this.modCount_1 = this.modCount_1 + 1 | 0, !0; }, I(Ur).add_dl6gt3_k$ = function (e, r) { this.checkIsMutable_jn1ih0_k$(), this.array_1.splice(yn(this, e), 0, r), this.modCount_1 = this.modCount_1 + 1 | 0; }, I(Ur).addAll_h3ej1q_k$ = function (e) {
                 if (this.checkIsMutable_jn1ih0_k$(), e.isEmpty_y1axqb_k$())
                     return !1;
                 for (var r = ft(this, e.get_size_woubt6_k$()), v = 0, b = e.iterator_jk1svi_k$(); b.hasNext_bitz1p_k$();) {
@@ -3519,7 +3526,7 @@
                 }
                 return this.modCount_1 = this.modCount_1 + 1 | 0, !0;
             }, I(Ur).addAll_h0epyi_k$ = function (e, r) {
-                if (this.checkIsMutable_jn1ih0_k$(), xn(this, e), e === this.get_size_woubt6_k$())
+                if (this.checkIsMutable_jn1ih0_k$(), yn(this, e), e === this.get_size_woubt6_k$())
                     return this.addAll_h3ej1q_k$(r);
                 if (r.isEmpty_y1axqb_k$())
                     return !1;
@@ -3622,7 +3629,7 @@
             function Oo() { return ii(Tr(I(ha))); }
             function si(e, r, v) { return I_(gs(e, r), v), v; }
             function E_(e, r) { return si(e, 1, r), r; }
-            I(ha).containsKey_aw81wo_k$ = function (e) { return this.internalMap_1.contains_vbgn2f_k$(e); }, I(ha).containsValue_yf2ykl_k$ = function (e) { return this.internalMap_1.containsValue_yf2ykl_k$(e); }, I(ha).createKeysView_aa1bmb_k$ = function () { return new yn(this.internalMap_1); }, I(ha).createValuesView_4isqvv_k$ = function () { return new Rt(this.internalMap_1); }, I(ha).get_entries_p20ztl_k$ = function () {
+            I(ha).containsKey_aw81wo_k$ = function (e) { return this.internalMap_1.contains_vbgn2f_k$(e); }, I(ha).containsValue_yf2ykl_k$ = function (e) { return this.internalMap_1.containsValue_yf2ykl_k$(e); }, I(ha).createKeysView_aa1bmb_k$ = function () { return new xn(this.internalMap_1); }, I(ha).createValuesView_4isqvv_k$ = function () { return new Rt(this.internalMap_1); }, I(ha).get_entries_p20ztl_k$ = function () {
                 var e = this.entriesView_1, r;
                 if (e == null) {
                     var v = new Pn(this.internalMap_1);
@@ -3633,8 +3640,8 @@
                 return r;
             }, I(ha).get_wei43m_k$ = function (e) { return this.internalMap_1.get_wei43m_k$(e); }, I(ha).put_4fpzoq_k$ = function (e, r) { return this.internalMap_1.put_4fpzoq_k$(e, r); }, I(ha).remove_gppy8k_k$ = function (e) { return this.internalMap_1.remove_gppy8k_k$(e); }, I(ha).get_size_woubt6_k$ = function () { return this.internalMap_1.get_size_woubt6_k$(); };
             function ha() { this.entriesView_1 = null; }
-            function yn(e) { Ha.call(this), this.backing_1 = e; }
-            I(yn).get_size_woubt6_k$ = function () { return this.backing_1.get_size_woubt6_k$(); }, I(yn).isEmpty_y1axqb_k$ = function () { return this.backing_1.get_size_woubt6_k$() === 0; }, I(yn).contains_aljjnj_k$ = function (e) { return this.backing_1.contains_vbgn2f_k$(e); }, I(yn).add_utx5q5_k$ = function (e) { throw Ga(); }, I(yn).addAll_h3ej1q_k$ = function (e) { throw Ga(); }, I(yn).remove_cedx0m_k$ = function (e) { return this.backing_1.removeKey_ijmwbh_k$(e); }, I(yn).iterator_jk1svi_k$ = function () { return this.backing_1.keysIterator_mjslfm_k$(); }, I(yn).checkIsMutable_jn1ih0_k$ = function () { return this.backing_1.checkIsMutable_h5js84_k$(); };
+            function xn(e) { Ha.call(this), this.backing_1 = e; }
+            I(xn).get_size_woubt6_k$ = function () { return this.backing_1.get_size_woubt6_k$(); }, I(xn).isEmpty_y1axqb_k$ = function () { return this.backing_1.get_size_woubt6_k$() === 0; }, I(xn).contains_aljjnj_k$ = function (e) { return this.backing_1.contains_vbgn2f_k$(e); }, I(xn).add_utx5q5_k$ = function (e) { throw Ga(); }, I(xn).addAll_h3ej1q_k$ = function (e) { throw Ga(); }, I(xn).remove_cedx0m_k$ = function (e) { return this.backing_1.removeKey_ijmwbh_k$(e); }, I(xn).iterator_jk1svi_k$ = function () { return this.backing_1.keysIterator_mjslfm_k$(); }, I(xn).checkIsMutable_jn1ih0_k$ = function () { return this.backing_1.checkIsMutable_h5js84_k$(); };
             function Rt(e) { ba.call(this), this.backing_1 = e; }
             I(Rt).get_size_woubt6_k$ = function () { return this.backing_1.get_size_woubt6_k$(); }, I(Rt).isEmpty_y1axqb_k$ = function () { return this.backing_1.get_size_woubt6_k$() === 0; }, I(Rt).contains_m22g8e_k$ = function (e) { return this.backing_1.containsValue_yf2ykl_k$(e); }, I(Rt).contains_aljjnj_k$ = function (e) { return this.contains_m22g8e_k$(e); }, I(Rt).add_sqnzo4_k$ = function (e) { throw Ga(); }, I(Rt).add_utx5q5_k$ = function (e) { return this.add_sqnzo4_k$(e); }, I(Rt).addAll_h3ejgd_k$ = function (e) { throw Ga(); }, I(Rt).addAll_h3ej1q_k$ = function (e) { return this.addAll_h3ejgd_k$(e); }, I(Rt).iterator_jk1svi_k$ = function () { return this.backing_1.valuesIterator_3ptos0_k$(); }, I(Rt).remove_xv0fr_k$ = function (e) { return this.backing_1.removeValue_ccp5hc_k$(e); }, I(Rt).remove_cedx0m_k$ = function (e) { return this.remove_xv0fr_k$(e); }, I(Rt).checkIsMutable_jn1ih0_k$ = function () { return this.backing_1.checkIsMutable_h5js84_k$(); };
             function Pn(e) { Pt.call(this, e); }
@@ -3926,23 +3933,23 @@
             function Ua(e, r) { return Ti(e, r), la.call(r), r; }
             function Bh(e) { var r = Ua(e, Tr(I(la))); return Hr(r, Bh), r; }
             function la() { Hr(this, la); }
-            function Wh(e) { return xi(e), Fi.call(e), e; }
+            function Wh(e) { return yi(e), Fi.call(e), e; }
             function Gh() { var e = Wh(Tr(I(Fi))); return Hr(e, Gh), e; }
-            function Ti(e, r) { return xi(r, e), Fi.call(r), r; }
+            function Ti(e, r) { return yi(r, e), Fi.call(r), r; }
             function Uh(e) { var r = Ti(e, Tr(I(Fi))); return Hr(r, Uh), r; }
             function Fi() { Hr(this, Fi); }
-            function xs(e) { return Sa(e), _.call(e), e; }
-            function Ut() { var e = xs(Tr(I(_))); return Hr(e, Ut), e; }
+            function ys(e) { return Sa(e), _.call(e), e; }
+            function Ut() { var e = ys(Tr(I(_))); return Hr(e, Ut), e; }
             function t(e, r) { return Ua(e, r), _.call(r), r; }
             function a(e) { var r = t(e, Tr(I(_))); return Hr(r, a), r; }
             function _() { Hr(this, _); }
-            function u(e) { return Sa(e), E.call(e), e; }
-            function k() { var e = u(Tr(I(E))); return Hr(e, k), e; }
-            function m(e, r) { return Ua(e, r), E.call(r), r; }
-            function y(e) { var r = m(e, Tr(I(E))); return Hr(r, y), r; }
+            function c(e) { return Sa(e), E.call(e), e; }
+            function k() { var e = c(Tr(I(E))); return Hr(e, k), e; }
+            function y(e, r) { return Ua(e, r), E.call(r), r; }
+            function x(e) { var r = y(e, Tr(I(E))); return Hr(r, x), r; }
             function E() { Hr(this, E); }
-            function z(e) { return Sa(e), O.call(e), e; }
-            function R() { var e = z(Tr(I(O))); return Hr(e, R), e; }
+            function N(e) { return Sa(e), O.call(e), e; }
+            function R() { var e = N(Tr(I(O))); return Hr(e, R), e; }
             function T(e, r) { return Ua(e, r), O.call(r), r; }
             function S(e) { var r = T(e, Tr(I(O))); return Hr(r, S), r; }
             function O() { Hr(this, O); }
@@ -4033,7 +4040,7 @@
                     r = !0;
                 }
                 return r;
-            }, I(Me).isEmpty_y1axqb_k$ = function () { return this.get_size_woubt6_k$() === 0; }, I(Me).toString = function () { return Ge(this, ", ", "[", "]", de, de, Oe(this)); }, I(Me).toArray = function () { return x_(this); };
+            }, I(Me).isEmpty_y1axqb_k$ = function () { return this.get_size_woubt6_k$() === 0; }, I(Me).toString = function () { return Ge(this, ", ", "[", "]", de, de, Oe(this)); }, I(Me).toArray = function () { return y_(this); };
             function Te(e) { return e.state_1 = 3, e.computeNext_o8do8q_k$(), e.state_1 === 1; }
             function Ne() { this.state_1 = 0, this.nextValue_1 = null; }
             I(Ne).hasNext_bitz1p_k$ = function () {
@@ -4074,13 +4081,13 @@
             function Le() { this.maxArraySize_1 = 2147483639; }
             I(Le).checkElementIndex_s0yg86_k$ = function (e, r) {
                 if (e < 0 || e >= r)
-                    throw y("index: " + e + ", size: " + r);
+                    throw x("index: " + e + ", size: " + r);
             }, I(Le).checkPositionIndex_w4k0on_k$ = function (e, r) {
                 if (e < 0 || e > r)
-                    throw y("index: " + e + ", size: " + r);
+                    throw x("index: " + e + ", size: " + r);
             }, I(Le).checkRangeIndexes_mmy49x_k$ = function (e, r, v) {
                 if (e < 0 || r > v)
-                    throw y("fromIndex: " + e + ", toIndex: " + r + ", size: " + v);
+                    throw x("fromIndex: " + e + ", toIndex: " + r + ", size: " + v);
                 if (e > r)
                     throw Bt("fromIndex: " + e + " > toIndex: " + r);
             }, I(Le).newCapacity_k5ozfy_k$ = function (e, r) { var v = e + (e >> 1) | 0; return (v - r | 0) < 0 && (v = r), (v - 2147483639 | 0) > 0 && (v = r > 2147483639 ? 2147483647 : 2147483639), v; }, I(Le).orderedHashCode_srkix_k$ = function (e) {
@@ -4253,21 +4260,21 @@
                     } while (pe < je);
                 e.size_1 = e.size_1 + v.get_size_woubt6_k$() | 0;
             }
-            function xr(e, r, v) { r < v ? Us(e.elementData_1, null, r, v) : (Us(e.elementData_1, null, r, e.elementData_1.length), Us(e.elementData_1, null, 0, v)); }
-            function yr(e) { e.modCount_1 = e.modCount_1 + 1 | 0; }
+            function yr(e, r, v) { r < v ? Us(e.elementData_1, null, r, v) : (Us(e.elementData_1, null, r, e.elementData_1.length), Us(e.elementData_1, null, 0, v)); }
+            function xr(e) { e.modCount_1 = e.modCount_1 + 1 | 0; }
             function Cr() { zr = this; var e = this; e.emptyElementData_1 = [], this.defaultMinCapacity_1 = 10; }
             var zr;
             function Nr() { return zr == null && new Cr, zr; }
-            I(ar).get_size_woubt6_k$ = function () { return this.size_1; }, I(ar).isEmpty_y1axqb_k$ = function () { return this.size_1 === 0; }, I(ar).addFirst_7io6zl_k$ = function (e) { yr(this), fr(this, this.size_1 + 1 | 0), this.head_1 = mr(this, this.head_1), this.elementData_1[this.head_1] = e, this.size_1 = this.size_1 + 1 | 0; }, I(ar).addLast_gaaijb_k$ = function (e) { yr(this), fr(this, this.size_1 + 1 | 0); var r = this.elementData_1, v = this.size_1; r[ir(this, this.head_1 + v | 0)] = e, this.size_1 = this.size_1 + 1 | 0; }, I(ar).removeFirst_58pi0k_k$ = function () {
+            I(ar).get_size_woubt6_k$ = function () { return this.size_1; }, I(ar).isEmpty_y1axqb_k$ = function () { return this.size_1 === 0; }, I(ar).addFirst_7io6zl_k$ = function (e) { xr(this), fr(this, this.size_1 + 1 | 0), this.head_1 = mr(this, this.head_1), this.elementData_1[this.head_1] = e, this.size_1 = this.size_1 + 1 | 0; }, I(ar).addLast_gaaijb_k$ = function (e) { xr(this), fr(this, this.size_1 + 1 | 0); var r = this.elementData_1, v = this.size_1; r[ir(this, this.head_1 + v | 0)] = e, this.size_1 = this.size_1 + 1 | 0; }, I(ar).removeFirst_58pi0k_k$ = function () {
                 if (this.isEmpty_y1axqb_k$())
                     throw a("ArrayDeque is empty.");
-                yr(this);
+                xr(this);
                 var e = this.head_1, r = this.elementData_1[e];
                 return this.elementData_1[this.head_1] = null, this.head_1 = wr(this, this.head_1), this.size_1 = this.size_1 - 1 | 0, r;
             }, I(ar).removeLast_i5wx8a_k$ = function () {
                 if (this.isEmpty_y1axqb_k$())
                     throw a("ArrayDeque is empty.");
-                yr(this);
+                xr(this);
                 var e = br(this), r = ir(this, this.head_1 + e | 0), v = this.elementData_1[r];
                 return this.elementData_1[r] = null, this.size_1 = this.size_1 - 1 | 0, v;
             }, I(ar).add_utx5q5_k$ = function (e) { return this.addLast_gaaijb_k$(e), !0; }, I(ar).add_dl6gt3_k$ = function (e, r) {
@@ -4275,7 +4282,7 @@
                     return this.addLast_gaaijb_k$(r), Ra;
                 if (e === 0)
                     return this.addFirst_7io6zl_k$(r), Ra;
-                yr(this), fr(this, this.size_1 + 1 | 0);
+                xr(this), fr(this, this.size_1 + 1 | 0);
                 var v = ir(this, this.head_1 + e | 0);
                 if (e < (this.size_1 + 1 | 0) >> 1) {
                     var b = mr(this, v), j = mr(this, this.head_1);
@@ -4293,14 +4300,14 @@
                     this.elementData_1[b] = r, this.head_1 = j;
                 }
                 else {
-                    var ci = this.size_1, xa = ir(this, this.head_1 + ci | 0);
-                    if (v < xa) {
+                    var ci = this.size_1, ya = ir(this, this.head_1 + ci | 0);
+                    if (v < ya) {
                         var un = this.elementData_1, Mn = this.elementData_1, zn = v + 1 | 0;
-                        Qr(un, Mn, zn, v, xa);
+                        Qr(un, Mn, zn, v, ya);
                     }
                     else {
                         var cn = this.elementData_1, di = this.elementData_1;
-                        Qr(cn, di, 1, 0, xa), this.elementData_1[0] = this.elementData_1[this.elementData_1.length - 1 | 0];
+                        Qr(cn, di, 1, 0, ya), this.elementData_1[0] = this.elementData_1[this.elementData_1.length - 1 | 0];
                         var Pi = this.elementData_1, Bn = this.elementData_1, dn = v + 1 | 0, Wn = this.elementData_1.length - 1 | 0;
                         Qr(Pi, Bn, dn, v, Wn);
                     }
@@ -4310,7 +4317,7 @@
             }, I(ar).addAll_h3ej1q_k$ = function (e) {
                 if (e.isEmpty_y1axqb_k$())
                     return !1;
-                yr(this), fr(this, this.size_1 + e.get_size_woubt6_k$() | 0);
+                xr(this), fr(this, this.size_1 + e.get_size_woubt6_k$() | 0);
                 var r = this.size_1, v = ir(this, this.head_1 + r | 0);
                 return kr(this, v, e), !0;
             }, I(ar).addAll_h0epyi_k$ = function (e, r) {
@@ -4318,7 +4325,7 @@
                     return !1;
                 if (e === this.size_1)
                     return this.addAll_h3ej1q_k$(r);
-                yr(this), fr(this, this.size_1 + r.get_size_woubt6_k$() | 0);
+                xr(this), fr(this, this.size_1 + r.get_size_woubt6_k$() | 0);
                 var v = this.size_1, b = ir(this, this.head_1 + v | 0), j = ir(this, this.head_1 + e | 0), q = r.get_size_woubt6_k$();
                 if (e < (this.size_1 + 1 | 0) >> 1) {
                     var ie = this.head_1 - q | 0;
@@ -4335,8 +4342,8 @@
                                 Qr(Sr, Jt, fn, ma, j);
                             }
                             else {
-                                var vn = this.elementData_1, ci = this.elementData_1, xa = ie, un = this.head_1, Mn = this.head_1 + Ze | 0;
-                                Qr(vn, ci, xa, un, Mn);
+                                var vn = this.elementData_1, ci = this.elementData_1, ya = ie, un = this.head_1, Mn = this.head_1 + Ze | 0;
+                                Qr(vn, ci, ya, un, Mn);
                                 var zn = this.elementData_1, cn = this.elementData_1, di = this.head_1 + Ze | 0;
                                 Qr(zn, cn, 0, di, j);
                             }
@@ -4425,7 +4432,7 @@
                     return this.removeLast_i5wx8a_k$();
                 if (e === 0)
                     return this.removeFirst_58pi0k_k$();
-                yr(this);
+                xr(this);
                 var r = ir(this, this.head_1 + e | 0), v = this.elementData_1[r];
                 if (e < this.size_1 >> 1) {
                     if (r >= this.head_1) {
@@ -4443,8 +4450,8 @@
                 else {
                     var Jt = br(this), fn = ir(this, this.head_1 + Jt | 0);
                     if (r <= fn) {
-                        var ma = this.elementData_1, vn = this.elementData_1, ci = r + 1 | 0, xa = fn + 1 | 0;
-                        Qr(ma, vn, r, ci, xa);
+                        var ma = this.elementData_1, vn = this.elementData_1, ci = r + 1 | 0, ya = fn + 1 | 0;
+                        Qr(ma, vn, r, ci, ya);
                     }
                     else {
                         var un = this.elementData_1, Mn = this.elementData_1, zn = r + 1 | 0, cn = this.elementData_1.length;
@@ -4457,9 +4464,9 @@
                 return this.size_1 = this.size_1 - 1 | 0, v;
             }, I(ar).clear_j9egeb_k$ = function () {
                 if (!this.isEmpty_y1axqb_k$()) {
-                    yr(this);
+                    xr(this);
                     var e = this.size_1, r = ir(this, this.head_1 + e | 0);
-                    xr(this, this.head_1, r);
+                    yr(this, this.head_1, r);
                 }
                 this.head_1 = 0, this.size_1 = 0;
             }, I(ar).toArray_6cwqme_k$ = function (e) {
@@ -4492,9 +4499,9 @@
             function br(e) { return e.get_size_woubt6_k$() - 1 | 0; }
             function nt(e) { return os(0, e.get_size_woubt6_k$() - 1 | 0); }
             function gr() { et = this, this.serialVersionUID_1 = new Ir(-1478467534, -1720727600); }
-            I(gr).equals = function (e) { var r; return e != null && cr(e, oa) ? r = e.isEmpty_y1axqb_k$() : r = !1, r; }, I(gr).hashCode = function () { return 1; }, I(gr).toString = function () { return "[]"; }, I(gr).get_size_woubt6_k$ = function () { return 0; }, I(gr).isEmpty_y1axqb_k$ = function () { return !0; }, I(gr).contains_a7ux40_k$ = function (e) { return !1; }, I(gr).contains_aljjnj_k$ = function (e) { return !1; }, I(gr).get_c1px32_k$ = function (e) { throw y("Empty list doesn't contain element at index " + e + "."); }, I(gr).indexOf_31ms1i_k$ = function (e) { return -1; }, I(gr).indexOf_si1fv9_k$ = function (e) { return -1; }, I(gr).iterator_jk1svi_k$ = function () { return it; }, I(gr).listIterator_70e65o_k$ = function (e) {
+            I(gr).equals = function (e) { var r; return e != null && cr(e, oa) ? r = e.isEmpty_y1axqb_k$() : r = !1, r; }, I(gr).hashCode = function () { return 1; }, I(gr).toString = function () { return "[]"; }, I(gr).get_size_woubt6_k$ = function () { return 0; }, I(gr).isEmpty_y1axqb_k$ = function () { return !0; }, I(gr).contains_a7ux40_k$ = function (e) { return !1; }, I(gr).contains_aljjnj_k$ = function (e) { return !1; }, I(gr).get_c1px32_k$ = function (e) { throw x("Empty list doesn't contain element at index " + e + "."); }, I(gr).indexOf_31ms1i_k$ = function (e) { return -1; }, I(gr).indexOf_si1fv9_k$ = function (e) { return -1; }, I(gr).iterator_jk1svi_k$ = function () { return it; }, I(gr).listIterator_70e65o_k$ = function (e) {
                 if (e !== 0)
-                    throw y("Index: " + e);
+                    throw x("Index: " + e);
                 return it;
             };
             var et;
@@ -4525,7 +4532,7 @@
             function kt(e, r) { var v; return cr(e, ot) ? v = e.get_size_woubt6_k$() : v = r, v; }
             function Ct(e) { this.iterator_1 = e, this.index_1 = 0; }
             I(Ct).hasNext_bitz1p_k$ = function () { return this.iterator_1.hasNext_bitz1p_k$(); }, I(Ct).next_20eer_k$ = function () { var e = this.index_1; return this.index_1 = e + 1 | 0, new Xr(Tn(e), this.iterator_1.next_20eer_k$()); };
-            function yt(e, r) {
+            function xt(e, r) {
                 if (cr(e, ct))
                     return e.getOrImplicitDefault_figf1n_k$(r);
                 var v;
@@ -4539,7 +4546,7 @@
                 return v;
             }
             function ct() { }
-            function bt(e, r) { return yt(e, r); }
+            function bt(e, r) { return xt(e, r); }
             function wt(e, r) {
                 if (cr(r, ot))
                     return e.addAll_h3ej1q_k$(r);
@@ -4561,7 +4568,7 @@
                 if (0 <= r && r <= br(e))
                     v = br(e) - r | 0;
                 else
-                    throw y("Element index " + r + " must be in range [" + os(0, br(e)).toString() + "].");
+                    throw x("Element index " + r + " must be in range [" + os(0, br(e)).toString() + "].");
                 return v;
             }
             function gt(e, r) {
@@ -4569,7 +4576,7 @@
                 if (0 <= r && r <= e.get_size_woubt6_k$())
                     v = e.get_size_woubt6_k$() - r | 0;
                 else
-                    throw y("Position index " + r + " must be in range [" + os(0, e.get_size_woubt6_k$()).toString() + "].");
+                    throw x("Position index " + r + " must be in range [" + os(0, e.get_size_woubt6_k$()).toString() + "].");
                 return v;
             }
             function fa() { return C1(function (e) { return e.iterator_jk1svi_k$(); }, 1, 0, 0, "iterator"); }
@@ -4629,10 +4636,10 @@
                     default: return e;
                 }
             }
-            function xt() { Vt = this, this.serialVersionUID_1 = new Ir(1993859828, 793161749); }
-            I(xt).equals = function (e) { var r; return e != null && cr(e, Pa) ? r = e.isEmpty_y1axqb_k$() : r = !1, r; }, I(xt).hashCode = function () { return 0; }, I(xt).toString = function () { return "[]"; }, I(xt).get_size_woubt6_k$ = function () { return 0; }, I(xt).isEmpty_y1axqb_k$ = function () { return !0; }, I(xt).contains_a7ux40_k$ = function (e) { return !1; }, I(xt).contains_aljjnj_k$ = function (e) { return !1; }, I(xt).containsAll_4yme17_k$ = function (e) { return e.isEmpty_y1axqb_k$(); }, I(xt).containsAll_bwkf3g_k$ = function (e) { return this.containsAll_4yme17_k$(e); }, I(xt).iterator_jk1svi_k$ = function () { return it; };
+            function yt() { Vt = this, this.serialVersionUID_1 = new Ir(1993859828, 793161749); }
+            I(yt).equals = function (e) { var r; return e != null && cr(e, Pa) ? r = e.isEmpty_y1axqb_k$() : r = !1, r; }, I(yt).hashCode = function () { return 0; }, I(yt).toString = function () { return "[]"; }, I(yt).get_size_woubt6_k$ = function () { return 0; }, I(yt).isEmpty_y1axqb_k$ = function () { return !0; }, I(yt).contains_a7ux40_k$ = function (e) { return !1; }, I(yt).contains_aljjnj_k$ = function (e) { return !1; }, I(yt).containsAll_4yme17_k$ = function (e) { return e.isEmpty_y1axqb_k$(); }, I(yt).containsAll_bwkf3g_k$ = function (e) { return this.containsAll_4yme17_k$(e); }, I(yt).iterator_jk1svi_k$ = function () { return it; };
             var Vt;
-            function na() { return Vt == null && new xt, Vt; }
+            function na() { return Vt == null && new yt, Vt; }
             function Aa(e, r) { return e == null ? r == null ? 0 : -1 : r == null ? 1 : Bs(e != null && zo(e) ? e : Lt(), r); }
             function ea() { var e = qa; return cr(e, Ks) ? e : Lt(); }
             function va() { }
@@ -4694,18 +4701,18 @@
             function Za() { }
             function Kt() { }
             function Li(e, r) { return new Ma(e, r); }
-            function ys(e, r) {
+            function xs(e, r) {
                 if (!e)
                     throw Bt("Step must be positive, was: " + ka(r) + ".");
             }
             function Ma(e, r) { this._start_1 = e, this._endInclusive_1 = r; }
-            I(Ma).get_start_iypx6h_k$ = function () { return this._start_1; }, I(Ma).get_endInclusive_r07xpi_k$ = function () { return this._endInclusive_1; }, I(Ma).lessThanOrEquals_wu9zzw_k$ = function (e, r) { return e <= r; }, I(Ma).lessThanOrEquals_r7k2jg_k$ = function (e, r) { var v = typeof e == "number" ? e : Lt(); return this.lessThanOrEquals_wu9zzw_k$(v, typeof r == "number" ? r : Lt()); }, I(Ma).isEmpty_y1axqb_k$ = function () { return !(this._start_1 <= this._endInclusive_1); }, I(Ma).equals = function (e) { var r; return e instanceof Ma ? r = this.isEmpty_y1axqb_k$() && e.isEmpty_y1axqb_k$() || this._start_1 === e._start_1 && this._endInclusive_1 === e._endInclusive_1 : r = !1, r; }, I(Ma).hashCode = function () { return this.isEmpty_y1axqb_k$() ? -1 : s(31, yo(this._start_1)) + yo(this._endInclusive_1) | 0; }, I(Ma).toString = function () { return "" + this._start_1 + ".." + this._endInclusive_1; };
+            I(Ma).get_start_iypx6h_k$ = function () { return this._start_1; }, I(Ma).get_endInclusive_r07xpi_k$ = function () { return this._endInclusive_1; }, I(Ma).lessThanOrEquals_wu9zzw_k$ = function (e, r) { return e <= r; }, I(Ma).lessThanOrEquals_r7k2jg_k$ = function (e, r) { var v = typeof e == "number" ? e : Lt(); return this.lessThanOrEquals_wu9zzw_k$(v, typeof r == "number" ? r : Lt()); }, I(Ma).isEmpty_y1axqb_k$ = function () { return !(this._start_1 <= this._endInclusive_1); }, I(Ma).equals = function (e) { var r; return e instanceof Ma ? r = this.isEmpty_y1axqb_k$() && e.isEmpty_y1axqb_k$() || this._start_1 === e._start_1 && this._endInclusive_1 === e._endInclusive_1 : r = !1, r; }, I(Ma).hashCode = function () { return this.isEmpty_y1axqb_k$() ? -1 : s(31, xo(this._start_1)) + xo(this._endInclusive_1) | 0; }, I(Ma).toString = function () { return "" + this._start_1 + ".." + this._endInclusive_1; };
             function ln(e, r, v) { v != null ? e.append_jgojdo_k$(v(r)) : r == null || wh(r) ? e.append_jgojdo_k$(r) : r instanceof r_ ? e.append_58al37_k$(r.value_1) : e.append_jgojdo_k$(ka(r)); }
             function za(e, r) { this.first_1 = e, this.second_1 = r; }
             I(za).toString = function () { return "(" + Yt(this.first_1) + ", " + Yt(this.second_1) + ")"; }, I(za).component1_7eebsc_k$ = function () { return this.first_1; }, I(za).component2_7eebsb_k$ = function () { return this.second_1; }, I(za).hashCode = function () { var e = this.first_1 == null ? 0 : ra(this.first_1); return e = s(e, 31) + (this.second_1 == null ? 0 : ra(this.second_1)) | 0, e; }, I(za).equals = function (e) { return this === e ? !0 : !(!(e instanceof za) || !at(this.first_1, e.first_1) || !at(this.second_1, e.second_1)); };
             function bs(e, r) { return new za(e, r); }
             function Qa(e, r, v) { this.first_1 = e, this.second_1 = r, this.third_1 = v; }
-            return I(Qa).toString = function () { return "(" + Yt(this.first_1) + ", " + Yt(this.second_1) + ", " + Yt(this.third_1) + ")"; }, I(Qa).component1_7eebsc_k$ = function () { return this.first_1; }, I(Qa).component2_7eebsb_k$ = function () { return this.second_1; }, I(Qa).component3_7eebsa_k$ = function () { return this.third_1; }, I(Qa).hashCode = function () { var e = this.first_1 == null ? 0 : ra(this.first_1); return e = s(e, 31) + (this.second_1 == null ? 0 : ra(this.second_1)) | 0, e = s(e, 31) + (this.third_1 == null ? 0 : ra(this.third_1)) | 0, e; }, I(Qa).equals = function (e) { return this === e ? !0 : !(!(e instanceof Qa) || !at(this.first_1, e.first_1) || !at(this.second_1, e.second_1) || !at(this.third_1, e.third_1)); }, I(pt).containsAllEntries_m9iqdx_k$ = l, Ra = new No, Co = null, eo = new qh, qe = new Le, hr = new sr, it = new Rr, qa = new va, An = new hn, i.$_$ = i.$_$ || {}, i.$_$.a = de, i.$_$.b = Ra, i.$_$.c = pr, i.$_$.d = Xt, i.$_$.e = Ei, i.$_$.f = Oo, i.$_$.g = Ni, i.$_$.h = Fh, i.$_$.i = T_, i.$_$.j = to, i.$_$.k = Bt, i.$_$.l = Ut, i.$_$.m = ot, i.$_$.n = rn, i.$_$.o = wt, i.$_$.p = Qr, i.$_$.q = mt, i.$_$.r = $i, i.$_$.s = V, i.$_$.t = ur, i.$_$.u = Mh, i.$_$.v = Tn, i.$_$.w = kt, i.$_$.x = $_, i.$_$.y = Dr, i.$_$.z = Nn, i.$_$.a1 = bh, i.$_$.b1 = Lr, i.$_$.c1 = Ft, i.$_$.d1 = _e, i.$_$.e1 = vt, i.$_$.f1 = bt, i.$_$.g1 = p, i.$_$.h1 = N, i.$_$.i1 = nt, i.$_$.j1 = w, i.$_$.k1 = g, i.$_$.l1 = Ge, i.$_$.m1 = br, i.$_$.n1 = $r, i.$_$.o1 = M, i.$_$.p1 = bi, i.$_$.q1 = jr, i.$_$.r1 = Ii, i.$_$.s1 = Br, i.$_$.t1 = ae, i.$_$.u1 = B, i.$_$.v1 = f1, i.$_$.w1 = Ce, i.$_$.x1 = _t, i.$_$.y1 = Q, i.$_$.z1 = Ie, i.$_$.a2 = D, i.$_$.b2 = Wr, i.$_$.c2 = A, i.$_$.d2 = xe, i.$_$.e2 = jt, i.$_$.f2 = lt, i.$_$.g2 = f, i.$_$.h2 = gn, i.$_$.i2 = Ue, i.$_$.j2 = We, i.$_$.k2 = Ar, i.$_$.l2 = Aa, i.$_$.m2 = Ja, i.$_$.n2 = mi, i.$_$.o2 = s_, i.$_$.p2 = vh, i.$_$.q2 = o_, i.$_$.r2 = Ys, i.$_$.s2 = es, i.$_$.t2 = ya, i.$_$.u2 = Sn, i.$_$.v2 = an, i.$_$.w2 = i_, i.$_$.x2 = w1, i.$_$.y2 = Eo, i.$_$.z2 = rs, i.$_$.a3 = ei, i.$_$.b3 = Zn, i.$_$.c3 = g1, i.$_$.d3 = Ds, i.$_$.e3 = Bs, i.$_$.f3 = at, i.$_$.g3 = yo, i.$_$.h3 = ra, i.$_$.i3 = Pe, i.$_$.j3 = nn, i.$_$.k3 = ti, i.$_$.l3 = cr, i.$_$.m3 = mo, i.$_$.n3 = os, i.$_$.o3 = $h, i.$_$.p3 = I, i.$_$.q3 = j1, i.$_$.r3 = ka, i.$_$.s3 = ue, i.$_$.t3 = pn, i.$_$.u3 = Ls, i.$_$.v3 = Ps, i.$_$.w3 = c1, i.$_$.x3 = Q_, i.$_$.y3 = Vo, i.$_$.z3 = J_, i.$_$.a4 = da, i.$_$.b4 = Qo, i.$_$.c4 = Li, i.$_$.d4 = Z_, i.$_$.e4 = u1, i.$_$.f4 = Fs, i.$_$.g4 = d1, i.$_$.h4 = wn, i.$_$.i4 = po, i.$_$.j4 = Ks, i.$_$.k4 = qr, i.$_$.l4 = Ir, i.$_$.m4 = Lt, i.$_$.n4 = Qa, i.$_$.o4 = O1, i.$_$.p4 = S1, i.$_$.q4 = kh, i.$_$.r4 = bs, i;
+            return I(Qa).toString = function () { return "(" + Yt(this.first_1) + ", " + Yt(this.second_1) + ", " + Yt(this.third_1) + ")"; }, I(Qa).component1_7eebsc_k$ = function () { return this.first_1; }, I(Qa).component2_7eebsb_k$ = function () { return this.second_1; }, I(Qa).component3_7eebsa_k$ = function () { return this.third_1; }, I(Qa).hashCode = function () { var e = this.first_1 == null ? 0 : ra(this.first_1); return e = s(e, 31) + (this.second_1 == null ? 0 : ra(this.second_1)) | 0, e = s(e, 31) + (this.third_1 == null ? 0 : ra(this.third_1)) | 0, e; }, I(Qa).equals = function (e) { return this === e ? !0 : !(!(e instanceof Qa) || !at(this.first_1, e.first_1) || !at(this.second_1, e.second_1) || !at(this.third_1, e.third_1)); }, I(pt).containsAllEntries_m9iqdx_k$ = l, Ra = new No, Co = null, eo = new qh, qe = new Le, hr = new sr, it = new Rr, qa = new va, An = new hn, i.$_$ = i.$_$ || {}, i.$_$.a = de, i.$_$.b = Ra, i.$_$.c = pr, i.$_$.d = Xt, i.$_$.e = Ei, i.$_$.f = Oo, i.$_$.g = Ni, i.$_$.h = Fh, i.$_$.i = T_, i.$_$.j = to, i.$_$.k = Bt, i.$_$.l = Ut, i.$_$.m = ot, i.$_$.n = rn, i.$_$.o = wt, i.$_$.p = Qr, i.$_$.q = mt, i.$_$.r = $i, i.$_$.s = V, i.$_$.t = ur, i.$_$.u = Mh, i.$_$.v = Tn, i.$_$.w = kt, i.$_$.x = $_, i.$_$.y = Dr, i.$_$.z = Nn, i.$_$.a1 = bh, i.$_$.b1 = Lr, i.$_$.c1 = Ft, i.$_$.d1 = _e, i.$_$.e1 = vt, i.$_$.f1 = bt, i.$_$.g1 = p, i.$_$.h1 = z, i.$_$.i1 = nt, i.$_$.j1 = w, i.$_$.k1 = g, i.$_$.l1 = Ge, i.$_$.m1 = br, i.$_$.n1 = $r, i.$_$.o1 = M, i.$_$.p1 = bi, i.$_$.q1 = jr, i.$_$.r1 = Ii, i.$_$.s1 = Br, i.$_$.t1 = ae, i.$_$.u1 = B, i.$_$.v1 = f1, i.$_$.w1 = Ce, i.$_$.x1 = _t, i.$_$.y1 = Q, i.$_$.z1 = Ie, i.$_$.a2 = D, i.$_$.b2 = Wr, i.$_$.c2 = A, i.$_$.d2 = ye, i.$_$.e2 = jt, i.$_$.f2 = lt, i.$_$.g2 = f, i.$_$.h2 = gn, i.$_$.i2 = Ue, i.$_$.j2 = We, i.$_$.k2 = Ar, i.$_$.l2 = Aa, i.$_$.m2 = Ja, i.$_$.n2 = mi, i.$_$.o2 = s_, i.$_$.p2 = vh, i.$_$.q2 = o_, i.$_$.r2 = Ys, i.$_$.s2 = es, i.$_$.t2 = xa, i.$_$.u2 = Sn, i.$_$.v2 = an, i.$_$.w2 = i_, i.$_$.x2 = w1, i.$_$.y2 = Eo, i.$_$.z2 = rs, i.$_$.a3 = ei, i.$_$.b3 = Zn, i.$_$.c3 = g1, i.$_$.d3 = Ds, i.$_$.e3 = Bs, i.$_$.f3 = at, i.$_$.g3 = xo, i.$_$.h3 = ra, i.$_$.i3 = Pe, i.$_$.j3 = nn, i.$_$.k3 = ti, i.$_$.l3 = cr, i.$_$.m3 = mo, i.$_$.n3 = os, i.$_$.o3 = $h, i.$_$.p3 = I, i.$_$.q3 = j1, i.$_$.r3 = ka, i.$_$.s3 = ue, i.$_$.t3 = pn, i.$_$.u3 = Ls, i.$_$.v3 = Ps, i.$_$.w3 = c1, i.$_$.x3 = Q_, i.$_$.y3 = Vo, i.$_$.z3 = J_, i.$_$.a4 = da, i.$_$.b4 = Qo, i.$_$.c4 = Li, i.$_$.d4 = Z_, i.$_$.e4 = u1, i.$_$.f4 = Fs, i.$_$.g4 = d1, i.$_$.h4 = wn, i.$_$.i4 = po, i.$_$.j4 = Ks, i.$_$.k4 = qr, i.$_$.l4 = Ir, i.$_$.m4 = Lt, i.$_$.n4 = Qa, i.$_$.o4 = O1, i.$_$.p4 = S1, i.$_$.q4 = kh, i.$_$.r4 = bs, i;
         }), (function (i) {
             {
                 if (typeof n["kotlin-kotlin-stdlib"] > "u")
@@ -4713,77 +4720,77 @@
                 n["umamo-reference"] = i(typeof n["umamo-reference"] > "u" ? {} : n["umamo-reference"], n["kotlin-kotlin-stdlib"]);
             }
         })(function (i, s) {
-            var h = Math.imul, o = Math.hypot, l = s.$_$.p3, d = s.$_$.k3, c = s.$_$.g2, $ = s.$_$.b, f = s.$_$.z1, g = s.$_$.i3, w = s.$_$.q3, x = s.$_$.r3, p = s.$_$.k, A = s.$_$.k1, M = s.$_$.j1, N = s.$_$.a, _e = s.$_$.l1, Q = s.$_$.l4, B = s.$_$.v2, V = s.$_$.x2, J = s.$_$.s2, ve = s.$_$.t2, G = s.$_$.m3, te = s.$_$.b1, W = s.$_$.h3, le = s.$_$.f3, ye = s.$_$.z3, Ke = s.$_$.k2, ce = s.$_$.w, Qe = s.$_$.r1, Ge = s.$_$.u3, oe = s.$_$.h, xe = s.$_$.r4, ae = s.$_$.e, D = s.$_$.d, Ie = s.$_$.i1, Ce = s.$_$.e3, Ue = s.$_$.v, $r = s.$_$.a4, Br = s.$_$.q4, Dr = s.$_$.p1, Ar = s.$_$.s1, Ft = s.$_$.i2, ur = s.$_$.m, We = s.$_$.l3, Wr = s.$_$.o, gn = s.$_$.w1, jt = s.$_$.q1, Nn = s.$_$.c1, $i = s.$_$.t, lt = s.$_$.l, _t = s.$_$.t3, Ts = s.$_$.y, f1 = s.$_$.j2, $n = s.$_$.m1, K_ = s.$_$.f4, v1 = s.$_$.e4, Or = s.$_$.o3, Fs = s.$_$.n1, u1 = s.$_$.d4, Ls = s.$_$.b2, J_ = s.$_$.g1, Qo = s.$_$.h2, da = s.$_$.y3, pn = s.$_$.e2, Vo = s.$_$.a1, Z_ = s.$_$.c2, Q_ = s.$_$.a2, Ps = s.$_$.g, c1 = s.$_$.m4, d1 = s.$_$.n, wn = s.$_$.f, po = s.$_$.j, jn = s.$_$.e1, Ki = s.$_$.z, V_ = s.$_$.x1, Ji = s.$_$.d3, e_ = s.$_$.o1, r_ = s.$_$.i, oa = s.$_$.r, ot = s.$_$.i4, en = s.$_$.h4, rn = s.$_$.g4, Pa = s.$_$.q, k1 = s.$_$.f2, qr = s.$_$.u2, Yt = s.$_$.w2, Jn = s.$_$.o2, pi = s.$_$.p2, Na = s.$_$.g3, Ir = s.$_$.p4, wo = s.$_$.b4, Zn = s.$_$.a3, Ds = s.$_$.b3, Hs = s.$_$.j4, mo = s.$_$.l2, g1 = s.$_$.q2, Qn = s.$_$.r2, Zi = s.$_$.x3, Qi = s.$_$.c4, eh = s.$_$.w3, xo = s.$_$.m2, wi = s.$_$.k4, Vn = s.$_$.j3, rh = s.$_$.n3, th = s.$_$.p, t_ = s.$_$.v1, yo = s.$_$.t1, bo = s.$_$.c3, Vi = s.$_$.d1, Rn = s.$_$.y1, ah = s.$_$.h1, Io = s.$_$.o4, nh = s.$_$.y2, a_ = s.$_$.c, ih = s.$_$.s3, sh = s.$_$.d2, oh = s.$_$.u, tn = s.$_$.f1, n_ = s.$_$.s, _h = s.$_$.n4, hh = s.$_$.u1, Ys = s.$_$.v3, es = s.$_$.x, ei = s.$_$.z2, Cn = s.$_$.n2;
-            d(ya, "Math"), g(Sn, "ReferenceSortedSet"), g(On, "Candidates"), g(an, "Poisson"), g(Gt, "Structured"), g(mn, "Result"), g(ts, "Cubic"), g(ja, "Domain"), g(Eo, "SolidAlphaMask"), g(qn, "BandedMesh"), g(Ws, "EdgeIndex"), g(ns, "FillCandidate"), g(I, "sam$kotlin_Comparator$0", N, N, [Hs, Ds]), g(ri, "sam$kotlin_Comparator$0", N, N, [Hs, Ds]), g(_a), g(yi), g(Qt), d(_s, "AdaptiveMeshGenerator"), g(cr, "Result"), d(g_, "AlphaEdgePreprocessor"), g(wh, "ReducedAlpha"), d(ls, "MeshResolution"), d(fs, "MeshWrap"), g(vs, "MeshFillAlgorithm", N, wi), g(Ro, "MeshEdgeMode", N, wi), Vn(Qr), g(Ii, "PoissonFillParameters", Ii), Vn(Ah), g(sn, "LatticeFillParameters", sn), Vn(Mh), g(Tn, "PavingFillParameters", Tn), d(ba, "MeshFillRanges"), Vn(Ca), g(ga, "MeshFillParameters", ga), d(Xt, "EdgeBandBuilder"), g(Fr, "Point"), g(ft, "Triangle"), g(Ln, "Edge"), g(xn, "LocalMesh"), Vn(b_), g(Mi, "SegmentGrid"), g(Hn, "SegmentIndex"), g(ds, "Kind", N, wi), g(oi, "Region"), g(ks, "Layout"), g(S_, "Options"), g(gs, "SizingField"), g(In, "LatticeTriangle"), g(_i, "RightTriangle"), g(hi, "LatticeEdge"), g(li, "EquilateralTriangle"), g(_n, "RowStep"), d(so, "StructuredMeshFill"), g(Yh, "AlphaAnalysis"), g(Bt, "AlphaContour"), g(Sa, "AlphaMask"), Vn(Xh), g(Ua, "ContourPointBuffer", Ua), Vn(Gh), g(Ti, "IntStack", Ti), g(xs, "LayerBounds");
-            function ya() { this.PI_1 = 3.141592653589793; }
-            l(ya).toRadians_sjqwz3_k$ = function (t) { return t * (3.141592653589793 / 180); };
+            var h = Math.imul, o = Math.hypot, l = s.$_$.p3, d = s.$_$.k3, u = s.$_$.g2, $ = s.$_$.b, f = s.$_$.z1, g = s.$_$.i3, w = s.$_$.q3, m = s.$_$.r3, p = s.$_$.k, A = s.$_$.k1, M = s.$_$.j1, z = s.$_$.a, _e = s.$_$.l1, Q = s.$_$.l4, B = s.$_$.v2, V = s.$_$.x2, J = s.$_$.s2, ve = s.$_$.t2, G = s.$_$.m3, te = s.$_$.b1, W = s.$_$.h3, le = s.$_$.f3, xe = s.$_$.z3, Ke = s.$_$.k2, ce = s.$_$.w, Qe = s.$_$.r1, Ge = s.$_$.u3, oe = s.$_$.h, ye = s.$_$.r4, ae = s.$_$.e, D = s.$_$.d, Ie = s.$_$.i1, Ce = s.$_$.e3, Ue = s.$_$.v, $r = s.$_$.a4, Br = s.$_$.q4, Dr = s.$_$.p1, Ar = s.$_$.s1, Ft = s.$_$.i2, ur = s.$_$.m, We = s.$_$.l3, Wr = s.$_$.o, gn = s.$_$.w1, jt = s.$_$.q1, Nn = s.$_$.c1, $i = s.$_$.t, lt = s.$_$.l, _t = s.$_$.t3, Ts = s.$_$.y, f1 = s.$_$.j2, $n = s.$_$.m1, K_ = s.$_$.f4, v1 = s.$_$.e4, Or = s.$_$.o3, Fs = s.$_$.n1, u1 = s.$_$.d4, Ls = s.$_$.b2, J_ = s.$_$.g1, Qo = s.$_$.h2, da = s.$_$.y3, pn = s.$_$.e2, Vo = s.$_$.a1, Z_ = s.$_$.c2, Q_ = s.$_$.a2, Ps = s.$_$.g, c1 = s.$_$.m4, d1 = s.$_$.n, wn = s.$_$.f, po = s.$_$.j, jn = s.$_$.e1, Ki = s.$_$.z, V_ = s.$_$.x1, Ji = s.$_$.d3, e_ = s.$_$.o1, r_ = s.$_$.i, oa = s.$_$.r, ot = s.$_$.i4, en = s.$_$.h4, rn = s.$_$.g4, Pa = s.$_$.q, k1 = s.$_$.f2, qr = s.$_$.u2, Yt = s.$_$.w2, Jn = s.$_$.o2, pi = s.$_$.p2, Na = s.$_$.g3, Ir = s.$_$.p4, wo = s.$_$.b4, Zn = s.$_$.a3, Ds = s.$_$.b3, Hs = s.$_$.j4, mo = s.$_$.l2, g1 = s.$_$.q2, Qn = s.$_$.r2, Zi = s.$_$.x3, Qi = s.$_$.c4, eh = s.$_$.w3, yo = s.$_$.m2, wi = s.$_$.k4, Vn = s.$_$.j3, rh = s.$_$.n3, th = s.$_$.p, t_ = s.$_$.v1, xo = s.$_$.t1, bo = s.$_$.c3, Vi = s.$_$.d1, Rn = s.$_$.y1, ah = s.$_$.h1, Io = s.$_$.o4, nh = s.$_$.y2, a_ = s.$_$.c, ih = s.$_$.s3, sh = s.$_$.d2, oh = s.$_$.u, tn = s.$_$.f1, n_ = s.$_$.s, _h = s.$_$.n4, hh = s.$_$.u1, Ys = s.$_$.v3, es = s.$_$.x, ei = s.$_$.z2, Cn = s.$_$.n2;
+            d(xa, "Math"), g(Sn, "ReferenceSortedSet"), g(On, "Candidates"), g(an, "Poisson"), g(Gt, "Structured"), g(mn, "Result"), g(ts, "Cubic"), g(ja, "Domain"), g(Eo, "SolidAlphaMask"), g(qn, "BandedMesh"), g(Ws, "EdgeIndex"), g(ns, "FillCandidate"), g(I, "sam$kotlin_Comparator$0", z, z, [Hs, Ds]), g(ri, "sam$kotlin_Comparator$0", z, z, [Hs, Ds]), g(_a), g(xi), g(Qt), d(_s, "AdaptiveMeshGenerator"), g(cr, "Result"), d(g_, "AlphaEdgePreprocessor"), g(wh, "ReducedAlpha"), d(ls, "MeshResolution"), d(fs, "MeshWrap"), g(vs, "MeshFillAlgorithm", z, wi), g(Ro, "MeshEdgeMode", z, wi), Vn(Qr), g(Ii, "PoissonFillParameters", Ii), Vn(Ah), g(sn, "LatticeFillParameters", sn), Vn(Mh), g(Tn, "PavingFillParameters", Tn), d(ba, "MeshFillRanges"), Vn(Ca), g(ga, "MeshFillParameters", ga), d(Xt, "EdgeBandBuilder"), g(Fr, "Point"), g(ft, "Triangle"), g(Ln, "Edge"), g(yn, "LocalMesh"), Vn(b_), g(Mi, "SegmentGrid"), g(Hn, "SegmentIndex"), g(ds, "Kind", z, wi), g(oi, "Region"), g(ks, "Layout"), g(S_, "Options"), g(gs, "SizingField"), g(In, "LatticeTriangle"), g(_i, "RightTriangle"), g(hi, "LatticeEdge"), g(li, "EquilateralTriangle"), g(_n, "RowStep"), d(so, "StructuredMeshFill"), g(Yh, "AlphaAnalysis"), g(Bt, "AlphaContour"), g(Sa, "AlphaMask"), Vn(Xh), g(Ua, "ContourPointBuffer", Ua), Vn(Gh), g(Ti, "IntStack", Ti), g(ys, "LayerBounds");
+            function xa() { this.PI_1 = 3.141592653589793; }
+            l(xa).toRadians_sjqwz3_k$ = function (t) { return t * (3.141592653589793 / 180); };
             var lh;
-            function Sn(t) { this.entries_1 = c(t); }
+            function Sn(t) { this.entries_1 = u(t); }
             l(Sn).plusAssign_b6hx6c_k$ = function (t) { this.entries_1.add_utx5q5_k$(t); }, l(Sn).toList_edfyo7_k$ = function () { return f(this.entries_1); };
             function Da(t) { return new Sn(t.slice()); }
-            function rs(t, a, _, u, k, m) {
-                for (var y = rt, E = 0, z = _.length, R = new Int8Array(z); E < z;) {
+            function rs(t, a, _, c, k, y) {
+                for (var x = rt, E = 0, N = _.length, R = new Int8Array(N); E < N;) {
                     var T = E;
                     R[T] = w(_[T]), E = E + 1 | 0;
                 }
-                var S = y.generate$default_jgojso_k$(t, a, R, 1, u, u, 0, T1().get_c1px32_k$(k), u / 3, O1().get_c1px32_k$(m)), O;
+                var S = x.generate$default_jgojso_k$(t, a, R, 1, c, c, 0, T1().get_c1px32_k$(k), c / 3, O1().get_c1px32_k$(y)), O;
                 e: if (S == null) {
                     var C = "Required value was null.";
-                    throw p(x(C));
+                    throw p(m(C));
                 }
                 else {
                     O = S;
                     break e;
                 }
                 var L = O, P = A(L.positions_1, ","), Y = M(L.indices_1, ",");
-                return '{"positions":[' + P + '],"indices":[' + Y + '],"boundaryLoops":[' + _e(L.boundaryLoops_1, ",", N, N, N, N, $1) + "]}";
+                return '{"positions":[' + P + '],"indices":[' + Y + '],"boundaryLoops":[' + _e(L.boundaryLoops_1, ",", z, z, z, z, $1) + "]}";
             }
             function $1(t) { return "[" + M(t, ",") + "]"; }
             function On(t, a, _) { this.points_1 = t, this.spacing_1 = a, this.unit_1 = _; }
             function an(t, a, _) { this.parameters_1 = t, this.spacing_1 = a, this.unit_1 = _; }
-            function Gt(t, a, _, u) { this.kind_1 = t, this.options_1 = a, this.spacing_1 = _, this.unit_1 = u; }
+            function Gt(t, a, _, c) { this.kind_1 = t, this.options_1 = a, this.spacing_1 = _, this.unit_1 = c; }
             function Xs(t, a) {
                 for (var _ = 16; _ < h(a, 2);)
                     _ = _ << 1;
                 return _;
             }
-            function mi(t, a, _, u) {
-                for (var k = B(a, new Q(2135587861, -1640531527)), m = J(V(k, 32)) & (_.length - 1 | 0); u[m] >= 0 && !ve(_[m], a);)
-                    m = (m + 1 | 0) & (_.length - 1 | 0);
-                return m;
+            function mi(t, a, _, c) {
+                for (var k = B(a, new Q(2135587861, -1640531527)), y = J(V(k, 32)) & (_.length - 1 | 0); c[y] >= 0 && !ve(_[y], a);)
+                    y = (y + 1 | 0) & (_.length - 1 | 0);
+                return y;
             }
             function fh(t) {
                 var a = t.keys_1, _ = t.ids_1;
                 t.keys_1 = G(h(a.length, 2));
-                for (var u = t, k = 0, m = t.keys_1.length, y = new Int32Array(m); k < m;)
-                    y[k] = -1, k = k + 1 | 0;
-                u.ids_1 = y;
-                var E = 0, z = a.length - 1 | 0;
-                if (E <= z)
+                for (var c = t, k = 0, y = t.keys_1.length, x = new Int32Array(y); k < y;)
+                    x[k] = -1, k = k + 1 | 0;
+                c.ids_1 = x;
+                var E = 0, N = a.length - 1 | 0;
+                if (E <= N)
                     do {
                         var R = E;
                         if (E = E + 1 | 0, _[R] >= 0) {
                             var T = mi(t, a[R], t.keys_1, t.ids_1);
                             t.keys_1[T] = a[R], t.ids_1[T] = _[R];
                         }
-                    } while (E <= z);
+                    } while (E <= N);
             }
-            function mn(t, a, _, u, k, m) { u = u === N ? te() : u, k = k === N ? te() : k, m = m === N ? te() : m, this.positions_1 = t, this.indices_1 = a, this.boundaryLoops_1 = _, this.middleLoops_1 = u, this.innerLoops_1 = k, this.spinePaths_1 = m; }
-            l(mn).copy_pjdeho_k$ = function (t, a, _, u, k, m) { return new mn(t, a, _, u, k, m); }, l(mn).copy$default_321fji_k$ = function (t, a, _, u, k, m, y) { return t = t === N ? this.positions_1 : t, a = a === N ? this.indices_1 : a, _ = _ === N ? this.boundaryLoops_1 : _, u = u === N ? this.middleLoops_1 : u, k = k === N ? this.innerLoops_1 : k, m = m === N ? this.spinePaths_1 : m, y === N ? this.copy_pjdeho_k$(t, a, _, u, k, m) : y.copy_pjdeho_k$.call(this, t, a, _, u, k, m); }, l(mn).toString = function () { return "Result(positions=" + x(this.positions_1) + ", indices=" + x(this.indices_1) + ", boundaryLoops=" + x(this.boundaryLoops_1) + ", middleLoops=" + x(this.middleLoops_1) + ", innerLoops=" + x(this.innerLoops_1) + ", spinePaths=" + x(this.spinePaths_1) + ")"; }, l(mn).hashCode = function () { var t = W(this.positions_1); return t = h(t, 31) + W(this.indices_1) | 0, t = h(t, 31) + W(this.boundaryLoops_1) | 0, t = h(t, 31) + W(this.middleLoops_1) | 0, t = h(t, 31) + W(this.innerLoops_1) | 0, t = h(t, 31) + W(this.spinePaths_1) | 0, t; }, l(mn).equals = function (t) { return this === t ? !0 : !(!(t instanceof mn) || !le(this.positions_1, t.positions_1) || !le(this.indices_1, t.indices_1) || !le(this.boundaryLoops_1, t.boundaryLoops_1) || !le(this.middleLoops_1, t.middleLoops_1) || !le(this.innerLoops_1, t.innerLoops_1) || !le(this.spinePaths_1, t.spinePaths_1)); };
-            function ts(t, a, _, u) { this.p0__1 = t, this.c1__1 = a, this.c2__1 = _, this.p1__1 = u; }
+            function mn(t, a, _, c, k, y) { c = c === z ? te() : c, k = k === z ? te() : k, y = y === z ? te() : y, this.positions_1 = t, this.indices_1 = a, this.boundaryLoops_1 = _, this.middleLoops_1 = c, this.innerLoops_1 = k, this.spinePaths_1 = y; }
+            l(mn).copy_pjdeho_k$ = function (t, a, _, c, k, y) { return new mn(t, a, _, c, k, y); }, l(mn).copy$default_321fji_k$ = function (t, a, _, c, k, y, x) { return t = t === z ? this.positions_1 : t, a = a === z ? this.indices_1 : a, _ = _ === z ? this.boundaryLoops_1 : _, c = c === z ? this.middleLoops_1 : c, k = k === z ? this.innerLoops_1 : k, y = y === z ? this.spinePaths_1 : y, x === z ? this.copy_pjdeho_k$(t, a, _, c, k, y) : x.copy_pjdeho_k$.call(this, t, a, _, c, k, y); }, l(mn).toString = function () { return "Result(positions=" + m(this.positions_1) + ", indices=" + m(this.indices_1) + ", boundaryLoops=" + m(this.boundaryLoops_1) + ", middleLoops=" + m(this.middleLoops_1) + ", innerLoops=" + m(this.innerLoops_1) + ", spinePaths=" + m(this.spinePaths_1) + ")"; }, l(mn).hashCode = function () { var t = W(this.positions_1); return t = h(t, 31) + W(this.indices_1) | 0, t = h(t, 31) + W(this.boundaryLoops_1) | 0, t = h(t, 31) + W(this.middleLoops_1) | 0, t = h(t, 31) + W(this.innerLoops_1) | 0, t = h(t, 31) + W(this.spinePaths_1) | 0, t; }, l(mn).equals = function (t) { return this === t ? !0 : !(!(t instanceof mn) || !le(this.positions_1, t.positions_1) || !le(this.indices_1, t.indices_1) || !le(this.boundaryLoops_1, t.boundaryLoops_1) || !le(this.middleLoops_1, t.middleLoops_1) || !le(this.innerLoops_1, t.innerLoops_1) || !le(this.spinePaths_1, t.spinePaths_1)); };
+            function ts(t, a, _, c) { this.p0__1 = t, this.c1__1 = a, this.c2__1 = _, this.p1__1 = c; }
             l(ts).toString = function () { return "Cubic(p0=" + this.p0__1.toString() + ", c1=" + this.c1__1.toString() + ", c2=" + this.c2__1.toString() + ", p1=" + this.p1__1.toString() + ")"; }, l(ts).hashCode = function () { var t = this.p0__1.hashCode(); return t = h(t, 31) + this.c1__1.hashCode() | 0, t = h(t, 31) + this.c2__1.hashCode() | 0, t = h(t, 31) + this.p1__1.hashCode() | 0, t; }, l(ts).equals = function (t) { return this === t ? !0 : !(!(t instanceof ts) || !this.p0__1.equals(t.p0__1) || !this.c1__1.equals(t.c1__1) || !this.c2__1.equals(t.c2__1) || !this.p1__1.equals(t.p1__1)); };
             function ja(t, a, _) { this.raw_1 = t, this.guides_1 = a, this.interleaved_1 = _; }
-            l(ja).toString = function () { return "Domain(raw=" + x(this.raw_1) + ", guides=" + x(this.guides_1) + ", interleaved=" + x(this.interleaved_1) + ")"; }, l(ja).hashCode = function () { var t = W(this.raw_1); return t = h(t, 31) + W(this.guides_1) | 0, t = h(t, 31) + W(this.interleaved_1) | 0, t; }, l(ja).equals = function (t) { return this === t ? !0 : !(!(t instanceof ja) || !le(this.raw_1, t.raw_1) || !le(this.guides_1, t.guides_1) || !le(this.interleaved_1, t.interleaved_1)); };
+            l(ja).toString = function () { return "Domain(raw=" + m(this.raw_1) + ", guides=" + m(this.guides_1) + ", interleaved=" + m(this.interleaved_1) + ")"; }, l(ja).hashCode = function () { var t = W(this.raw_1); return t = h(t, 31) + W(this.guides_1) | 0, t = h(t, 31) + W(this.interleaved_1) | 0, t; }, l(ja).equals = function (t) { return this === t ? !0 : !(!(t instanceof ja) || !le(this.raw_1, t.raw_1) || !le(this.guides_1, t.guides_1) || !le(this.interleaved_1, t.interleaved_1)); };
             function Eo(t, a, _) { this.width_1 = t, this.height_1 = a, this.rgba_1 = _; }
             l(Eo).isSolid_2dxgyn_k$ = function (t, a) { return (0 <= t ? t < this.width_1 : !1) && (0 <= a ? a < this.height_1 : !1) && (this.rgba_1[h(h(a, this.width_1) + t | 0, 4) + 3 | 0] & 255) !== 0; };
-            function i_(t, a, _, u, k, m, y, E, z, R, T, S, O, C, L) {
-                L = L === N ? 0 : L;
-                var P = ye(k, 1, 255), Y = zo.process_qf7m5l_k$(a, _, u, P), H = Y == null ? null : Y.rgba_1, F = H ?? new Int8Array(u.length), X = 0, K = h(a, _);
+            function i_(t, a, _, c, k, y, x, E, N, R, T, S, O, C, L) {
+                L = L === z ? 0 : L;
+                var P = xe(k, 1, 255), Y = zo.process_qf7m5l_k$(a, _, c, P), H = Y == null ? null : Y.rgba_1, F = H ?? new Int8Array(c.length), X = 0, K = h(a, _);
                 if (X < K)
                     do {
                         var ee = X;
                         X = X + 1 | 0;
-                        var U = h(ee, 4) + 3 | 0, Z = u[U] & 255;
+                        var U = h(ee, 4) + 3 | 0, Z = c[U] & 255;
                         if (Z < P)
                             F[U] = 0;
                         else {
@@ -4801,7 +4808,7 @@
                     return null;
                 ke = ue;
                 for (var ge = ke, we = Ke(se.contours_1, ge), Ae = Ge(Qe(ce(we, 10)), 16), $e = oe(Ae), be = we.iterator_jk1svi_k$(); be.hasNext_bitz1p_k$();) {
-                    var me = be.next_20eer_k$(), Re = me.component1_7eebsc_k$(), Oe = me.component2_7eebsb_k$(), Me = xe(Re.points_1, Oe.points_1);
+                    var me = be.next_20eer_k$(), Re = me.component1_7eebsc_k$(), Oe = me.component2_7eebsb_k$(), Me = ye(Re.points_1, Oe.points_1);
                     $e.put_4fpzoq_k$(Me.first_1, Me.second_1);
                 }
                 for (var Te = $e, Ne = se.contours_1, Se = ae(), nr = Ne.iterator_jk1svi_k$(); nr.hasNext_bitz1p_k$();) {
@@ -4838,23 +4845,23 @@
                 if (tr == null)
                     return null;
                 lr = tr;
-                for (var pr = lr, fr = 6 * C * C, dr = 24 * C * C, ir = er.get_c1px32_k$(pr) * 2e-4, Mr = Math.min(dr, ir), wr = Math.max(fr, Mr), mr = ae(), kr = 0, xr = qe.iterator_jk1svi_k$(); xr.hasNext_bitz1p_k$();) {
-                    var yr = xr.next_20eer_k$(), Cr = kr;
+                for (var pr = lr, fr = 6 * C * C, dr = 24 * C * C, ir = er.get_c1px32_k$(pr) * 2e-4, Mr = Math.min(dr, ir), wr = Math.max(fr, Mr), mr = ae(), kr = 0, yr = qe.iterator_jk1svi_k$(); yr.hasNext_bitz1p_k$();) {
+                    var xr = yr.next_20eer_k$(), Cr = kr;
                     kr = Cr + 1 | 0;
                     var zr = Ue(Cr);
-                    (zr === pr || er.get_c1px32_k$(zr) >= wr) && mr.add_utx5q5_k$(yr);
+                    (zr === pr || er.get_c1px32_k$(zr) >= wr) && mr.add_utx5q5_k$(xr);
                 }
                 var Nr = mr;
                 if (Nr.isEmpty_y1axqb_k$())
                     return null;
-                for (var ar = new Eo(a, _, F), Pr = a * _ / (1200 * .8660254037844386), jr = Math.sqrt(Pr), Lr = 6 * C, br = Math.max(Lr, m), nt = 6 * C, gr = Math.max(nt, y), et = Math.max(gr, jr), Er = D(ce(Nr, 10)), Rr = Nr.iterator_jk1svi_k$(); Rr.hasNext_bitz1p_k$();) {
+                for (var ar = new Eo(a, _, F), Pr = a * _ / (1200 * .8660254037844386), jr = Math.sqrt(Pr), Lr = 6 * C, br = Math.max(Lr, y), nt = 6 * C, gr = Math.max(nt, x), et = Math.max(gr, jr), Er = D(ce(Nr, 10)), Rr = Nr.iterator_jk1svi_k$(); Rr.hasNext_bitz1p_k$();) {
                     var it = Rr.next_20eer_k$(), Kr = it.points_1;
                     Er.add_utx5q5_k$(Kr);
                 }
                 for (var Jr = Er, st = 0, Xr = Jr.get_size_woubt6_k$(), vt = Array(Xr); st < Xr;)
                     vt[st] = ae(), st = st + 1 | 0;
-                for (var ut = vt, kt = se.contours_1, Ct = ae(), yt = kt.iterator_jk1svi_k$(); yt.hasNext_bitz1p_k$();) {
-                    var ct = yt.next_20eer_k$();
+                for (var ut = vt, kt = se.contours_1, Ct = ae(), xt = kt.iterator_jk1svi_k$(); xt.hasNext_bitz1p_k$();) {
+                    var ct = xt.next_20eer_k$();
                     ct.isHole_1 && ct.points_1.length >= 6 && (C <= 1 || Hr(rt, ct.points_1) >= 2 * C * C) && Ct.add_utx5q5_k$(ct);
                 }
                 var bt = Ct.iterator_jk1svi_k$();
@@ -4890,8 +4897,8 @@
                     if (pa == null)
                         continue e;
                     Ka = pa;
-                    var Oa = Ka, wa = ut[Oa], xt = wt.points_1;
-                    wa.add_utx5q5_k$(xt);
+                    var Oa = Ka, wa = ut[Oa], yt = wt.points_1;
+                    wa.add_utx5q5_k$(yt);
                 }
                 var Vt;
                 switch (T.ordinal_1) {
@@ -4909,7 +4916,7 @@
                         break;
                     case 4:
                         var na = O.paving_1;
-                        Vt = new Gt(Oi(), new S_(f_(rt, na.edgeRatio_1), v_(rt, na.gradation_1), N, $r(na.maxRows_1, ai().maxRows_1)), et, C);
+                        Vt = new Gt(Oi(), new S_(f_(rt, na.edgeRatio_1), v_(rt, na.gradation_1), z, $r(na.maxRows_1, ai().maxRows_1)), et, C);
                         break;
                     default:
                         Br();
@@ -4923,7 +4930,7 @@
                         for (var Ta = $t, hn = Ar(Dr(Jr.get_c1px32_k$(Ta)), ut[Ta]), An = D(ce(hn, 10)), sa = 0, Za = hn.iterator_jk1svi_k$(); Za.hasNext_bitz1p_k$();) {
                             var Kt = Za.next_20eer_k$(), Li = sa;
                             sa = Li + 1 | 0;
-                            var ys = Ue(Li), Ma = Co(o_(rt, Kt), ys === 0);
+                            var xs = Ue(Li), Ma = Co(o_(rt, Kt), xs === 0);
                             An.add_utx5q5_k$(Ma);
                         }
                         for (var ln = An, za = D(ce(hn, 10)), bs = 0, Qa = hn.iterator_jk1svi_k$(); Qa.hasNext_bitz1p_k$();) {
@@ -4948,10 +4955,10 @@
                         var ci = new ja(ln, Sr, pe);
                         Xn.add_utx5q5_k$(ci);
                     } while ($t !== ia);
-                for (var xa = Xn, un = D(ce(xa, 10)), Mn = 0, zn = xa.iterator_jk1svi_k$(); zn.hasNext_bitz1p_k$();) {
+                for (var ya = Xn, un = D(ce(ya, 10)), Mn = 0, zn = ya.iterator_jk1svi_k$(); zn.hasNext_bitz1p_k$();) {
                     var cn = zn.next_20eer_k$(), di = Mn;
                     Mn = di + 1 | 0;
-                    var Pi = Ue(di), Bn = Ft(xa), dn;
+                    var Pi = Ue(di), Bn = Ft(ya), dn;
                     e: {
                         var Wn;
                         if (We(Bn, ur) ? Wn = Bn.isEmpty_y1axqb_k$() : Wn = !1, Wn) {
@@ -5024,52 +5031,52 @@
                         Do = Kh + 1 | 0, Ue(Kh) !== js && Po.add_utx5q5_k$(Y1);
                     }
                     for (var ko = Po, Cl = ae(), Sl = ko.iterator_jk1svi_k$(); Sl.hasNext_bitz1p_k$();) {
-                        var Ol = Sl.next_20eer_k$(), Fv = Ar(Ol.raw_1, Ol.guides_1);
-                        Wr(Cl, Fv);
+                        var Ol = Sl.next_20eer_k$(), Hv = Ar(Ol.raw_1, Ol.guides_1);
+                        Wr(Cl, Hv);
                     }
                     var H_ = Cl, ca = null;
                     if (Yi.get_size_woubt6_k$() === 1) {
-                        var ql = new Float64Array([1, .5, .25, 0]), Jh = 0, Lv = ql.length;
-                        e: for (; Jh < Lv;) {
+                        var ql = new Float64Array([1, .5, .25, 0]), Jh = 0, Yv = ql.length;
+                        e: for (; Jh < Yv;) {
                             var X1 = ql[Jh];
                             Jh = Jh + 1 | 0;
                             var Tl = X1 < .5 ? .25 : 1, B1 = vh(t, gn(Yi), H_, br, X1, Tl, S, C);
-                            if (B1 != null && xi(ko, ua, B1)) {
+                            if (B1 != null && yi(ko, ua, B1)) {
                                 ca = B1;
                                 break e;
                             }
                             if (S) {
                                 var W1 = vh(t, gn(Yi), H_, br, X1, Tl, !1, C);
-                                if (W1 != null && xi(ko, ua, W1)) {
+                                if (W1 != null && yi(ko, ua, W1)) {
                                     ca = W1;
                                     break e;
                                 }
                             }
                         }
                     }
-                    if (ca == null && !z.equals(Zs())) {
-                        var Fl = new Float64Array([1, .6, .35]), Zh = 0, Pv = Fl.length;
-                        e: for (; Zh < Pv;) {
-                            var Dv = Fl[Zh];
+                    if (ca == null && !N.equals(Zs())) {
+                        var Fl = new Float64Array([1, .6, .35]), Zh = 0, Xv = Fl.length;
+                        e: for (; Zh < Xv;) {
+                            var Bv = Fl[Zh];
                             Zh = Zh + 1 | 0;
-                            var G1 = m1(t, Rs, Aa, R * Dv, z, H_);
-                            if (G1 != null && xi(ko, ua, G1)) {
+                            var G1 = m1(t, Rs, Aa, R * Bv, N, H_);
+                            if (G1 != null && yi(ko, ua, G1)) {
                                 ca = G1;
                                 break e;
                             }
                         }
                     }
-                    var Ll = new Float64Array([1, .5, .25, .125, .0625]), Qh = 0, Hv = Ll.length;
-                    e: for (; Qh < Hv;) {
+                    var Ll = new Float64Array([1, .5, .25, .125, .0625]), Qh = 0, Wv = Ll.length;
+                    e: for (; Qh < Wv;) {
                         var Pl = Ll[Qh];
                         if (Qh = Qh + 1 | 0, ca != null)
                             break e;
                         var U1 = uh(t, Cs, Aa, Pl, H_, E, S);
-                        if (U1 != null && xi(ko, ua, U1))
+                        if (U1 != null && yi(ko, ua, U1))
                             ca = U1;
                         else if (S) {
                             var K1 = uh(t, Cs, Aa, Pl, H_, E, !1);
-                            K1 != null && xi(ko, ua, K1) && (ca = K1);
+                            K1 != null && yi(ko, ua, K1) && (ca = K1);
                         }
                     }
                     if (ca == null) {
@@ -5082,14 +5089,14 @@
                                 }
                                 Z1._v = Z1._v + Xl.get_size_woubt6_k$() | 0, Hl.add_utx5q5_k$(Wl);
                             }
-                            var Yv = Hl, Ul = (S ? jt([!0, !1]) : Dr(!1)).iterator_jk1svi_k$();
+                            var Gv = Hl, Ul = (S ? jt([!0, !1]) : Dr(!1)).iterator_jk1svi_k$();
                             r: for (; Ul.hasNext_bitz1p_k$();) {
-                                var Xv = Ul.next_20eer_k$(), Kl = Ao(t, J1, Aa, Xv), Jl;
+                                var Uv = Ul.next_20eer_k$(), Kl = Ao(t, J1, Aa, Uv), Jl;
                                 if (Kl == null)
                                     continue r;
                                 Jl = Kl;
-                                var Bv = Jl, Zl = new qn(Bv, Yv, te(), te());
-                                if (xi(ko, ua, Zl, !0)) {
+                                var Kv = Jl, Zl = new qn(Kv, Gv, te(), te());
+                                if (yi(ko, ua, Zl, !0)) {
                                     ca = Zl;
                                     break r;
                                 }
@@ -5100,23 +5107,23 @@
                     }
                     if (ca == null)
                         return null;
-                    var Wv = ca;
-                    ua.add_utx5q5_k$(Wv);
-                    var go = ea.get_size_woubt6_k$(), Gv = ca.mesh_1.points_1;
-                    Wr(ea, Gv);
+                    var Jv = ca;
+                    ua.add_utx5q5_k$(Jv);
+                    var go = ea.get_size_woubt6_k$(), Zv = ca.mesh_1.points_1;
+                    Wr(ea, Zv);
                     for (var Ql = ca.mesh_1.triangles_1, Vl = D(ce(Ql, 10)), ef = Ql.iterator_jk1svi_k$(); ef.hasNext_bitz1p_k$();) {
-                        var Q1 = ef.next_20eer_k$(), Uv = new ft(Q1.a_1 + go | 0, Q1.b_1 + go | 0, Q1.c_1 + go | 0);
-                        Vl.add_utx5q5_k$(Uv);
+                        var Q1 = ef.next_20eer_k$(), Qv = new ft(Q1.a_1 + go | 0, Q1.b_1 + go | 0, Q1.c_1 + go | 0);
+                        Vl.add_utx5q5_k$(Qv);
                     }
                     Wr(va, Vl);
-                    var Kv = is(go, ca.boundaries_1);
-                    Wr(qa, Kv);
-                    var Jv = is(go, ca.middle_1);
-                    Wr(zt, Jv);
-                    var Zv = is(go, ca.inner_1);
-                    Wr(Ja, Zv);
-                    var Qv = is(go, ca.spines_1);
-                    Wr(ui, Qv);
+                    var Vv = is(go, ca.boundaries_1);
+                    Wr(qa, Vv);
+                    var eu = is(go, ca.middle_1);
+                    Wr(zt, eu);
+                    var ru = is(go, ca.inner_1);
+                    Wr(Ja, ru);
+                    var tu = is(go, ca.spines_1);
+                    Wr(ui, tu);
                 }
                 if (va.isEmpty_y1axqb_k$() || ea.get_size_woubt6_k$() >= 65535)
                     return null;
@@ -5137,34 +5144,34 @@
                 return new mn(V1, Yo, qa, zt, Ja, ui);
             }
             function p1(t, a, _) {
-                for (var u = _, k = 0, m = a.positions_1.length, y = new Float32Array(m); k < m;) {
+                for (var c = _, k = 0, y = a.positions_1.length, x = new Float32Array(y); k < y;) {
                     var E = k;
-                    y[E] = a.positions_1[E] * u, k = k + 1 | 0;
+                    x[E] = a.positions_1[E] * c, k = k + 1 | 0;
                 }
-                return a.copy$default_321fji_k$(y);
+                return a.copy$default_321fji_k$(x);
             }
-            function qn(t, a, _, u, k) { k = k === N ? te() : k, this.mesh_1 = t, this.boundaries_1 = a, this.middle_1 = _, this.inner_1 = u, this.spines_1 = k; }
-            l(qn).toString = function () { return "BandedMesh(mesh=" + this.mesh_1.toString() + ", boundaries=" + x(this.boundaries_1) + ", middle=" + x(this.middle_1) + ", inner=" + x(this.inner_1) + ", spines=" + x(this.spines_1) + ")"; }, l(qn).hashCode = function () { var t = this.mesh_1.hashCode(); return t = h(t, 31) + W(this.boundaries_1) | 0, t = h(t, 31) + W(this.middle_1) | 0, t = h(t, 31) + W(this.inner_1) | 0, t = h(t, 31) + W(this.spines_1) | 0, t; }, l(qn).equals = function (t) { return this === t ? !0 : !(!(t instanceof qn) || !this.mesh_1.equals(t.mesh_1) || !le(this.boundaries_1, t.boundaries_1) || !le(this.middle_1, t.middle_1) || !le(this.inner_1, t.inner_1) || !le(this.spines_1, t.spines_1)); };
-            function s_(t, a, _, u) {
-                u = u === N ? !1 : u;
+            function qn(t, a, _, c, k) { k = k === z ? te() : k, this.mesh_1 = t, this.boundaries_1 = a, this.middle_1 = _, this.inner_1 = c, this.spines_1 = k; }
+            l(qn).toString = function () { return "BandedMesh(mesh=" + this.mesh_1.toString() + ", boundaries=" + m(this.boundaries_1) + ", middle=" + m(this.middle_1) + ", inner=" + m(this.inner_1) + ", spines=" + m(this.spines_1) + ")"; }, l(qn).hashCode = function () { var t = this.mesh_1.hashCode(); return t = h(t, 31) + W(this.boundaries_1) | 0, t = h(t, 31) + W(this.middle_1) | 0, t = h(t, 31) + W(this.inner_1) | 0, t = h(t, 31) + W(this.spines_1) | 0, t; }, l(qn).equals = function (t) { return this === t ? !0 : !(!(t instanceof qn) || !this.mesh_1.equals(t.mesh_1) || !le(this.boundaries_1, t.boundaries_1) || !le(this.middle_1, t.middle_1) || !le(this.inner_1, t.inner_1) || !le(this.spines_1, t.spines_1)); };
+            function s_(t, a, _, c) {
+                c = c === z ? !1 : c;
                 var k;
                 e: {
-                    var m;
-                    if (We(a, ur) ? m = a.isEmpty_y1axqb_k$() : m = !1, m) {
+                    var y;
+                    if (We(a, ur) ? y = a.isEmpty_y1axqb_k$() : y = !1, y) {
                         k = !1;
                         break e;
                     }
-                    for (var y = a.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
-                        var E = y.next_20eer_k$(), z;
+                    for (var x = a.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();) {
+                        var E = x.next_20eer_k$(), N;
                         r: {
                             var R;
                             if (We(_, ur) ? R = _.isEmpty_y1axqb_k$() : R = !1, R) {
-                                z = !1;
+                                N = !1;
                                 break r;
                             }
                             for (var T = _.iterator_jk1svi_k$(); T.hasNext_bitz1p_k$();) {
                                 var S = T.next_20eer_k$(), O;
-                                if (!u)
+                                if (!c)
                                     O = So(E, S);
                                 else {
                                     var C = Ie(E), L;
@@ -5209,13 +5216,13 @@
                                     O = L;
                                 }
                                 if (O) {
-                                    z = !0;
+                                    N = !0;
                                     break r;
                                 }
                             }
-                            z = !1;
+                            N = !1;
                         }
-                        if (z) {
+                        if (N) {
                             k = !0;
                             break e;
                         }
@@ -5263,12 +5270,12 @@
                 }
                 return se;
             }
-            function vh(t, a, _, u, k, m, y, E) {
-                for (var z = D(ce(a, 10)), R = a.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
+            function vh(t, a, _, c, k, y, x, E) {
+                for (var N = D(ce(a, 10)), R = a.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
                     var T = R.next_20eer_k$(), S = T.x_1;
-                    z.add_utx5q5_k$(S);
+                    N.add_utx5q5_k$(S);
                 }
-                for (var O = $i(z), C = D(ce(a, 10)), L = a.iterator_jk1svi_k$(); L.hasNext_bitz1p_k$();) {
+                for (var O = $i(N), C = D(ce(a, 10)), L = a.iterator_jk1svi_k$(); L.hasNext_bitz1p_k$();) {
                     var P = L.next_20eer_k$(), Y = P.y_1;
                     C.add_utx5q5_k$(Y);
                 }
@@ -5310,7 +5317,7 @@
                     Xe = Math.max(Fe, Je);
                 }
                 var Be = Xe, sr = Be - rr, hr = Pn(a), tr = Math.abs(hr) / (2 * _t(sr, 1e-8));
-                if (tr <= 0 || sr < tr * 7 || tr > u * .45)
+                if (tr <= 0 || sr < tr * 7 || tr > c * .45)
                     return null;
                 for (var lr = D(ce(ze, 10)), pr = ze.iterator_jk1svi_k$(); pr.hasNext_bitz1p_k$();) {
                     var fr = pr.next_20eer_k$(), dr = fr.x_1;
@@ -5324,11 +5331,11 @@
                         break e;
                     }
                     for (var kr = Mr.iterator_jk1svi_k$(); kr.hasNext_bitz1p_k$();) {
-                        var xr = kr.next_20eer_k$(), yr = xr.component1_7eebsc_k$(), Cr = xr.component2_7eebsb_k$(), zr;
-                        if (Cr - yr <= 1e-6)
+                        var yr = kr.next_20eer_k$(), xr = yr.component1_7eebsc_k$(), Cr = yr.component2_7eebsb_k$(), zr;
+                        if (Cr - xr <= 1e-6)
                             zr = !1;
                         else {
-                            var Nr = gh(ze, (yr + Cr) * .5), ar;
+                            var Nr = gh(ze, (xr + Cr) * .5), ar;
                             if (Nr.get_size_woubt6_k$() < 2 || (Nr.get_size_woubt6_k$() % 2 | 0) !== 0)
                                 ar = !0;
                             else {
@@ -5376,8 +5383,8 @@
                         break e;
                     }
                     for (var st = Jr.next_20eer_k$(), Xr = si(it, st), vt = Math.sqrt(Xr); Jr.hasNext_bitz1p_k$();) {
-                        var ut = Jr.next_20eer_k$(), kt = si(it, ut), Ct = Math.sqrt(kt), yt = vt;
-                        vt = Math.min(yt, Ct);
+                        var ut = Jr.next_20eer_k$(), kt = si(it, ut), Ct = Math.sqrt(kt), xt = vt;
+                        vt = Math.min(xt, Ct);
                     }
                     Kr = vt;
                 }
@@ -5398,7 +5405,7 @@
                     var qt = St, Wt = qt ?? 1 / 0, Ht = bt;
                     bt = Math.min(Ht, Wt);
                 }
-                var aa = bt, $a = 6 * E, pa = u * .16, Ka = Math.min($a, pa), Oa = aa * .24, wa = Math.min(Ka, Oa) * k, xt = u * .5, Vt = 3 * E, na = (tr + wa * 2) * 1.25, Aa = Math.max(Vt, na), ea = Math.min(xt, Aa) * m, va = sr / ea, qa = Math.ceil(va), zt = ye(Or(qa), 2, 480), Ja = zt + 1 | 0, ui = D(Ja), ua = 0;
+                var aa = bt, $a = 6 * E, pa = c * .16, Ka = Math.min($a, pa), Oa = aa * .24, wa = Math.min(Ka, Oa) * k, yt = c * .5, Vt = 3 * E, na = (tr + wa * 2) * 1.25, Aa = Math.max(Vt, na), ea = Math.min(yt, Aa) * y, va = sr / ea, qa = Math.ceil(va), zt = xe(Or(qa), 2, 480), Ja = zt + 1 | 0, ui = D(Ja), ua = 0;
                 if (ua < Ja)
                     do {
                         var En = ua;
@@ -5421,21 +5428,21 @@
                     do {
                         var Kt = Za;
                         Za = Za + 1 | 0;
-                        var Li = 0, ys = 0, Ma = ze.iterator_jk1svi_k$();
+                        var Li = 0, xs = 0, Ma = ze.iterator_jk1svi_k$();
                         e: for (; Ma.hasNext_bitz1p_k$();) {
                             var ln = Ma.next_20eer_k$();
                             if (ln.x_1 < It.get_c1px32_k$(Kt) || ln.x_1 > It.get_c1px32_k$(Kt + 1 | 0))
                                 continue e;
                             var za = (ln.x_1 - It.get_c1px32_k$(Kt)) / (It.get_c1px32_k$(Kt + 1 | 0) - It.get_c1px32_k$(Kt)), bs = Li, Qa = ia[Kt] * (1 - za) + ia[Kt + 1 | 0] * za - ln.y_1;
                             Li = Math.max(bs, Qa);
-                            var e = ys, r = ln.y_1 - $t[Kt] * (1 - za) - $t[Kt + 1 | 0] * za;
-                            ys = Math.max(e, r);
+                            var e = xs, r = ln.y_1 - $t[Kt] * (1 - za) - $t[Kt + 1 | 0] * za;
+                            xs = Math.max(e, r);
                         }
                         ia[Kt] = ia[Kt] - Li;
                         var v = Kt + 1 | 0;
-                        ia[v] = ia[v] - Li, $t[Kt] = $t[Kt] + ys;
+                        ia[v] = ia[v] - Li, $t[Kt] = $t[Kt] + xs;
                         var b = Kt + 1 | 0;
-                        $t[b] = $t[b] + ys;
+                        $t[b] = $t[b] + xs;
                     } while (Za < zt);
                 var j = ae(), q = 0, ie = It.get_size_woubt6_k$() - 1 | 0;
                 if (q <= ie)
@@ -5452,15 +5459,15 @@
                     do {
                         var ci = vn;
                         vn = vn + 1 | 0;
-                        var xa = h(ci, 2), un = xa + 2 | 0, Mn = un + 1 | 0, zn = xa + 1 | 0;
+                        var ya = h(ci, 2), un = ya + 2 | 0, Mn = un + 1 | 0, zn = ya + 1 | 0;
                         if ((ci % 2 | 0) === 0) {
-                            var cn = new ft(xa, un, Mn);
+                            var cn = new ft(ya, un, Mn);
                             ma.add_utx5q5_k$(cn);
-                            var di = new ft(xa, Mn, zn);
+                            var di = new ft(ya, Mn, zn);
                             ma.add_utx5q5_k$(di);
                         }
                         else {
-                            var Pi = new ft(xa, un, zn);
+                            var Pi = new ft(ya, un, zn);
                             ma.add_utx5q5_k$(Pi);
                             var Bn = new ft(un, Mn, zn);
                             ma.add_utx5q5_k$(Bn);
@@ -5508,7 +5515,7 @@
                 }
                 if (!ni(Dr(co)))
                     return null;
-                if (y) {
+                if (x) {
                     var zs = J_(kn), Ns = D(ce(zs, 10)), js = zs.first_1, Rs = zs.last_1;
                     if (js <= Rs)
                         do {
@@ -5521,26 +5528,26 @@
                     if (!l_(t, j, ma, Do, Lt(Ho)))
                         return null;
                 }
-                return new qn(new xn(j, ma), Dr(kn), te(), te());
+                return new qn(new yn(j, ma), Dr(kn), te(), te());
             }
             function o_(t, a) {
-                var _ = a.length / 2 | 0, u = D(_), k = 0;
+                var _ = a.length / 2 | 0, c = D(_), k = 0;
                 if (k < _)
                     do {
-                        var m = k;
+                        var y = k;
                         k = k + 1 | 0;
-                        var y = new Fr(a[h(m, 2)], a[h(m, 2) + 1 | 0]);
-                        u.add_utx5q5_k$(y);
+                        var x = new Fr(a[h(y, 2)], a[h(y, 2) + 1 | 0]);
+                        c.add_utx5q5_k$(x);
                     } while (k < _);
-                return u;
+                return c;
             }
-            function w1(t, a, _, u) {
-                var k = Ie(a), m = D(ce(k, 10)), y = k.first_1, E = k.last_1;
-                if (y <= E)
+            function w1(t, a, _, c) {
+                var k = Ie(a), y = D(ce(k, 10)), x = k.first_1, E = k.last_1;
+                if (x <= E)
                     do {
-                        var z = y;
-                        y = y + 1 | 0;
-                        for (var R = z, T = a.get_c1px32_k$(((R + a.get_size_woubt6_k$() | 0) - 1 | 0) % a.get_size_woubt6_k$() | 0), S = a.get_c1px32_k$(R), O = a.get_c1px32_k$((R + 1 | 0) % a.get_size_woubt6_k$() | 0), C = _t(Yr(T, S), 1e-8), L = _t(Yr(S, O), 1e-8), P = -(S.y_1 - T.y_1) / C - (O.y_1 - S.y_1) / L, Y = (S.x_1 - T.x_1) / C + (O.x_1 - S.x_1) / L, H = o(P, Y), F = _t(H, 1e-8), X = ae(), K = u.iterator_jk1svi_k$(); K.hasNext_bitz1p_k$();) {
+                        var N = x;
+                        x = x + 1 | 0;
+                        for (var R = N, T = a.get_c1px32_k$(((R + a.get_size_woubt6_k$() | 0) - 1 | 0) % a.get_size_woubt6_k$() | 0), S = a.get_c1px32_k$(R), O = a.get_c1px32_k$((R + 1 | 0) % a.get_size_woubt6_k$() | 0), C = _t(Yr(T, S), 1e-8), L = _t(Yr(S, O), 1e-8), P = -(S.y_1 - T.y_1) / C - (O.y_1 - S.y_1) / L, Y = (S.x_1 - T.x_1) / C + (O.x_1 - S.x_1) / L, H = o(P, Y), F = _t(H, 1e-8), X = ae(), K = c.iterator_jk1svi_k$(); K.hasNext_bitz1p_k$();) {
                             var ee = K.next_20eer_k$();
                             ee !== a && X.add_utx5q5_k$(ee);
                         }
@@ -5558,25 +5565,25 @@
                             U = he;
                         }
                         var ge = U, we = ge ?? 1 / 0, Ae = Math.min(C, L), $e = Math.min(Ae, we) * .3, be = da(_, -$e, $e), me = Ur(new Fr(S.x_1 + P / F * be, S.y_1 + Y / F * be));
-                        m.add_utx5q5_k$(me);
-                    } while (z !== E);
-                return m;
+                        y.add_utx5q5_k$(me);
+                    } while (N !== E);
+                return y;
             }
-            function uh(t, a, _, u, k, m, y) {
-                var E = m * u, z;
+            function uh(t, a, _, c, k, y, x) {
+                var E = y * c, N;
                 if (E > 1e-4) {
                     for (var R = D(ce(a, 10)), T = a.iterator_jk1svi_k$(); T.hasNext_bitz1p_k$();) {
                         var S = T.next_20eer_k$(), O = w1(rt, S, -E, Ar(a, k));
                         R.add_utx5q5_k$(O);
                     }
-                    z = R;
+                    N = R;
                 }
                 else
-                    z = a;
-                var C = z;
+                    N = a;
+                var C = N;
                 if (!ni(C))
                     return null;
-                var L = Ao(t, C, _, y), P;
+                var L = Ao(t, C, _, x), P;
                 if (L == null)
                     return null;
                 P = L;
@@ -5590,12 +5597,12 @@
                 var re = F;
                 return new qn(Y, re, te(), te());
             }
-            function m1(t, a, _, u, k, m) {
-                var y = Ia.build_hz8kn9_k$(a.interleaved_1, k, u, m), E;
-                if (y == null)
+            function m1(t, a, _, c, k, y) {
+                var x = Ia.build_hz8kn9_k$(a.interleaved_1, k, c, y), E;
+                if (x == null)
                     return null;
-                E = y;
-                for (var z = E, R = Ia.rowStaggered_et5rm9_k$(k), T = D(ce(z, 10)), S = z.iterator_jk1svi_k$(); S.hasNext_bitz1p_k$();) {
+                E = x;
+                for (var N = E, R = Ia.rowStaggered_et5rm9_k$(k), T = D(ce(N, 10)), S = N.iterator_jk1svi_k$(); S.hasNext_bitz1p_k$();) {
                     var O = S.next_20eer_k$(), C = Fs(O);
                     T.add_utx5q5_k$(C);
                 }
@@ -5603,14 +5610,14 @@
                 if (L == null)
                     return null;
                 P = L;
-                for (var Y = P, H = pn(Y.points_1), F = pn(Y.triangles_1), X = { _v: 0 }, K = D(ce(z, 10)), ee = z.iterator_jk1svi_k$(); ee.hasNext_bitz1p_k$();) {
+                for (var Y = P, H = pn(Y.points_1), F = pn(Y.triangles_1), X = { _v: 0 }, K = D(ce(N, 10)), ee = N.iterator_jk1svi_k$(); ee.hasNext_bitz1p_k$();) {
                     for (var U = ee.next_20eer_k$(), Z = 0, ne = Fs(U).get_size_woubt6_k$(), re = new Int32Array(ne); Z < ne;) {
                         var he = Z;
                         re[he] = X._v + he | 0, Z = Z + 1 | 0;
                     }
                     X._v = X._v + re.length | 0, K.add_utx5q5_k$(re);
                 }
-                for (var se = K, fe = D(ce(z, 10)), ue = 0, ke = z.iterator_jk1svi_k$(); ke.hasNext_bitz1p_k$();) {
+                for (var se = K, fe = D(ce(N, 10)), ue = 0, ke = N.iterator_jk1svi_k$(); ke.hasNext_bitz1p_k$();) {
                     var ge = ke.next_20eer_k$(), we = ue;
                     ue = we + 1 | 0;
                     var Ae = Ue(we), $e = Ie(ge), be = D(ce($e, 10)), me = $e.first_1, Re = $e.last_1;
@@ -5664,15 +5671,15 @@
                     Wr(lr, dr);
                 }
                 for (var ir = new _a(lr), Mr = Vo(ir), wr = ae(), mr = tr.iterator_jk1svi_k$(); mr.hasNext_bitz1p_k$();) {
-                    var kr = mr.next_20eer_k$(), xr = J_(kr), yr = D(ce(xr, 10)), Cr = xr.first_1, zr = xr.last_1;
+                    var kr = mr.next_20eer_k$(), yr = J_(kr), xr = D(ce(yr, 10)), Cr = yr.first_1, zr = yr.last_1;
                     if (Cr <= zr)
                         do {
                             var Nr = Cr;
                             Cr = Cr + 1 | 0;
                             var ar = Nr, Pr = ta(kr[ar], kr[(ar + 1 | 0) % kr.length | 0]);
-                            yr.add_utx5q5_k$(Pr);
+                            xr.add_utx5q5_k$(Pr);
                         } while (Nr !== zr);
-                    var jr = yr;
+                    var jr = xr;
                     Wr(wr, jr);
                 }
                 var Lr = Qo(wr), br;
@@ -5703,13 +5710,13 @@
                 else
                     Rr = te();
                 var Xr = Rr;
-                return new qn(new xn(H, F), tr, Xr, se);
+                return new qn(new yn(H, F), tr, Xr, se);
             }
-            function Ao(t, a, _, u) { var k; return _ instanceof On ? k = as(t, a, _.points_1, _.spacing_1, u, N, _.unit_1) : _ instanceof an ? k = ni(a) ? as(t, a, c_(t, a, _.parameters_1, _.spacing_1, _.unit_1), _.spacing_1, u, N, _.unit_1) : null : _ instanceof Gt ? k = Gr(t, a, _, u) : Br(), k; }
-            function Gr(t, a, _, u) {
+            function Ao(t, a, _, c) { var k; return _ instanceof On ? k = as(t, a, _.points_1, _.spacing_1, c, z, _.unit_1) : _ instanceof an ? k = ni(a) ? as(t, a, c_(t, a, _.parameters_1, _.spacing_1, _.unit_1), _.spacing_1, c, z, _.unit_1) : null : _ instanceof Gt ? k = Gr(t, a, _, c) : Br(), k; }
+            function Gr(t, a, _, c) {
                 if (!ni(a))
                     return null;
-                for (var k = Vr.layout_wrt6m0_k$(_.kind_1, a, _.spacing_1, _.options_1), m = _.options_1.edgeRatio_1, y = Math.ceil(m), E = Or(y) + 2 | 0, z = Math.max(4, E), R = ae(), T = a.iterator_jk1svi_k$(); T.hasNext_bitz1p_k$();) {
+                for (var k = Vr.layout_wrt6m0_k$(_.kind_1, a, _.spacing_1, _.options_1), y = _.options_1.edgeRatio_1, x = Math.ceil(y), E = Or(x) + 2 | 0, N = Math.max(4, E), R = ae(), T = a.iterator_jk1svi_k$(); T.hasNext_bitz1p_k$();) {
                     var S = T.next_20eer_k$(), O = Ie(S), C = D(ce(O, 10)), L = O.first_1, P = O.last_1;
                     if (L <= P)
                         do {
@@ -5723,7 +5730,7 @@
                 }
                 var K = f(R), ee = K.get_c1px32_k$(K.get_size_woubt6_k$() / 2 | 0);
                 if (k == null)
-                    return Gs(a, k, _, u);
+                    return Gs(a, k, _, c);
                 for (var U = 0, Z = a.iterator_jk1svi_k$(); Z.hasNext_bitz1p_k$();) {
                     var ne = Z.next_20eer_k$(), re = U;
                     U = re + ne.get_size_woubt6_k$() | 0;
@@ -5743,7 +5750,7 @@
                         Wr(Se, qe);
                     }
                     for (var ze = Se, He = D(ce(ze, 10)), Ye = ze.iterator_jk1svi_k$(); Ye.hasNext_bitz1p_k$();) {
-                        var _r = Ye.next_20eer_k$(), er = u && _r < he;
+                        var _r = Ye.next_20eer_k$(), er = c && _r < he;
                         He.add_utx5q5_k$(er);
                     }
                     var rr = Q_(He), Ve = ke.candidates_1, Xe = Ve, Je;
@@ -5759,31 +5766,31 @@
                     }
                     var hr = as(t, Te, Xe, ke.spacing_1, Je, rr, _.unit_1), tr;
                     if (hr == null)
-                        return Gs(a, k, _, u);
+                        return Gs(a, k, _, c);
                     tr = hr;
                     var lr = tr, pr = 0;
                     if (pr < 3)
                         e: do {
                             pr = pr + 1 | 0;
-                            var fr = lr, dr = ke.spacing_1 * .8660254037844386, ir = x1(t, fr, z, dr, ee, Pe(ze, he));
+                            var fr = lr, dr = ke.spacing_1 * .8660254037844386, ir = y1(t, fr, N, dr, ee, Pe(ze, he));
                             if (ir.isEmpty_y1axqb_k$())
                                 break e;
                             Ve = Ar(Ve, ir);
                             var Mr = Ve, wr;
                             r: {
                                 for (var mr = 0, kr = rr.length; mr < kr;) {
-                                    var xr = rr[mr];
-                                    if (mr = mr + 1 | 0, xr) {
+                                    var yr = rr[mr];
+                                    if (mr = mr + 1 | 0, yr) {
                                         wr = !0;
                                         break r;
                                     }
                                 }
                                 wr = !1;
                             }
-                            var yr = as(t, Te, Mr, ke.spacing_1, wr, rr, _.unit_1), Cr;
-                            if (yr == null)
+                            var xr = as(t, Te, Mr, ke.spacing_1, wr, rr, _.unit_1), Cr;
+                            if (xr == null)
                                 break e;
-                            Cr = yr, lr = Cr;
+                            Cr = xr, lr = Cr;
                         } while (pr < 3);
                     for (var zr = new Int32Array(lr.points_1.get_size_woubt6_k$()), Nr = 0, ar = ke.loops_1.iterator_jk1svi_k$(); ar.hasNext_bitz1p_k$();)
                         for (var Pr = ar.next_20eer_k$(), jr = 0, Lr = Pr.length; jr < Lr;) {
@@ -5814,8 +5821,8 @@
                         break e;
                     }
                     for (var kt = fe.iterator_jk1svi_k$(); kt.hasNext_bitz1p_k$();) {
-                        var Ct = kt.next_20eer_k$(), yt = ht(se.get_c1px32_k$(Ct.a_1), se.get_c1px32_k$(Ct.b_1), se.get_c1px32_k$(Ct.c_1));
-                        if (Math.abs(yt) <= 1e-8) {
+                        var Ct = kt.next_20eer_k$(), xt = ht(se.get_c1px32_k$(Ct.a_1), se.get_c1px32_k$(Ct.b_1), se.get_c1px32_k$(Ct.c_1));
+                        if (Math.abs(xt) <= 1e-8) {
                             vt = !0;
                             break e;
                         }
@@ -5823,7 +5830,7 @@
                     vt = !1;
                 }
                 if (vt)
-                    return Gs(a, k, _, u);
+                    return Gs(a, k, _, c);
                 for (var ct = 0, bt = Ps(), wt = a.iterator_jk1svi_k$(); wt.hasNext_bitz1p_k$();) {
                     var St = wt.next_20eer_k$(), mt = 0, Ot = St.get_size_woubt6_k$() - 1 | 0;
                     if (mt <= Ot)
@@ -5839,7 +5846,7 @@
                     var Dt = fa.next_20eer_k$(), Mt = Pt(Dt);
                     Wr(gt, Mt);
                 }
-                var qt = new yi(gt), Wt = Vo(qt), Ht, aa;
+                var qt = new xi(gt), Wt = Vo(qt), Ht, aa;
                 e: {
                     if (Wt.isEmpty_y1axqb_k$()) {
                         aa = !1;
@@ -5859,8 +5866,8 @@
                 else {
                     var wa;
                     e: {
-                        var xt;
-                        if (We(bt, ur) ? xt = bt.isEmpty_y1axqb_k$() : xt = !1, xt) {
+                        var yt;
+                        if (We(bt, ur) ? yt = bt.isEmpty_y1axqb_k$() : yt = !1, yt) {
                             wa = !1;
                             break e;
                         }
@@ -5875,34 +5882,34 @@
                     }
                     Ht = wa;
                 }
-                return Ht || ((se.get_size_woubt6_k$() - Wt.get_size_woubt6_k$() | 0) + fe.get_size_woubt6_k$() | 0) !== (2 - a.get_size_woubt6_k$() | 0) ? Gs(a, k, _, u) : new xn(se, fe);
+                return Ht || ((se.get_size_woubt6_k$() - Wt.get_size_woubt6_k$() | 0) + fe.get_size_woubt6_k$() | 0) !== (2 - a.get_size_woubt6_k$() | 0) ? Gs(a, k, _, c) : new yn(se, fe);
             }
-            function x1(t, a, _, u, k, m) {
-                for (var y = wn(), E = a.triangles_1.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();)
-                    for (var z = E.next_20eer_k$(), R = new Int32Array([z.a_1, z.b_1, z.c_1]), T = 0, S = R.length; T < S;) {
+            function y1(t, a, _, c, k, y) {
+                for (var x = wn(), E = a.triangles_1.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();)
+                    for (var N = E.next_20eer_k$(), R = new Int32Array([N.a_1, N.b_1, N.c_1]), T = 0, S = R.length; T < S;) {
                         var O = R[T];
                         T = T + 1 | 0;
-                        var C = y.get_wei43m_k$(O), L;
+                        var C = x.get_wei43m_k$(O), L;
                         if (C == null) {
                             var P = po();
-                            y.put_4fpzoq_k$(O, P), L = P;
+                            x.put_4fpzoq_k$(O, P), L = P;
                         }
                         else
                             L = C;
-                        var Y = L, H = jt([z.a_1, z.b_1, z.c_1]);
+                        var Y = L, H = jt([N.a_1, N.b_1, N.c_1]);
                         Wr(Y, H);
                     }
-                for (var F = ae(), X = y.get_entries_p20ztl_k$().iterator_jk1svi_k$(); X.hasNext_bitz1p_k$();) {
+                for (var F = ae(), X = x.get_entries_p20ztl_k$().iterator_jk1svi_k$(); X.hasNext_bitz1p_k$();) {
                     var K = X.next_20eer_k$(), ee;
                     e: {
                         var U = K.get_key_18j28a_k$(), Z = K.get_value_j01efc_k$();
-                        if (m(U)) {
+                        if (y(U)) {
                             ee = null;
                             break e;
                         }
                         for (var ne = ae(), re = Z.iterator_jk1svi_k$(); re.hasNext_bitz1p_k$();) {
                             var he = re.next_20eer_k$();
-                            m(he) && ne.add_utx5q5_k$(he);
+                            y(he) && ne.add_utx5q5_k$(he);
                         }
                         var se = ne;
                         if (se.get_size_woubt6_k$() <= _) {
@@ -5917,7 +5924,7 @@
                             var be = $e.next_20eer_k$(), me = Ae;
                             Ae = me + a.points_1.get_c1px32_k$(be).y_1;
                         }
-                        var Re = Ae, Oe = new Fr(we, Re / se.get_size_woubt6_k$()), Me = Yr(Oe, a.points_1.get_c1px32_k$(U)), Te = Me * .5, Ne = Math.min(u, Te);
+                        var Re = Ae, Oe = new Fr(we, Re / se.get_size_woubt6_k$()), Me = Yr(Oe, a.points_1.get_c1px32_k$(U)), Te = Me * .5, Ne = Math.min(c, Te);
                         if (Ne < k) {
                             ee = null;
                             break e;
@@ -5929,17 +5936,17 @@
                 }
                 return F;
             }
-            function y1(t, a) {
-                for (var _ = jn(a), u = 0, k = D(ce(a, 10)), m = a.iterator_jk1svi_k$(); m.hasNext_bitz1p_k$();) {
-                    var y = m.next_20eer_k$(), E = y.get_size_woubt6_k$(), z = D(E), R = 0;
+            function x1(t, a) {
+                for (var _ = jn(a), c = 0, k = D(ce(a, 10)), y = a.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
+                    var x = y.next_20eer_k$(), E = x.get_size_woubt6_k$(), N = D(E), R = 0;
                     if (R < E)
                         do {
                             var T = R;
                             R = R + 1 | 0;
-                            var S = u + T | 0;
-                            z.add_utx5q5_k$(S);
+                            var S = c + T | 0;
+                            N.add_utx5q5_k$(S);
                         } while (R < E);
-                    u = u + y.get_size_woubt6_k$() | 0, k.add_utx5q5_k$(z);
+                    c = c + x.get_size_woubt6_k$() | 0, k.add_utx5q5_k$(N);
                 }
                 for (var O = k, C = pn(Nn(O)), L = Ki(O, 1), P = z1(_), Y = new I(P), H = V_(L, Y).iterator_jk1svi_k$(); H.hasNext_bitz1p_k$();) {
                     var F = H.next_20eer_k$(), X;
@@ -6027,16 +6034,16 @@
                 }
                 return C;
             }
-            function b1(t, a, _, u) {
-                var k = a.length / 2 | 0, m = D(k), y = 0;
-                if (y < k)
+            function b1(t, a, _, c) {
+                var k = a.length / 2 | 0, y = D(k), x = 0;
+                if (x < k)
                     do {
-                        var E = y;
-                        y = y + 1 | 0;
-                        var z = new Fr(a[h(E, 2)], a[h(E, 2) + 1 | 0]);
-                        m.add_utx5q5_k$(z);
-                    } while (y < k);
-                var R = m, T = 0;
+                        var E = x;
+                        x = x + 1 | 0;
+                        var N = new Fr(a[h(E, 2)], a[h(E, 2) + 1 | 0]);
+                        y.add_utx5q5_k$(N);
+                    } while (x < k);
+                var R = y, T = 0;
                 if (T < 2)
                     do
                         T = T + 1 | 0, R = I1(rt, R);
@@ -6044,7 +6051,7 @@
                 for (var S = new Float64Array([1, .55, .25, 0]), O = 0, C = S.length; O < C;) {
                     var L = S[O];
                     O = O + 1 | 0;
-                    var P = Bs(t, R, _, L, u), Y = Ie(P), H;
+                    var P = Bs(t, R, _, L, c), Y = Ie(P), H;
                     e: {
                         var F;
                         if (We(Y, ur) ? F = Y.isEmpty_y1axqb_k$() : F = !1, F) {
@@ -6073,32 +6080,32 @@
             function I1(t, a) {
                 if (a.get_size_woubt6_k$() < 3)
                     return a;
-                var _ = a.get_size_woubt6_k$(), u = D(_), k = 0;
+                var _ = a.get_size_woubt6_k$(), c = D(_), k = 0;
                 if (k < _)
                     do {
-                        var m = k;
+                        var y = k;
                         k = k + 1 | 0;
-                        var y = a.get_c1px32_k$(((m - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0), E = a.get_c1px32_k$(m), z = a.get_c1px32_k$((m + 1 | 0) % a.get_size_woubt6_k$() | 0), R = E.x_1 - y.x_1, T = E.y_1 - y.y_1, S = z.x_1 - E.x_1, O = z.y_1 - E.y_1, C = o(R, T), L = _t(C, 1e-8), P = o(S, O), Y = _t(P, 1e-8), H = da((R * S + T * O) / (L * Y), -1, 1), F = Math.acos(H) / 3.141592653589793, X = (y.x_1 + E.x_1 * 2 + z.x_1) * .25, K = (y.y_1 + E.y_1 * 2 + z.y_1) * .25, ee = X - E.x_1, U = K - E.y_1, Z = o(ee, U), ne = .55 * (1 - F * .62), re;
+                        var x = a.get_c1px32_k$(((y - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0), E = a.get_c1px32_k$(y), N = a.get_c1px32_k$((y + 1 | 0) % a.get_size_woubt6_k$() | 0), R = E.x_1 - x.x_1, T = E.y_1 - x.y_1, S = N.x_1 - E.x_1, O = N.y_1 - E.y_1, C = o(R, T), L = _t(C, 1e-8), P = o(S, O), Y = _t(P, 1e-8), H = da((R * S + T * O) / (L * Y), -1, 1), F = Math.acos(H) / 3.141592653589793, X = (x.x_1 + E.x_1 * 2 + N.x_1) * .25, K = (x.y_1 + E.y_1 * 2 + N.y_1) * .25, ee = X - E.x_1, U = K - E.y_1, Z = o(ee, U), ne = .55 * (1 - F * .62), re;
                         Z > ne && Z > 1e-8 ? re = ne / Z : re = 1;
                         var he = re, se = new Fr(E.x_1 + ee * he, E.y_1 + U * he);
-                        u.add_utx5q5_k$(se);
+                        c.add_utx5q5_k$(se);
                     } while (k < _);
-                return u;
+                return c;
             }
-            function Bs(t, a, _, u, k) {
+            function Bs(t, a, _, c, k) {
                 if (a.get_size_woubt6_k$() < 3)
                     return te();
-                var m = a.get_size_woubt6_k$(), y = D(m), E = 0;
-                if (E < m)
+                var y = a.get_size_woubt6_k$(), x = D(y), E = 0;
+                if (E < y)
                     do {
-                        var z = E;
+                        var N = E;
                         E = E + 1 | 0;
-                        var R = a.get_c1px32_k$(((z - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0), T = a.get_c1px32_k$((z + 1 | 0) % a.get_size_woubt6_k$() | 0), S = T.x_1 - R.x_1, O = T.y_1 - R.y_1, C = o(S, O), L = _t(C, 1e-8), P = new Fr((T.x_1 - R.x_1) / L, (T.y_1 - R.y_1) / L);
-                        y.add_utx5q5_k$(P);
-                    } while (E < m);
-                for (var Y = y, H = 0, F = a.get_size_woubt6_k$(), X = new Float64Array(F); H < F;) {
+                        var R = a.get_c1px32_k$(((N - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0), T = a.get_c1px32_k$((N + 1 | 0) % a.get_size_woubt6_k$() | 0), S = T.x_1 - R.x_1, O = T.y_1 - R.y_1, C = o(S, O), L = _t(C, 1e-8), P = new Fr((T.x_1 - R.x_1) / L, (T.y_1 - R.y_1) / L);
+                        x.add_utx5q5_k$(P);
+                    } while (E < y);
+                for (var Y = x, H = 0, F = a.get_size_woubt6_k$(), X = new Float64Array(F); H < F;) {
                     var K = H, ee = a.get_c1px32_k$(((K - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0), U = a.get_c1px32_k$(K), Z = a.get_c1px32_k$((K + 1 | 0) % a.get_size_woubt6_k$() | 0), ne = U.x_1 - ee.x_1, re = U.y_1 - ee.y_1, he = Z.x_1 - U.x_1, se = Z.y_1 - U.y_1, fe = o(ne, re), ue = _t(fe, 1e-8), ke = o(he, se), ge = _t(ke, 1e-8), we = da((ne * he + re * se) / (ue * ge), -1, 1), Ae = Math.acos(we), $e = Ae / 3.141592653589793;
-                    X[K] = Math.min(ue, ge) * .24 * (1 - $e * .8) * u, H = H + 1 | 0;
+                    X[K] = Math.min(ue, ge) * .24 * (1 - $e * .8) * c, H = H + 1 | 0;
                 }
                 for (var be = X, me = 10 * k, Re = 3.5 * k, Oe = _ * .14, Me = Math.max(Re, Oe), Te = Math.min(me, Me), Ne = 0, Se = a.get_size_woubt6_k$(), nr = new Float64Array(Se); Ne < Se;) {
                     var Le = Ne;
@@ -6116,24 +6123,24 @@
                         var Fe = (Je + 1 | 0) % a.get_size_woubt6_k$() | 0, Be = a.get_c1px32_k$(Fe).x_1 - a.get_c1px32_k$(Je).x_1, sr = a.get_c1px32_k$(Fe).y_1 - a.get_c1px32_k$(Je).y_1, hr = o(Be, sr), tr = be[Je], lr = hr / 3, pr = Math.min(tr, lr), fr = be[Fe], dr = hr / 3, ir = Math.min(fr, dr), Mr = er[Je] ? ss(a.get_c1px32_k$(Je), a.get_c1px32_k$(Fe)) : Y.get_c1px32_k$(Je), wr = er[Fe] ? ss(a.get_c1px32_k$(Je), a.get_c1px32_k$(Fe)) : Y.get_c1px32_k$(Fe), mr = new ts(a.get_c1px32_k$(Je), new Fr(a.get_c1px32_k$(Je).x_1 + Mr.x_1 * pr, a.get_c1px32_k$(Je).y_1 + Mr.y_1 * pr), new Fr(a.get_c1px32_k$(Fe).x_1 - wr.x_1 * ir, a.get_c1px32_k$(Fe).y_1 - wr.y_1 * ir), a.get_c1px32_k$(Fe));
                         Ve.add_utx5q5_k$(mr);
                     } while (Xe < rr);
-                for (var kr = Ve, xr = ae(), yr = new Int32Array(kr.get_size_woubt6_k$()), Cr = kr.iterator_jk1svi_k$(), zr = 0; Cr.hasNext_bitz1p_k$();) {
+                for (var kr = Ve, yr = ae(), xr = new Int32Array(kr.get_size_woubt6_k$()), Cr = kr.iterator_jk1svi_k$(), zr = 0; Cr.hasNext_bitz1p_k$();) {
                     var Nr = zr;
                     zr = zr + 1 | 0;
                     var ar = Cr.next_20eer_k$();
-                    yr[Nr] = xr.get_size_woubt6_k$();
-                    var Pr = Yr(ar.p0__1, ar.c1__1) + Yr(ar.c1__1, ar.c2__1) + Yr(ar.c2__1, ar.p1__1), jr = 1.25 * k, Lr = 3 * k, br = _ * .08, nt = Math.min(Lr, br), gr = Math.max(jr, nt), et = Pr / gr, Er = Math.ceil(et), Rr = ye(Or(Er), 6, 128), it = 0;
+                    xr[Nr] = yr.get_size_woubt6_k$();
+                    var Pr = Yr(ar.p0__1, ar.c1__1) + Yr(ar.c1__1, ar.c2__1) + Yr(ar.c2__1, ar.p1__1), jr = 1.25 * k, Lr = 3 * k, br = _ * .08, nt = Math.min(Lr, br), gr = Math.max(jr, nt), et = Pr / gr, Er = Math.ceil(et), Rr = xe(Or(Er), 6, 128), it = 0;
                     if (it < Rr)
                         do {
                             var Kr = it;
                             it = it + 1 | 0;
                             var Jr = d_(t, ar, Kr / Rr);
-                            xr.add_utx5q5_k$(Jr);
+                            yr.add_utx5q5_k$(Jr);
                         } while (it < Rr);
                 }
-                if (xr.get_size_woubt6_k$() < 3)
+                if (yr.get_size_woubt6_k$() < 3)
                     return te();
-                for (var st = 0, Xr = xr.get_size_woubt6_k$(), vt = new Float64Array(Xr); st < Xr;) {
-                    var ut = st, kt = xr.get_c1px32_k$(((ut - 1 | 0) + xr.get_size_woubt6_k$() | 0) % xr.get_size_woubt6_k$() | 0), Ct = xr.get_c1px32_k$(ut), yt = xr.get_c1px32_k$((ut + 1 | 0) % xr.get_size_woubt6_k$() | 0), ct = Ct.x_1 - kt.x_1, bt = Ct.y_1 - kt.y_1, wt = yt.x_1 - Ct.x_1, St = yt.y_1 - Ct.y_1, mt = o(ct, bt), Ot = _t(mt, 1e-8), At = o(wt, St), Tt = _t(At, 1e-8), gt = da((ct * wt + bt * St) / (Ot * Tt), -1, 1), fa = Math.acos(gt), Dt = (Ot + Tt) * .5, Mt = fa / Dt, qt;
+                for (var st = 0, Xr = yr.get_size_woubt6_k$(), vt = new Float64Array(Xr); st < Xr;) {
+                    var ut = st, kt = yr.get_c1px32_k$(((ut - 1 | 0) + yr.get_size_woubt6_k$() | 0) % yr.get_size_woubt6_k$() | 0), Ct = yr.get_c1px32_k$(ut), xt = yr.get_c1px32_k$((ut + 1 | 0) % yr.get_size_woubt6_k$() | 0), ct = Ct.x_1 - kt.x_1, bt = Ct.y_1 - kt.y_1, wt = xt.x_1 - Ct.x_1, St = xt.y_1 - Ct.y_1, mt = o(ct, bt), Ot = _t(mt, 1e-8), At = o(wt, St), Tt = _t(At, 1e-8), gt = da((ct * wt + bt * St) / (Ot * Tt), -1, 1), fa = Math.acos(gt), Dt = (Ot + Tt) * .5, Mt = fa / Dt, qt;
                     if (Mt <= 1e-7)
                         qt = _;
                     else {
@@ -6143,45 +6150,45 @@
                     var Ht = qt, aa = 3.5 * k, $a = _ / 12, pa = Math.max(aa, $a), Ka = da(Ht, pa, _);
                     vt[ut] = da(_ / Ka, 1, 12), st = st + 1 | 0;
                 }
-                var Oa = vt, wa = new Float64Array(xr.get_size_woubt6_k$() + 1 | 0), xt = 0, Vt = xr.get_size_woubt6_k$() - 1 | 0;
-                if (xt <= Vt)
+                var Oa = vt, wa = new Float64Array(yr.get_size_woubt6_k$() + 1 | 0), yt = 0, Vt = yr.get_size_woubt6_k$() - 1 | 0;
+                if (yt <= Vt)
                     do {
-                        var na = xt;
-                        xt = xt + 1 | 0;
-                        var Aa = (na + 1 | 0) % xr.get_size_woubt6_k$() | 0, ea = (Oa[na] + Oa[Aa]) * .5;
-                        wa[na + 1 | 0] = wa[na] + Yr(xr.get_c1px32_k$(na), xr.get_c1px32_k$(Aa)) * ea;
-                    } while (xt <= Vt);
+                        var na = yt;
+                        yt = yt + 1 | 0;
+                        var Aa = (na + 1 | 0) % yr.get_size_woubt6_k$() | 0, ea = (Oa[na] + Oa[Aa]) * .5;
+                        wa[na + 1 | 0] = wa[na] + Yr(yr.get_c1px32_k$(na), yr.get_c1px32_k$(Aa)) * ea;
+                    } while (yt <= Vt);
                 var va = Da([0]), qa = 0, zt = a.get_size_woubt6_k$() - 1 | 0;
                 if (qa <= zt)
                     do {
                         var Ja = qa;
-                        qa = qa + 1 | 0, qe[Ja] >= .7 && va.plusAssign_b6hx6c_k$(yr[Ja]);
+                        qa = qa + 1 | 0, qe[Ja] >= .7 && va.plusAssign_b6hx6c_k$(xr[Ja]);
                     } while (qa <= zt);
-                return __(t, xr, wa, va.toList_edfyo7_k$(), _);
+                return __(t, yr, wa, va.toList_edfyo7_k$(), _);
             }
-            function ch(t, a, _, u) {
-                for (var k = _, m = 0, y = 0; m < u && y < (a.get_size_woubt6_k$() - 1 | 0);) {
+            function ch(t, a, _, c) {
+                for (var k = _, y = 0, x = 0; y < c && x < (a.get_size_woubt6_k$() - 1 | 0);) {
                     var E = ((k - 1 | 0) + a.get_size_woubt6_k$() | 0) % a.get_size_woubt6_k$() | 0;
-                    m = m + Yr(a.get_c1px32_k$(k), a.get_c1px32_k$(E)), k = E, y = y + 1 | 0;
+                    y = y + Yr(a.get_c1px32_k$(k), a.get_c1px32_k$(E)), k = E, x = x + 1 | 0;
                 }
-                var z = _, R = 0;
-                for (y = 0; R < u && y < (a.get_size_woubt6_k$() - 1 | 0);) {
-                    var T = (z + 1 | 0) % a.get_size_woubt6_k$() | 0;
-                    R = R + Yr(a.get_c1px32_k$(z), a.get_c1px32_k$(T)), z = T, y = y + 1 | 0;
+                var N = _, R = 0;
+                for (x = 0; R < c && x < (a.get_size_woubt6_k$() - 1 | 0);) {
+                    var T = (N + 1 | 0) % a.get_size_woubt6_k$() | 0;
+                    R = R + Yr(a.get_c1px32_k$(N), a.get_c1px32_k$(T)), N = T, x = x + 1 | 0;
                 }
-                var S = a.get_c1px32_k$(_), O = S.x_1 - a.get_c1px32_k$(k).x_1, C = S.y_1 - a.get_c1px32_k$(k).y_1, L = a.get_c1px32_k$(z).x_1 - S.x_1, P = a.get_c1px32_k$(z).y_1 - S.y_1, Y = o(O, C), H = _t(Y, 1e-8), F = o(L, P), X = _t(F, 1e-8), K = da((O * L + C * P) / (H * X), -1, 1);
+                var S = a.get_c1px32_k$(_), O = S.x_1 - a.get_c1px32_k$(k).x_1, C = S.y_1 - a.get_c1px32_k$(k).y_1, L = a.get_c1px32_k$(N).x_1 - S.x_1, P = a.get_c1px32_k$(N).y_1 - S.y_1, Y = o(O, C), H = _t(Y, 1e-8), F = o(L, P), X = _t(F, 1e-8), K = da((O * L + C * P) / (H * X), -1, 1);
                 return Math.acos(K);
             }
-            function __(t, a, _, u, k) {
-                var m = e_(_);
-                if (m <= 1e-8)
+            function __(t, a, _, c, k) {
+                var y = e_(_);
+                if (y <= 1e-8)
                     return te();
-                var y = ae(), E = 0, z = 0, R = u.get_size_woubt6_k$() - 1 | 0;
-                if (z <= R)
+                var x = ae(), E = 0, N = 0, R = c.get_size_woubt6_k$() - 1 | 0;
+                if (N <= R)
                     do {
-                        var T = z;
-                        z = z + 1 | 0;
-                        var S = u.get_c1px32_k$(T), O = u.get_c1px32_k$((T + 1 | 0) % u.get_size_woubt6_k$() | 0), C = _[S], L = O > S ? _[O] : m + _[O], P = _t(L - C, 1e-8), Y = P / k, H = Math.ceil(Y), F = Ge(Or(H), u.get_size_woubt6_k$() === 1 ? 3 : 1);
+                        var T = N;
+                        N = N + 1 | 0;
+                        var S = c.get_c1px32_k$(T), O = c.get_c1px32_k$((T + 1 | 0) % c.get_size_woubt6_k$() | 0), C = _[S], L = O > S ? _[O] : y + _[O], P = _t(L - C, 1e-8), Y = P / k, H = Math.ceil(Y), F = Ge(Or(H), c.get_size_woubt6_k$() === 1 ? 3 : 1);
                         E = E + F | 0;
                         var X = 0, K = h(F, 2);
                         if (X < K)
@@ -6189,30 +6196,30 @@
                                 var ee = X;
                                 X = X + 1 | 0;
                                 var U = C + P * ee / h(F, 2), Z = E1(t, a, _, U);
-                                y.add_utx5q5_k$(Z);
+                                x.add_utx5q5_k$(Z);
                             } while (X < K);
-                    } while (z <= R);
-                if (E > 480 && u.get_size_woubt6_k$() < 480) {
+                    } while (N <= R);
+                if (E > 480 && c.get_size_woubt6_k$() < 480) {
                     var ne = E / 480, re = Math.max(1.1, ne);
-                    return __(t, a, _, u, k * re);
+                    return __(t, a, _, c, k * re);
                 }
-                return y;
+                return x;
             }
-            function E1(t, a, _, u) {
-                for (var k = e_(_), m = (u % k + k) % k, y = 0, E = a.get_size_woubt6_k$() - 1 | 0; y < E;) {
-                    var z = ((y + E | 0) + 1 | 0) >>> 1 | 0;
-                    _[z] <= m ? y = z : E = z - 1 | 0;
+            function E1(t, a, _, c) {
+                for (var k = e_(_), y = (c % k + k) % k, x = 0, E = a.get_size_woubt6_k$() - 1 | 0; x < E;) {
+                    var N = ((x + E | 0) + 1 | 0) >>> 1 | 0;
+                    _[N] <= y ? x = N : E = N - 1 | 0;
                 }
-                var R = (y + 1 | 0) % a.get_size_woubt6_k$() | 0, T = _t(_[y + 1 | 0] - _[y], 1e-8);
-                return Rt(a.get_c1px32_k$(y), a.get_c1px32_k$(R), (m - _[y]) / T);
+                var R = (x + 1 | 0) % a.get_size_woubt6_k$() | 0, T = _t(_[x + 1 | 0] - _[x], 1e-8);
+                return Rt(a.get_c1px32_k$(x), a.get_c1px32_k$(R), (y - _[x]) / T);
             }
-            function as(t, a, _, u, k, m, y) {
-                if (m = m === N ? null : m, y = y === N ? 1 : y, !ni(a))
+            function as(t, a, _, c, k, y, x) {
+                if (y = y === z ? null : y, x = x === z ? 1 : x, !ni(a))
                     return null;
-                var E = pn(jn(a)), z = y1(t, a), R;
-                if (z == null)
+                var E = pn(jn(a)), N = x1(t, a), R;
+                if (N == null)
                     return null;
-                R = z;
+                R = N;
                 for (var T = R, S = D(ce(T, 10)), O = T.iterator_jk1svi_k$(); O.hasNext_bitz1p_k$();) {
                     var C = O.next_20eer_k$(), L = E.get_c1px32_k$(C);
                     S.add_utx5q5_k$(L);
@@ -6254,7 +6261,7 @@
                             }
                             for (var Oe = a.iterator_jk1svi_k$(); Oe.hasNext_bitz1p_k$();) {
                                 var Me = Oe.next_20eer_k$();
-                                if (!(si($e, Me) > y * y)) {
+                                if (!(si($e, Me) > x * x)) {
                                     me = !1;
                                     break e;
                                 }
@@ -6271,14 +6278,14 @@
                     var Se = Ne.next_20eer_k$(), nr = Te;
                     Te = nr + Se.get_size_woubt6_k$() | 0;
                 }
-                var Le = Te, qe = ti(Le, m);
+                var Le = Te, qe = ti(Le, y);
                 Tr(t, E, ne, he, qe, k);
                 var ze = 512, He = 0;
                 if (He < 4)
                     e: do {
                         if (He = He + 1 | 0, ze <= 0)
                             break e;
-                        var Ye = h_(t, E, ne, he, u, ze);
+                        var Ye = h_(t, E, ne, he, c, ze);
                         if (Ye === 0)
                             break e;
                         ze = ze - Ye | 0, Tr(t, E, ne, he, qe, k);
@@ -6332,14 +6339,14 @@
                     }
                     lr = Mr;
                 }
-                return lr || ((E.get_size_woubt6_k$() - tr.get_size_woubt6_k$() | 0) + ne.get_size_woubt6_k$() | 0) !== (2 - a.get_size_woubt6_k$() | 0) ? null : new xn(E, ne);
+                return lr || ((E.get_size_woubt6_k$() - tr.get_size_woubt6_k$() | 0) + ne.get_size_woubt6_k$() | 0) !== (2 - a.get_size_woubt6_k$() | 0) ? null : new yn(E, ne);
             }
-            function h_(t, a, _, u, k, m) {
-                if (m <= 0)
+            function h_(t, a, _, c, k, y) {
+                if (y <= 0)
                     return 0;
-                var y = k * k * 1.72 * 1.72, E = 0;
-                e: for (; E < m;) {
-                    var z = oa(_), R = ot(z, nn), T = rn(en(R, j1(u))), S;
+                var x = k * k * 1.72 * 1.72, E = 0;
+                e: for (; E < y;) {
+                    var N = oa(_), R = ot(N, nn), T = rn(en(R, j1(c))), S;
                     r: {
                         var O = T.iterator_jk1svi_k$();
                         if (!O.hasNext_bitz1p_k$()) {
@@ -6363,7 +6370,7 @@
                         break e;
                     X = F;
                     var K = X, ee = Et(a.get_c1px32_k$(K.low_1), a.get_c1px32_k$(K.high_1));
-                    if (ee <= y)
+                    if (ee <= x)
                         break e;
                     var U = Rt(a.get_c1px32_k$(K.low_1), a.get_c1px32_k$(K.high_1), .5);
                     if (!ka(t, U, a, _))
@@ -6372,13 +6379,13 @@
                 }
                 return E;
             }
-            function l_(t, a, _, u, k) {
+            function l_(t, a, _, c, k) {
                 for (;;) {
-                    var m = oa(_), y = ot(m, $h), E;
+                    var y = oa(_), x = ot(y, $h), E;
                     e: {
-                        for (var z = y.iterator_jk1svi_k$(); z.hasNext_bitz1p_k$();) {
-                            var R = z.next_20eer_k$();
-                            if (k(R.low_1) && k(R.high_1) && !u.contains_aljjnj_k$(R)) {
+                        for (var N = x.iterator_jk1svi_k$(); N.hasNext_bitz1p_k$();) {
+                            var R = N.next_20eer_k$();
+                            if (k(R.low_1) && k(R.high_1) && !c.contains_aljjnj_k$(R)) {
                                 E = R;
                                 break e;
                             }
@@ -6394,38 +6401,38 @@
                         return !1;
                 }
             }
-            function ra(t, a, _, u) {
-                var k = Ur(Rt(_.get_c1px32_k$(a.low_1), _.get_c1px32_k$(a.high_1), .5)), m;
+            function ra(t, a, _, c) {
+                var k = Ur(Rt(_.get_c1px32_k$(a.low_1), _.get_c1px32_k$(a.high_1), .5)), y;
                 e: {
-                    var y;
-                    if (We(_, ur) ? y = _.isEmpty_y1axqb_k$() : y = !1, y) {
-                        m = !1;
+                    var x;
+                    if (We(_, ur) ? x = _.isEmpty_y1axqb_k$() : x = !1, x) {
+                        y = !1;
                         break e;
                     }
                     for (var E = _.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                        var z = E.next_20eer_k$();
-                        if (Et(z, k) < 1e-8) {
-                            m = !0;
+                        var N = E.next_20eer_k$();
+                        if (Et(N, k) < 1e-8) {
+                            y = !0;
                             break e;
                         }
                     }
-                    m = !1;
+                    y = !1;
                 }
-                if (m)
+                if (y)
                     return !1;
-                var R = Ie(u), T = ae(), S = R.first_1, O = R.last_1;
+                var R = Ie(c), T = ae(), S = R.first_1, O = R.last_1;
                 if (S <= O)
                     do {
                         var C = S;
                         S = S + 1 | 0;
                         var L = C;
-                        Pt(u.get_c1px32_k$(L)).contains_aljjnj_k$(a) && T.add_utx5q5_k$(C);
+                        Pt(c.get_c1px32_k$(L)).contains_aljjnj_k$(a) && T.add_utx5q5_k$(C);
                     } while (C !== O);
                 var P = T;
                 if (P.isEmpty_y1axqb_k$())
                     return !1;
                 for (var Y = _.get_size_woubt6_k$(), H = ae(), F = P.iterator_jk1svi_k$(); F.hasNext_bitz1p_k$();) {
-                    var X = F.next_20eer_k$(), K = Dn(u.get_c1px32_k$(X), a), ee = jt([new ft(a.low_1, Y, K), new ft(Y, a.high_1, K)]);
+                    var X = F.next_20eer_k$(), K = Dn(c.get_c1px32_k$(X), a), ee = jt([new ft(a.low_1, Y, K), new ft(Y, a.high_1, K)]);
                     Wr(H, ee);
                 }
                 var U = H;
@@ -6450,33 +6457,33 @@
                     return _.removeAt_6niowx_k$(Y), !1;
                 for (var fe = Pa(P).iterator_jk1svi_k$(); fe.hasNext_bitz1p_k$();) {
                     var ue = fe.next_20eer_k$();
-                    u.removeAt_6niowx_k$(ue);
+                    c.removeAt_6niowx_k$(ue);
                 }
-                return Wr(u, U), !0;
+                return Wr(c, U), !0;
             }
             function at(t, a) {
                 if (a.get_size_woubt6_k$() < 3)
                     return null;
-                var _ = Pn(a) >= 0 ? 1 : -1, u = k1(Ie(a)), k = ae(), m = h(a.get_size_woubt6_k$(), a.get_size_woubt6_k$()), y = 0;
+                var _ = Pn(a) >= 0 ? 1 : -1, c = k1(Ie(a)), k = ae(), y = h(a.get_size_woubt6_k$(), a.get_size_woubt6_k$()), x = 0;
                 e: for (;;) {
                     var E;
-                    if (u.get_size_woubt6_k$() > 3) {
-                        var z = m;
-                        m = z - 1 | 0, E = z > 0;
+                    if (c.get_size_woubt6_k$() > 3) {
+                        var N = y;
+                        y = N - 1 | 0, E = N > 0;
                     }
                     else
                         E = !1;
                     if (!E)
                         break e;
-                    var R = !1, T = 0, S = u.get_size_woubt6_k$() - 1 | 0;
+                    var R = !1, T = 0, S = c.get_size_woubt6_k$() - 1 | 0;
                     if (T <= S)
                         r: do {
                             var O = T;
                             T = T + 1 | 0;
-                            var C = (y + O | 0) % u.get_size_woubt6_k$() | 0, L = u.get_c1px32_k$(((C - 1 | 0) + u.get_size_woubt6_k$() | 0) % u.get_size_woubt6_k$() | 0), P = u.get_c1px32_k$(C), Y = u.get_c1px32_k$((C + 1 | 0) % u.get_size_woubt6_k$() | 0);
+                            var C = (x + O | 0) % c.get_size_woubt6_k$() | 0, L = c.get_c1px32_k$(((C - 1 | 0) + c.get_size_woubt6_k$() | 0) % c.get_size_woubt6_k$() | 0), P = c.get_c1px32_k$(C), Y = c.get_c1px32_k$((C + 1 | 0) % c.get_size_woubt6_k$() | 0);
                             if (ht(a.get_c1px32_k$(L), a.get_c1px32_k$(P), a.get_c1px32_k$(Y)) * _ <= 1e-8)
                                 continue r;
-                            var H = !1, F = u.iterator_jk1svi_k$();
+                            var H = !1, F = c.iterator_jk1svi_k$();
                             t: for (; F.hasNext_bitz1p_k$();) {
                                 var X = F.next_20eer_k$();
                                 if (a.get_c1px32_k$(X).equals(a.get_c1px32_k$(L)) || a.get_c1px32_k$(X).equals(a.get_c1px32_k$(P)) || a.get_c1px32_k$(X).equals(a.get_c1px32_k$(Y)))
@@ -6489,48 +6496,48 @@
                             if (H)
                                 continue r;
                             var K = new ft(L, P, Y);
-                            k.add_utx5q5_k$(K), u.removeAt_6niowx_k$(C), y = ((C - 1 | 0) + u.get_size_woubt6_k$() | 0) % u.get_size_woubt6_k$() | 0, R = !0;
+                            k.add_utx5q5_k$(K), c.removeAt_6niowx_k$(C), x = ((C - 1 | 0) + c.get_size_woubt6_k$() | 0) % c.get_size_woubt6_k$() | 0, R = !0;
                             break r;
                         } while (T <= S);
                     if (!R)
                         return null;
                 }
                 var ee;
-                if (u.get_size_woubt6_k$() === 3) {
-                    var U = ht(a.get_c1px32_k$(u.get_c1px32_k$(0)), a.get_c1px32_k$(u.get_c1px32_k$(1)), a.get_c1px32_k$(u.get_c1px32_k$(2)));
+                if (c.get_size_woubt6_k$() === 3) {
+                    var U = ht(a.get_c1px32_k$(c.get_c1px32_k$(0)), a.get_c1px32_k$(c.get_c1px32_k$(1)), a.get_c1px32_k$(c.get_c1px32_k$(2)));
                     ee = Math.abs(U) > 1e-8;
                 }
                 else
                     ee = !1;
                 if (ee) {
-                    var Z = new ft(u.get_c1px32_k$(0), u.get_c1px32_k$(1), u.get_c1px32_k$(2));
+                    var Z = new ft(c.get_c1px32_k$(0), c.get_c1px32_k$(1), c.get_c1px32_k$(2));
                     k.add_utx5q5_k$(Z);
                 }
                 var ne;
                 return k.isEmpty_y1axqb_k$() ? ne = null : ne = k, ne;
             }
-            function ka(t, a, _, u) {
-                var k = Ur(a), m;
+            function ka(t, a, _, c) {
+                var k = Ur(a), y;
                 e: {
-                    var y;
-                    if (We(_, ur) ? y = _.isEmpty_y1axqb_k$() : y = !1, y) {
-                        m = !1;
+                    var x;
+                    if (We(_, ur) ? x = _.isEmpty_y1axqb_k$() : x = !1, x) {
+                        y = !1;
                         break e;
                     }
                     for (var E = _.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                        var z = E.next_20eer_k$();
-                        if (Et(z, k) < 1e-8) {
-                            m = !0;
+                        var N = E.next_20eer_k$();
+                        if (Et(N, k) < 1e-8) {
+                            y = !0;
                             break e;
                         }
                     }
-                    m = !1;
+                    y = !1;
                 }
-                if (m)
+                if (y)
                     return !1;
                 var R;
                 e: {
-                    for (var T = 0, S = u.iterator_jk1svi_k$(); S.hasNext_bitz1p_k$();) {
+                    for (var T = 0, S = c.iterator_jk1svi_k$(); S.hasNext_bitz1p_k$();) {
                         var O = S.next_20eer_k$();
                         if (I_(k, _.get_c1px32_k$(O.a_1), _.get_c1px32_k$(O.b_1), _.get_c1px32_k$(O.c_1))) {
                             R = T;
@@ -6543,7 +6550,7 @@
                 var C = R;
                 if (C < 0)
                     return !1;
-                var L = u.get_c1px32_k$(C), P = Pt(L), Y;
+                var L = c.get_c1px32_k$(C), P = Pt(L), Y;
                 e: {
                     for (var H = P.iterator_jk1svi_k$(); H.hasNext_bitz1p_k$();) {
                         var F = H.next_20eer_k$();
@@ -6574,24 +6581,24 @@
                     }
                     if (ee)
                         return !1;
-                    _.add_utx5q5_k$(k), u.removeAt_6niowx_k$(C);
+                    _.add_utx5q5_k$(k), c.removeAt_6niowx_k$(C);
                     var he = new ft(L.a_1, L.b_1, K);
-                    u.add_utx5q5_k$(he);
+                    c.add_utx5q5_k$(he);
                     var se = new ft(L.b_1, L.c_1, K);
-                    u.add_utx5q5_k$(se);
+                    c.add_utx5q5_k$(se);
                     var fe = new ft(L.c_1, L.a_1, K);
-                    return u.add_utx5q5_k$(fe), !0;
+                    return c.add_utx5q5_k$(fe), !0;
                 }
-                var ue = Ie(u), ke = ae(), ge = ue.first_1, we = ue.last_1;
+                var ue = Ie(c), ke = ae(), ge = ue.first_1, we = ue.last_1;
                 if (ge <= we)
                     do {
                         var Ae = ge;
                         ge = ge + 1 | 0;
                         var $e = Ae;
-                        Pt(u.get_c1px32_k$($e)).contains_aljjnj_k$(X) && ke.add_utx5q5_k$(Ae);
+                        Pt(c.get_c1px32_k$($e)).contains_aljjnj_k$(X) && ke.add_utx5q5_k$(Ae);
                     } while (Ae !== we);
                 for (var be = ke, me = D(ce(be, 10)), Re = be.iterator_jk1svi_k$(); Re.hasNext_bitz1p_k$();) {
-                    var Oe = Re.next_20eer_k$(), Me = u.get_c1px32_k$(Oe);
+                    var Oe = Re.next_20eer_k$(), Me = c.get_c1px32_k$(Oe);
                     me.add_utx5q5_k$(Me);
                 }
                 var Te = me, Ne;
@@ -6621,22 +6628,22 @@
                 _.add_utx5q5_k$(k);
                 for (var _r = Pa(be).iterator_jk1svi_k$(); _r.hasNext_bitz1p_k$();) {
                     var er = _r.next_20eer_k$();
-                    u.removeAt_6niowx_k$(er);
+                    c.removeAt_6niowx_k$(er);
                 }
                 for (var rr = Te.iterator_jk1svi_k$(); rr.hasNext_bitz1p_k$();) {
                     var Ve = rr.next_20eer_k$(), Xe = Dn(Ve, X), Je = new ft(X.low_1, K, Xe);
-                    u.add_utx5q5_k$(Je);
+                    c.add_utx5q5_k$(Je);
                     var Fe = new ft(K, X.high_1, Xe);
-                    u.add_utx5q5_k$(Fe);
+                    c.add_utx5q5_k$(Fe);
                 }
                 return !0;
             }
-            function Tr(t, a, _, u, k, m) {
-                var y;
-                k === N ? y = R1 : y = k, k = y, m = m === N ? !1 : m;
-                for (var E = ye(h(_.get_size_woubt6_k$(), 2), 32, 512), z = new Ws(u.get_size_woubt6_k$()), R = u.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
+            function Tr(t, a, _, c, k, y) {
+                var x;
+                k === z ? x = R1 : x = k, k = x, y = y === z ? !1 : y;
+                for (var E = xe(h(_.get_size_woubt6_k$(), 2), 32, 512), N = new Ws(c.get_size_woubt6_k$()), R = c.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
                     var T = R.next_20eer_k$();
-                    z.add_47dnct_k$(Mo(t, T.low_1, T.high_1));
+                    N.add_47dnct_k$(Mo(t, T.low_1, T.high_1));
                 }
                 var S = 0;
                 if (S < E)
@@ -6684,7 +6691,7 @@
                         if (be < me)
                             e: do {
                                 var Re = be;
-                                if (be = be + 1 | 0, F[Re] !== 2 || z.contains_f9h079_k$(Mo(rt, L[Re], P[Re])))
+                                if (be = be + 1 | 0, F[Re] !== 2 || N.contains_f9h079_k$(Mo(rt, L[Re], P[Re])))
                                     continue e;
                                 var Oe = new Ln(L[Re], P[Re]), Me = Y[Re], Te = H[Re];
                                 if (Ae[Me] || Ae[Te])
@@ -6693,12 +6700,12 @@
                                 if (Ne === Se)
                                     continue e;
                                 var nr = rt, Le = Math.min(Ne, Se), qe = Math.max(Ne, Se), ze = Mo(nr, Le, qe);
-                                if (z.contains_f9h079_k$(ze) || C.contains_f9h079_k$(ze))
+                                if (N.contains_f9h079_k$(ze) || C.contains_f9h079_k$(ze))
                                     continue e;
                                 var He, Ye;
-                                if (m ? Ye = k(Math.min(Ne, Se)) : Ye = !1, Ye ? He = k(Math.max(Ne, Se)) : He = !1, He || !dh(rt, Oe, Ne, Se, a))
+                                if (y ? Ye = k(Math.min(Ne, Se)) : Ye = !1, Ye ? He = k(Math.max(Ne, Se)) : He = !1, He || !dh(rt, Oe, Ne, Se, a))
                                     continue e;
-                                var _r = m && k(Oe.low_1) && k(Oe.high_1);
+                                var _r = y && k(Oe.low_1) && k(Oe.high_1);
                                 if (!_r && !A1(rt, a.get_c1px32_k$(Se), Oe.low_1, Oe.high_1, Ne, a))
                                     continue e;
                                 _.set_82063s_k$(Me, new ft(Ne, Se, Oe.low_1)), _.set_82063s_k$(Te, new ft(Se, Ne, Oe.high_1)), Ae[Me] = !0, Ae[Te] = !0, $e = $e + 1 | 0;
@@ -6710,7 +6717,7 @@
             function Mo(t, a, _) { return pi(Yt(qr(a), 32), Jn(qr(_), new Q(-1, 0))); }
             function Ws(t) {
                 this.keys_1 = G(Xs(this, t));
-                for (var a = this, _ = 0, u = this.keys_1.length, k = new Int32Array(u); _ < u;)
+                for (var a = this, _ = 0, c = this.keys_1.length, k = new Int32Array(c); _ < c;)
                     k[_] = -1, _ = _ + 1 | 0;
                 a.ids_1 = k, this.size_1 = 0;
             }
@@ -6723,36 +6730,36 @@
                 var _ = this.size_1;
                 return this.size_1 = _ + 1 | 0, _;
             }, l(Ws).contains_f9h079_k$ = function (t) { return this.ids_1[mi(this, t, this.keys_1, this.ids_1)] >= 0; };
-            function dh(t, a, _, u, k) { var m = ht(k.get_c1px32_k$(a.low_1), k.get_c1px32_k$(a.high_1), k.get_c1px32_k$(_)), y = ht(k.get_c1px32_k$(a.low_1), k.get_c1px32_k$(a.high_1), k.get_c1px32_k$(u)), E = ht(k.get_c1px32_k$(_), k.get_c1px32_k$(u), k.get_c1px32_k$(a.low_1)), z = ht(k.get_c1px32_k$(_), k.get_c1px32_k$(u), k.get_c1px32_k$(a.high_1)); return m * y < -1e-8 && E * z < -1e-8; }
-            function A1(t, a, _, u, k, m) {
-                var y = m.get_c1px32_k$(_), E = m.get_c1px32_k$(u), z = m.get_c1px32_k$(k), R = 2 * (y.x_1 * (E.y_1 - z.y_1) + E.x_1 * (z.y_1 - y.y_1) + z.x_1 * (y.y_1 - E.y_1));
+            function dh(t, a, _, c, k) { var y = ht(k.get_c1px32_k$(a.low_1), k.get_c1px32_k$(a.high_1), k.get_c1px32_k$(_)), x = ht(k.get_c1px32_k$(a.low_1), k.get_c1px32_k$(a.high_1), k.get_c1px32_k$(c)), E = ht(k.get_c1px32_k$(_), k.get_c1px32_k$(c), k.get_c1px32_k$(a.low_1)), N = ht(k.get_c1px32_k$(_), k.get_c1px32_k$(c), k.get_c1px32_k$(a.high_1)); return y * x < -1e-8 && E * N < -1e-8; }
+            function A1(t, a, _, c, k, y) {
+                var x = y.get_c1px32_k$(_), E = y.get_c1px32_k$(c), N = y.get_c1px32_k$(k), R = 2 * (x.x_1 * (E.y_1 - N.y_1) + E.x_1 * (N.y_1 - x.y_1) + N.x_1 * (x.y_1 - E.y_1));
                 if (Math.abs(R) < 1e-8)
                     return !1;
-                var T = y.x_1 * y.x_1 + y.y_1 * y.y_1, S = E.x_1 * E.x_1 + E.y_1 * E.y_1, O = z.x_1 * z.x_1 + z.y_1 * z.y_1, C = (T * (E.y_1 - z.y_1) + S * (z.y_1 - y.y_1) + O * (y.y_1 - E.y_1)) / R, L = (T * (z.x_1 - E.x_1) + S * (y.x_1 - z.x_1) + O * (E.x_1 - y.x_1)) / R, P = Et(new Fr(C, L), y), Y = Et(new Fr(C, L), a), H = P * 1e-10;
+                var T = x.x_1 * x.x_1 + x.y_1 * x.y_1, S = E.x_1 * E.x_1 + E.y_1 * E.y_1, O = N.x_1 * N.x_1 + N.y_1 * N.y_1, C = (T * (E.y_1 - N.y_1) + S * (N.y_1 - x.y_1) + O * (x.y_1 - E.y_1)) / R, L = (T * (N.x_1 - E.x_1) + S * (x.x_1 - N.x_1) + O * (E.x_1 - x.x_1)) / R, P = Et(new Fr(C, L), x), Y = Et(new Fr(C, L), a), H = P * 1e-10;
                 return Y < P - Math.max(1e-7, H);
             }
             function M1(t, a, _) {
-                for (var u = ae(), k = _ * .8660254037844386, m = 0, y = a.height_1 * .5, E = k * .5, z = Math.min(y, E); z < a.height_1;) {
-                    for (var R = _ * .5 + ((m & 1) === 0 ? 0 : _ * .5); R < a.width_1;) {
-                        var T = R, S = Math.floor(T), O = Or(S), C = z, L = Math.floor(C);
+                for (var c = ae(), k = _ * .8660254037844386, y = 0, x = a.height_1 * .5, E = k * .5, N = Math.min(x, E); N < a.height_1;) {
+                    for (var R = _ * .5 + ((y & 1) === 0 ? 0 : _ * .5); R < a.width_1;) {
+                        var T = R, S = Math.floor(T), O = Or(S), C = N, L = Math.floor(C);
                         if (a.isSolid_2dxgyn_k$(O, Or(L))) {
-                            var P = new Fr(R, z);
-                            u.add_utx5q5_k$(P);
+                            var P = new Fr(R, N);
+                            c.add_utx5q5_k$(P);
                         }
                         R = R + _;
                     }
-                    m = m + 1 | 0, z = z + k;
+                    y = y + 1 | 0, N = N + k;
                 }
-                return u;
+                return c;
             }
             function ns(t, a, _) { this.point_1 = t, this.radius_1 = a, this.priority_1 = _; }
             l(ns).toString = function () { return "FillCandidate(point=" + this.point_1.toString() + ", radius=" + this.radius_1 + ", priority=" + this.priority_1 + ")"; }, l(ns).hashCode = function () { var t = this.point_1.hashCode(); return t = h(t, 31) + Na(this.radius_1) | 0, t = h(t, 31) + Na(this.priority_1) | 0, t; }, l(ns).equals = function (t) { return this === t ? !0 : !(!(t instanceof ns) || !this.point_1.equals(t.point_1) || !le(this.radius_1, t.radius_1) || !le(this.priority_1, t.priority_1)); };
-            function f_(t, a) { var _; Ir(a) ? _ = a : _ = null; var u = _; return wo(u ?? 2, ai().edgeRatio_1); }
-            function v_(t, a) { var _; Ir(a) ? _ = a : _ = null; var u = _; return wo(u ?? 1, ai().gradation_1); }
-            function u_(t, a, _, u) { var k = (h(a, 521288629) + h(_, 1597334677) | 0) + h(u, 73244475) | 0; return k = h(k ^ (k >>> 16 | 0), 73244475), k = h(k ^ (k >>> 16 | 0), 73244475), Zn(Jn(qr(k ^ (k >>> 16 | 0)), new Q(-1, 0))) / 4294967296; }
-            function c_(t, a, _, u, k) {
-                for (var m = ae(), y = a.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
-                    var E = y.next_20eer_k$(), z = Ie(E), R = D(ce(z, 10)), T = z.first_1, S = z.last_1;
+            function f_(t, a) { var _; Ir(a) ? _ = a : _ = null; var c = _; return wo(c ?? 2, ai().edgeRatio_1); }
+            function v_(t, a) { var _; Ir(a) ? _ = a : _ = null; var c = _; return wo(c ?? 1, ai().gradation_1); }
+            function u_(t, a, _, c) { var k = (h(a, 521288629) + h(_, 1597334677) | 0) + h(c, 73244475) | 0; return k = h(k ^ (k >>> 16 | 0), 73244475), k = h(k ^ (k >>> 16 | 0), 73244475), Zn(Jn(qr(k ^ (k >>> 16 | 0)), new Q(-1, 0))) / 4294967296; }
+            function c_(t, a, _, c, k) {
+                for (var y = ae(), x = a.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();) {
+                    var E = x.next_20eer_k$(), N = Ie(E), R = D(ce(N, 10)), T = N.first_1, S = N.last_1;
                     if (T <= S)
                         do {
                             var O = T;
@@ -6761,9 +6768,9 @@
                             R.add_utx5q5_k$(L);
                         } while (O !== S);
                     var P = R;
-                    Wr(m, P);
+                    Wr(y, P);
                 }
-                var Y = f(m), H = _t(Y.get_c1px32_k$(Y.get_size_woubt6_k$() / 2 | 0), 2 * k), F = H * f_(t, _.edgeRatio_1), X = 4 * k, K = 4 * k, ee = Math.max(K, u), U = da(F, X, ee), Z = v_(t, _.gradation_1), ne = _.jitter_1, re;
+                var Y = f(y), H = _t(Y.get_c1px32_k$(Y.get_size_woubt6_k$() / 2 | 0), 2 * k), F = H * f_(t, _.edgeRatio_1), X = 4 * k, K = 4 * k, ee = Math.max(K, c), U = da(F, X, ee), Z = v_(t, _.gradation_1), ne = _.jitter_1, re;
                 Ir(ne) ? re = ne : re = null;
                 var he = re, se = wo(he ?? .45, ai().jitter_1), fe = U * .8660254037844386, ue = new Hn(a, U), ke = jn(a), ge = U * .72, we = ae(), Ae = ke.iterator_jk1svi_k$();
                 if (!Ae.hasNext_bitz1p_k$())
@@ -6809,11 +6816,11 @@
                                 var wr = ue.distance_enor6e_k$(Mr);
                                 if (wr < fe * .8)
                                     continue e;
-                                var mr = wr - fe, kr = U + Z * Math.max(0, mr), xr = Math.max(U, u), yr = da(kr, U, xr), Cr = new ns(Mr, yr, u_(t, fr, He, 3));
+                                var mr = wr - fe, kr = U + Z * Math.max(0, mr), yr = Math.max(U, c), xr = da(kr, U, yr), Cr = new ns(Mr, xr, u_(t, fr, He, 3));
                                 we.add_utx5q5_k$(Cr);
                             } while (fr !== pr);
                     } while (He !== ze);
-                var zr = U / 1.4142135623730951, Nr = Math.max(U, u) / zr, ar = Math.ceil(Nr), Pr = Or(ar) + 1 | 0, jr = ae(), Lr = wn(), br = C1, nt = new ri(br), gr = ph(nt), et = new ri(gr), Er = V_(we, et).iterator_jk1svi_k$();
+                var zr = U / 1.4142135623730951, Nr = Math.max(U, c) / zr, ar = Math.ceil(Nr), Pr = Or(ar) + 1 | 0, jr = ae(), Lr = wn(), br = C1, nt = new ri(br), gr = ph(nt), et = new ri(gr), Er = V_(we, et).iterator_jk1svi_k$();
                 e: for (; Er.hasNext_bitz1p_k$();) {
                     var Rr = Er.next_20eer_k$();
                     if (jr.get_size_woubt6_k$() >= 1200)
@@ -6823,11 +6830,11 @@
                         do {
                             var Ct = kt;
                             kt = kt + 1 | 0;
-                            var yt = -Pr | 0;
-                            if (yt <= Pr)
+                            var xt = -Pr | 0;
+                            if (xt <= Pr)
                                 do {
-                                    var ct = yt;
-                                    yt = yt + 1 | 0;
+                                    var ct = xt;
+                                    xt = xt + 1 | 0;
                                     for (var bt = Lr.get_wei43m_k$(os(Jr + ct | 0, vt + Ct | 0)), wt = (bt ?? te()).iterator_jk1svi_k$(); wt.hasNext_bitz1p_k$();) {
                                         var St = wt.next_20eer_k$(), mt = jr.get_c1px32_k$(St), Ot = (Rr.radius_1 + mt.radius_1) * .5;
                                         Et(Rr.point_1, mt.point_1) < Ot * Ot && (ut = !1);
@@ -6852,16 +6859,16 @@
                 }
                 return qt;
             }
-            function d_(t, a, _) { var u = 1 - _, k = u * u * u, m = 3 * u * u * _, y = 3 * u * _ * _, E = _ * _ * _; return new Fr(a.p0__1.x_1 * k + a.c1__1.x_1 * m + a.c2__1.x_1 * y + a.p1__1.x_1 * E, a.p0__1.y_1 * k + a.c1__1.y_1 * m + a.c2__1.y_1 * y + a.p1__1.y_1 * E); }
+            function d_(t, a, _) { var c = 1 - _, k = c * c * c, y = 3 * c * c * _, x = 3 * c * _ * _, E = _ * _ * _; return new Fr(a.p0__1.x_1 * k + a.c1__1.x_1 * y + a.c2__1.x_1 * x + a.p1__1.x_1 * E, a.p0__1.y_1 * k + a.c1__1.y_1 * y + a.c2__1.y_1 * x + a.p1__1.y_1 * E); }
             function Hr(t, a) {
-                var _ = 0, u = a.length / 2 | 0, k = 0;
-                if (k < u)
+                var _ = 0, c = a.length / 2 | 0, k = 0;
+                if (k < c)
                     do {
-                        var m = k;
+                        var y = k;
                         k = k + 1 | 0;
-                        var y = (m + 1 | 0) % u | 0;
-                        _ = _ + (a[h(m, 2)] * a[h(y, 2) + 1 | 0] - a[h(y, 2)] * a[h(m, 2) + 1 | 0]);
-                    } while (k < u);
+                        var x = (y + 1 | 0) % c | 0;
+                        _ = _ + (a[h(y, 2)] * a[h(x, 2) + 1 | 0] - a[h(x, 2)] * a[h(y, 2) + 1 | 0]);
+                    } while (k < c);
                 var E = _;
                 return Math.abs(E) * .5;
             }
@@ -6887,19 +6894,19 @@
                     a = !1;
                 return a;
             }, l(ri).hashCode = function () { return W(this.getFunctionDelegate_jtodtf_k$()); };
-            function k_(t) { var a = f_(rt, t.edgeRatio_1), _ = v_(rt, t.gradation_1), u = lh, k = t.angle_1, m; Ir(k) ? m = k : m = null; var y = m; return new S_(a, _, u.toRadians_sjqwz3_k$(wo(y ?? 0, ai().angle_1))); }
-            function xi(t, a, _, u) {
-                u = u === N ? !1 : u;
-                for (var k = _.boundaries_1, m = D(ce(k, 10)), y = k.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
-                    for (var E = y.next_20eer_k$(), z = D(E.length), R = 0, T = E.length; R < T;) {
+            function k_(t) { var a = f_(rt, t.edgeRatio_1), _ = v_(rt, t.gradation_1), c = lh, k = t.angle_1, y; Ir(k) ? y = k : y = null; var x = y; return new S_(a, _, c.toRadians_sjqwz3_k$(wo(x ?? 0, ai().angle_1))); }
+            function yi(t, a, _, c) {
+                c = c === z ? !1 : c;
+                for (var k = _.boundaries_1, y = D(ce(k, 10)), x = k.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();) {
+                    for (var E = x.next_20eer_k$(), N = D(E.length), R = 0, T = E.length; R < T;) {
                         var S = E[R];
                         R = R + 1 | 0;
                         var O = _.mesh_1.points_1.get_c1px32_k$(S);
-                        z.add_utx5q5_k$(O);
+                        N.add_utx5q5_k$(O);
                     }
-                    m.add_utx5q5_k$(z);
+                    y.add_utx5q5_k$(N);
                 }
-                var C = m, L, P;
+                var C = y, L, P;
                 e: {
                     var Y;
                     if (We(t, ur) ? Y = t.isEmpty_y1axqb_k$() : Y = !1, Y) {
@@ -6908,7 +6915,7 @@
                     }
                     for (var H = t.iterator_jk1svi_k$(); H.hasNext_bitz1p_k$();) {
                         var F = H.next_20eer_k$();
-                        if (s_(rt, C, F.raw_1, u) || s_(rt, C, F.guides_1, u)) {
+                        if (s_(rt, C, F.raw_1, c) || s_(rt, C, F.guides_1, c)) {
                             P = !1;
                             break e;
                         }
@@ -6933,7 +6940,7 @@
                                 }
                                 re.add_utx5q5_k$(fe);
                             }
-                            if (s_(Z, C, re, u)) {
+                            if (s_(Z, C, re, c)) {
                                 X = !1;
                                 break e;
                             }
@@ -6947,10 +6954,10 @@
                 return L;
             }
             function is(t, a) {
-                for (var _ = D(ce(a, 10)), u = a.iterator_jk1svi_k$(); u.hasNext_bitz1p_k$();) {
-                    for (var k = u.next_20eer_k$(), m = 0, y = k.length, E = new Int32Array(y); m < y;) {
-                        var z = m;
-                        E[z] = k[z] + t | 0, m = m + 1 | 0;
+                for (var _ = D(ce(a, 10)), c = a.iterator_jk1svi_k$(); c.hasNext_bitz1p_k$();) {
+                    for (var k = c.next_20eer_k$(), y = 0, x = k.length, E = new Int32Array(x); y < x;) {
+                        var N = y;
+                        E[N] = k[N] + t | 0, y = y + 1 | 0;
                     }
                     _.add_utx5q5_k$(E);
                 }
@@ -6959,55 +6966,55 @@
             function kh(t, a) {
                 var _;
                 if (Ai(t, a)) {
-                    var u;
+                    var c;
                     e: {
                         var k;
                         if (We(a, ur) ? k = a.isEmpty_y1axqb_k$() : k = !1, k) {
-                            u = !0;
+                            c = !0;
                             break e;
                         }
-                        for (var m = a.iterator_jk1svi_k$(); m.hasNext_bitz1p_k$();) {
-                            var y = m.next_20eer_k$();
-                            if (!(si(t, y) > 1e-12)) {
-                                u = !1;
+                        for (var y = a.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
+                            var x = y.next_20eer_k$();
+                            if (!(si(t, x) > 1e-12)) {
+                                c = !1;
                                 break e;
                             }
                         }
-                        u = !0;
+                        c = !0;
                     }
-                    _ = u;
+                    _ = c;
                 }
                 else
                     _ = !1;
                 return _;
             }
             function gh(t, a) {
-                var _ = ae(), u = 0, k = t.get_size_woubt6_k$() - 1 | 0;
-                if (u <= k)
+                var _ = ae(), c = 0, k = t.get_size_woubt6_k$() - 1 | 0;
+                if (c <= k)
                     e: do {
-                        var m = u;
-                        u = u + 1 | 0;
-                        var y = t.get_c1px32_k$(m), E = t.get_c1px32_k$((m + 1 | 0) % t.get_size_woubt6_k$() | 0), z, R = y.x_1, T = E.x_1;
+                        var y = c;
+                        c = c + 1 | 0;
+                        var x = t.get_c1px32_k$(y), E = t.get_c1px32_k$((y + 1 | 0) % t.get_size_woubt6_k$() | 0), N, R = x.x_1, T = E.x_1;
                         if (a < Math.min(R, T) - 1e-7)
-                            z = !0;
+                            N = !0;
                         else {
-                            var S = y.x_1, O = E.x_1;
-                            z = a > Math.max(S, O) + 1e-7;
+                            var S = x.x_1, O = E.x_1;
+                            N = a > Math.max(S, O) + 1e-7;
                         }
-                        if (z)
+                        if (N)
                             continue e;
-                        var C = y.x_1 - E.x_1;
+                        var C = x.x_1 - E.x_1;
                         if (Math.abs(C) < 1e-8) {
-                            var L = y.y_1;
+                            var L = x.y_1;
                             _.add_utx5q5_k$(L);
                             var P = E.y_1;
                             _.add_utx5q5_k$(P);
                         }
                         else {
-                            var Y = y.y_1 + da((a - y.x_1) / (E.x_1 - y.x_1), 0, 1) * (E.y_1 - y.y_1);
+                            var Y = x.y_1 + da((a - x.x_1) / (E.x_1 - x.x_1), 0, 1) * (E.y_1 - x.y_1);
                             _.add_utx5q5_k$(Y);
                         }
-                    } while (u <= k);
+                    } while (c <= k);
                 for (var H = ae(), F = f(_).iterator_jk1svi_k$(); F.hasNext_bitz1p_k$();) {
                     var X = F.next_20eer_k$();
                     (H.isEmpty_y1axqb_k$() || X - Fs(H) > 1e-6) && H.add_utx5q5_k$(X);
@@ -7017,20 +7024,20 @@
             function Lt(t) { return function (a) { return a < t; }; }
             function _a(t) { this.$this_1 = t; }
             l(_a).sourceIterator_2zqxcn_k$ = function () { return this.$this_1.iterator_jk1svi_k$(); }, l(_a).keyOf_qdhuon_k$ = function (t) { return t; }, l(_a).keyOf_d1fr09_k$ = function (t) { return this.keyOf_qdhuon_k$(t); };
-            function Gs(t, a, _, u) { var k = rt, m = a == null ? null : a.interior_1, y = m ?? te(), E = as(k, t, y, _.spacing_1, u, N, _.unit_1); return E ?? as(rt, t, te(), _.spacing_1, u, N, _.unit_1); }
+            function Gs(t, a, _, c) { var k = rt, y = a == null ? null : a.interior_1, x = y ?? te(), E = as(k, t, x, _.spacing_1, c, z, _.unit_1); return E ?? as(rt, t, te(), _.spacing_1, c, z, _.unit_1); }
             function Pe(t, a) { return function (_) { return _ < t.get_size_woubt6_k$() && t.get_c1px32_k$(_) < a; }; }
-            function yi(t) { this.$this_1 = t; }
-            l(yi).sourceIterator_2zqxcn_k$ = function () { return this.$this_1.iterator_jk1svi_k$(); }, l(yi).keyOf_qdhuon_k$ = function (t) { return t; }, l(yi).keyOf_d1fr09_k$ = function (t) { return this.keyOf_qdhuon_k$(t); };
+            function xi(t) { this.$this_1 = t; }
+            l(xi).sourceIterator_2zqxcn_k$ = function () { return this.$this_1.iterator_jk1svi_k$(); }, l(xi).keyOf_qdhuon_k$ = function (t) { return t; }, l(xi).keyOf_d1fr09_k$ = function (t) { return this.keyOf_qdhuon_k$(t); };
             function z1(t) {
                 return function (a, _) {
-                    var u = _.iterator_jk1svi_k$();
-                    if (!u.hasNext_bitz1p_k$())
+                    var c = _.iterator_jk1svi_k$();
+                    if (!c.hasNext_bitz1p_k$())
                         throw lt();
-                    for (var k = u.next_20eer_k$(), m = t.get_c1px32_k$(k).x_1; u.hasNext_bitz1p_k$();) {
-                        var y = u.next_20eer_k$(), E = t.get_c1px32_k$(y).x_1, z = m;
-                        m = Math.max(z, E);
+                    for (var k = c.next_20eer_k$(), y = t.get_c1px32_k$(k).x_1; c.hasNext_bitz1p_k$();) {
+                        var x = c.next_20eer_k$(), E = t.get_c1px32_k$(x).x_1, N = y;
+                        y = Math.max(N, E);
                     }
-                    var R = m, T = a.iterator_jk1svi_k$();
+                    var R = y, T = a.iterator_jk1svi_k$();
                     if (!T.hasNext_bitz1p_k$())
                         throw lt();
                     for (var S = T.next_20eer_k$(), O = t.get_c1px32_k$(S).x_1; T.hasNext_bitz1p_k$();) {
@@ -7041,8 +7048,8 @@
                     return mo(R, Y);
                 };
             }
-            function N1(t, a) { return function (_, u) { var k = Et(t, a.get_c1px32_k$(_)), m = Et(t, a.get_c1px32_k$(u)); return mo(k, m); }; }
-            function ss(t, a) { var _ = a.x_1 - t.x_1, u = a.y_1 - t.y_1, k = o(_, u), m = _t(k, 1e-8); return new Fr((a.x_1 - t.x_1) / m, (a.y_1 - t.y_1) / m); }
+            function N1(t, a) { return function (_, c) { var k = Et(t, a.get_c1px32_k$(_)), y = Et(t, a.get_c1px32_k$(c)); return mo(k, y); }; }
+            function ss(t, a) { var _ = a.x_1 - t.x_1, c = a.y_1 - t.y_1, k = o(_, c), y = _t(k, 1e-8); return new Fr((a.x_1 - t.x_1) / y, (a.y_1 - t.y_1) / y); }
             function ti(t, a) { return function (_) { return _ < t && (a == null || a[_]); }; }
             function Qt(t) { this.$this_1 = t; }
             l(Qt).sourceIterator_2zqxcn_k$ = function () { return this.$this_1.iterator_jk1svi_k$(); }, l(Qt).keyOf_qdhuon_k$ = function (t) { return t; }, l(Qt).keyOf_d1fr09_k$ = function (t) { return this.keyOf_qdhuon_k$(t); };
@@ -7051,21 +7058,21 @@
             function $h(t) { return oa(Pt(t)); }
             function R1(t) { return !1; }
             function os(t, a) { return g1(Yt(qr(t), 32), Jn(qr(a), new Q(-1, 0))); }
-            function C1(t, a) { var _ = t.radius_1, u = a.radius_1; return mo(_, u); }
+            function C1(t, a) { var _ = t.radius_1, c = a.radius_1; return mo(_, c); }
             function ph(t) {
                 return function (a, _) {
-                    var u = t.compare(a, _), k;
-                    if (u !== 0)
-                        k = u;
+                    var c = t.compare(a, _), k;
+                    if (c !== 0)
+                        k = c;
                     else {
-                        var m = a.priority_1, y = _.priority_1;
-                        k = mo(m, y);
+                        var y = a.priority_1, x = _.priority_1;
+                        k = mo(y, x);
                     }
                     return k;
                 };
             }
             function _s() { this.FILTER_PASSES_1 = 2, this.FILTER_MAX_OFFSET_1 = .55, this.CURVE_CHORD_ERROR_1 = .85, this.MAX_CONTOUR_FAN_1 = 4, this.POISSON_RIM_TOLERANCE_1 = .8, this.SQRT3_2__1 = .8660254037844386, this.FAN_REPAIR_PASSES_1 = 3, this.CORNER_TURN_1 = 1.2, this.MAX_CURVE_DENSITY_1 = 12, this.MAX_BOUNDARY_POINTS_PER_LOOP_1 = 480, this.MAX_QUALITY_REFINEMENT_POINTS_1 = 512, this.MAX_INTERIOR_SAMPLES_1 = 1200, this.MAX_INTERNAL_EDGE_FACTOR_1 = 1.72; }
-            l(_s).generate_3vrhsf_k$ = function (t, a, _, u, k, m, y, E, z, R, T, S, O, C, L) {
+            l(_s).generate_3vrhsf_k$ = function (t, a, _, c, k, y, x, E, N, R, T, S, O, C, L) {
                 var P, Y, H, F, X, K;
                 if (t <= 0 || a <= 0)
                     K = !0;
@@ -7073,48 +7080,48 @@
                     var ee = qr(t), U = B(ee, qr(a)), Z = B(U, qr(4));
                     K = Qn(Z, qr(_.length)) > 0;
                 }
-                if (K ? X = !0 : X = !Ir(k), X ? F = !0 : F = !Ir(m), F ? H = !0 : H = !Ir(y), H ? Y = !0 : Y = !Ir(z), Y ? P = !0 : P = z < 0, P)
+                if (K ? X = !0 : X = !Ir(k), X ? F = !0 : F = !Ir(y), F ? H = !0 : H = !Ir(x), H ? Y = !0 : Y = !Ir(N), Y ? P = !0 : P = N < 0, P)
                     return null;
                 var ne = Ir(C) && C > 1 ? C : 1, re = $_.reduce_harxjw_k$(t, a, _, ne > 1 ? O / ne : O);
                 if (re != null) {
-                    var he = O / re.scale_1, se = i_(rt, re.width_1, re.height_1, re.rgba_1, u, k * he, m * he, y * he, E, z * he, R, T, S, he, Us().radius_skxq5c_k$(L, he));
+                    var he = O / re.scale_1, se = i_(rt, re.width_1, re.height_1, re.rgba_1, c, k * he, y * he, x * he, E, N * he, R, T, S, he, Us().radius_skxq5c_k$(L, he));
                     return se == null ? null : p1(rt, se, re.scale_1);
                 }
                 var fe;
                 ne > 1 ? fe = Math.max(1, O) : fe = 1;
                 var ue = fe;
-                return i_(this, t, a, _, u, k * ue, m * ue, y * ue, E, z * ue, R, T, S, ue, Us().radius_skxq5c_k$(L, ue));
-            }, l(_s).generate$default_jgojso_k$ = function (t, a, _, u, k, m, y, E, z, R, T, S, O, C, L, P) {
-                m = m === N ? k * 1.35 : m;
+                return i_(this, t, a, _, c, k * ue, y * ue, x * ue, E, N * ue, R, T, S, ue, Us().radius_skxq5c_k$(L, ue));
+            }, l(_s).generate$default_jgojso_k$ = function (t, a, _, c, k, y, x, E, N, R, T, S, O, C, L, P) {
+                y = y === z ? k * 1.35 : y;
                 var Y;
-                if (y === N) {
+                if (x === z) {
                     var H = k * .1, F = Math.max(.8, H);
                     Y = Math.min(2.75, F);
                 }
                 else
-                    Y = y;
-                return y = Y, E = E === N ? Zs() : E, z = z === N ? 10 : z, R = R === N ? Ha() : R, T = T === N ? !1 : T, S = S === N ? new ga : S, O = O === N ? 1 : O, C = C === N ? 1 : C, L = L === N ? 0 : L, P === N ? this.generate_3vrhsf_k$(t, a, _, u, k, m, y, E, z, R, T, S, O, C, L) : P.generate_3vrhsf_k$.call(this, t, a, _, u, k, m, y, E, z, R, T, S, O, C, L);
+                    Y = x;
+                return x = Y, E = E === z ? Zs() : E, N = N === z ? 10 : N, R = R === z ? Ha() : R, T = T === z ? !1 : T, S = S === z ? new ga : S, O = O === z ? 1 : O, C = C === z ? 1 : C, L = L === z ? 0 : L, P === z ? this.generate_3vrhsf_k$(t, a, _, c, k, y, x, E, N, R, T, S, O, C, L) : P.generate_3vrhsf_k$.call(this, t, a, _, c, k, y, x, E, N, R, T, S, O, C, L);
             };
             var rt;
             function cr(t, a, _) { this.rgba_1 = t, this.hardThreshold_1 = a, this.opaquePixels_1 = _; }
-            l(cr).toString = function () { return "Result(rgba=" + x(this.rgba_1) + ", hardThreshold=" + this.hardThreshold_1 + ", opaquePixels=" + this.opaquePixels_1 + ")"; }, l(cr).hashCode = function () { var t = W(this.rgba_1); return t = h(t, 31) + this.hardThreshold_1 | 0, t = h(t, 31) + this.opaquePixels_1 | 0, t; }, l(cr).equals = function (t) { return this === t ? !0 : !(!(t instanceof cr) || !le(this.rgba_1, t.rgba_1) || this.hardThreshold_1 !== t.hardThreshold_1 || this.opaquePixels_1 !== t.opaquePixels_1); };
-            function hs(t, a, _, u) { return t[h(h(u, a) + _ | 0, 4) + 3 | 0] & 255; }
+            l(cr).toString = function () { return "Result(rgba=" + m(this.rgba_1) + ", hardThreshold=" + this.hardThreshold_1 + ", opaquePixels=" + this.opaquePixels_1 + ")"; }, l(cr).hashCode = function () { var t = W(this.rgba_1); return t = h(t, 31) + this.hardThreshold_1 | 0, t = h(t, 31) + this.opaquePixels_1 | 0, t; }, l(cr).equals = function (t) { return this === t ? !0 : !(!(t instanceof cr) || !le(this.rgba_1, t.rgba_1) || this.hardThreshold_1 !== t.hardThreshold_1 || this.opaquePixels_1 !== t.opaquePixels_1); };
+            function hs(t, a, _, c) { return t[h(h(c, a) + _ | 0, 4) + 3 | 0] & 255; }
             function g_() { }
-            l(g_).process_qf7m5l_k$ = function (t, a, _, u) {
+            l(g_).process_qf7m5l_k$ = function (t, a, _, c) {
                 if (t <= 0 || a <= 0)
                     return null;
-                var k = h(t, a), m = new Int8Array(k), y = new Int8Array(k), E = 0;
+                var k = h(t, a), y = new Int8Array(k), x = new Int8Array(k), E = 0;
                 if (E < a)
                     do {
-                        var z = E;
+                        var N = E;
                         E = E + 1 | 0;
                         var R = 0;
                         if (R < t)
                             do {
                                 var T = R;
                                 R = R + 1 | 0;
-                                var S = T - 1 | 0, O = Math.max(0, S), C = hs(_, t, O, z), L = hs(_, t, T, z), P = hs(_, t, Zi(T + 1 | 0, t - 1 | 0), z);
-                                m[h(z, t) + T | 0] = w((((C + h(L, 2) | 0) + P | 0) + 2 | 0) / 4 | 0);
+                                var S = T - 1 | 0, O = Math.max(0, S), C = hs(_, t, O, N), L = hs(_, t, T, N), P = hs(_, t, Zi(T + 1 | 0, t - 1 | 0), N);
+                                y[h(N, t) + T | 0] = w((((C + h(L, 2) | 0) + P | 0) + 2 | 0) / 4 | 0);
                             } while (R < t);
                     } while (E < a);
                 var Y = new Int32Array(256), H = 0, F = 0;
@@ -7127,8 +7134,8 @@
                             do {
                                 var ne = Z;
                                 Z = Z + 1 | 0;
-                                var re = ((((m[h(ee, t) + ne | 0] & 255) + h(m[h(X, t) + ne | 0] & 255, 2) | 0) + (m[h(U, t) + ne | 0] & 255) | 0) + 2 | 0) / 4 | 0;
-                                y[h(X, t) + ne | 0] = w(re), re > 0 && (Y[re] = Y[re] + 1 | 0, H = H + 1 | 0);
+                                var re = ((((y[h(ee, t) + ne | 0] & 255) + h(y[h(X, t) + ne | 0] & 255, 2) | 0) + (y[h(U, t) + ne | 0] & 255) | 0) + 2 | 0) / 4 | 0;
+                                x[h(X, t) + ne | 0] = w(re), re > 0 && (Y[re] = Y[re] + 1 | 0, H = H + 1 | 0);
                             } while (Z < t);
                     } while (F < a);
                 if (H === 0)
@@ -7142,38 +7149,38 @@
                             break e;
                         }
                     } while (ge <= 255);
-                var Ae = ye(u, 1, 255), $e = Or(ke * .45 + .5), be = Math.max(Ae, $e), me = new Int8Array(h(k, 4)), Re = 0, Oe = 0;
+                var Ae = xe(c, 1, 255), $e = Or(ke * .45 + .5), be = Math.max(Ae, $e), me = new Int8Array(h(k, 4)), Re = 0, Oe = 0;
                 if (Oe < k)
                     do {
                         var Me = Oe;
-                        Oe = Oe + 1 | 0, (y[Me] & 255) >= be && (me[h(Me, 4) + 3 | 0] = -1, Re = Re + 1 | 0);
+                        Oe = Oe + 1 | 0, (x[Me] & 255) >= be && (me[h(Me, 4) + 3 | 0] = -1, Re = Re + 1 | 0);
                     } while (Oe < k);
                 return Re === 0 ? null : new cr(me, be, Re);
             };
             var zo;
-            function wh(t, a, _, u) { this.width_1 = t, this.height_1 = a, this.rgba_1 = _, this.scale_1 = u; }
+            function wh(t, a, _, c) { this.width_1 = t, this.height_1 = a, this.rgba_1 = _, this.scale_1 = c; }
             function de(t, a, _) {
-                var u = new Int32Array(h(a + 1 | 0, 2)), k = 0;
+                var c = new Int32Array(h(a + 1 | 0, 2)), k = 0;
                 if (k < a)
                     do {
-                        var m = k;
+                        var y = k;
                         k = k + 1 | 0;
-                        var y = m * t, E = Math.floor(y), z = ye(Or(E), 0, _ - 1 | 0), R = (m + 1 | 0) * t, T = Math.ceil(R), S = ye(Or(T), z + 1 | 0, _);
-                        u[h(m, 2)] = z, u[h(m, 2) + 1 | 0] = S;
+                        var x = y * t, E = Math.floor(x), N = xe(Or(E), 0, _ - 1 | 0), R = (y + 1 | 0) * t, T = Math.ceil(R), S = xe(Or(T), N + 1 | 0, _);
+                        c[h(y, 2)] = N, c[h(y, 2) + 1 | 0] = S;
                     } while (k < a);
-                return u;
+                return c;
             }
             function ls() { this.REFERENCE_SIDE_1 = 2048, this.MIN_REDUCTION_1 = 1.05, this.MAX_DETAIL_1 = 4, this.MAX_WORKING_PIXELS_1 = 1048576; }
-            l(ls).reduce_harxjw_k$ = function (t, a, _, u) {
-                if (!Ir(u) || u < 1.05 || t <= 0 || a <= 0)
+            l(ls).reduce_harxjw_k$ = function (t, a, _, c) {
+                if (!Ir(c) || c < 1.05 || t <= 0 || a <= 0)
                     return null;
-                var k = u, m = t / k, y = Math.ceil(m), E = Or(y), z = Math.max(1, E), R = a / k, T = Math.ceil(R), S = Or(T), O = Math.max(1, S), C = de(k, z, t), L = de(k, O, a), P = new Int8Array(h(z, a)), Y = 0;
+                var k = c, y = t / k, x = Math.ceil(y), E = Or(x), N = Math.max(1, E), R = a / k, T = Math.ceil(R), S = Or(T), O = Math.max(1, S), C = de(k, N, t), L = de(k, O, a), P = new Int8Array(h(N, a)), Y = 0;
                 if (Y < a)
                     do {
                         var H = Y;
                         Y = Y + 1 | 0;
                         var F = h(H, t), X = 0;
-                        if (X < z)
+                        if (X < N)
                             do {
                                 var K = X;
                                 X = X + 1 | 0;
@@ -7186,16 +7193,16 @@
                                         if (re > ee && (ee = re, ee === 255))
                                             break e;
                                     } while (U < Z);
-                                P[h(H, z) + K | 0] = w(ee);
-                            } while (X < z);
+                                P[h(H, N) + K | 0] = w(ee);
+                            } while (X < N);
                     } while (Y < a);
-                var he = new Int8Array(h(h(z, O), 4)), se = 0;
+                var he = new Int8Array(h(h(N, O), 4)), se = 0;
                 if (se < O)
                     do {
                         var fe = se;
                         se = se + 1 | 0;
                         var ue = L[h(fe, 2)], ke = L[h(fe, 2) + 1 | 0], ge = 0;
-                        if (ge < z)
+                        if (ge < N)
                             do {
                                 var we = ge;
                                 ge = ge + 1 | 0;
@@ -7204,45 +7211,45 @@
                                     e: do {
                                         var be = $e;
                                         $e = $e + 1 | 0;
-                                        var me = P[h(be, z) + we | 0] & 255;
+                                        var me = P[h(be, N) + we | 0] & 255;
                                         if (me > Ae && (Ae = me, Ae === 255))
                                             break e;
                                     } while ($e < ke);
-                                he[h(h(fe, z) + we | 0, 4) + 3 | 0] = w(Ae);
-                            } while (ge < z);
+                                he[h(h(fe, N) + we | 0, 4) + 3 | 0] = w(Ae);
+                            } while (ge < N);
                     } while (se < O);
-                return new wh(z, O, he, k);
+                return new wh(N, O, he, k);
             };
             var $_;
-            function mh(t, a, _, u) { return (a[u] + u * u - (a[_] + _ * _)) / (2 * (u - _ | 0)); }
+            function mh(t, a, _, c) { return (a[c] + c * c - (a[_] + _ * _)) / (2 * (c - _ | 0)); }
             function fs() { p_ = this, this.range_1 = Qi(0, 64), this.INF_1 = 536870911; }
-            l(fs).radius_skxq5c_k$ = function (t, a) { return !Ir(t) || t <= 0 ? 0 : eh(t, this.range_1.get_endInclusive_r07xpi_k$()) * a / 2; }, l(fs).close_kdh6em_k$ = function (t, a, _, u) {
-                if (!(u >= .5) || t <= 0 || a <= 0)
+            l(fs).radius_skxq5c_k$ = function (t, a) { return !Ir(t) || t <= 0 ? 0 : eh(t, this.range_1.get_endInclusive_r07xpi_k$()) * a / 2; }, l(fs).close_kdh6em_k$ = function (t, a, _, c) {
+                if (!(c >= .5) || t <= 0 || a <= 0)
                     return !1;
-                var k = Math.ceil(u), m = Or(k) + 1 | 0, y = t + h(m, 2) | 0, E = a + h(m, 2) | 0, z = Ji(h(y, E)), R = !1, T = 0;
+                var k = Math.ceil(c), y = Or(k) + 1 | 0, x = t + h(y, 2) | 0, E = a + h(y, 2) | 0, N = Ji(h(x, E)), R = !1, T = 0;
                 if (T < a)
                     do {
                         var S = T;
                         T = T + 1 | 0;
-                        var O = h(S + m | 0, y) + m | 0, C = 0;
+                        var O = h(S + y | 0, x) + y | 0, C = 0;
                         if (C < t)
                             do {
                                 var L = C;
-                                C = C + 1 | 0, _[h(h(S, t) + L | 0, 4) + 3 | 0] !== 0 && (z[O + L | 0] = !0, R = !0);
+                                C = C + 1 | 0, _[h(h(S, t) + L | 0, 4) + 3 | 0] !== 0 && (N[O + L | 0] = !0, R = !0);
                             } while (C < t);
                     } while (T < a);
                 if (!R)
                     return !1;
-                for (var P = u * u, Y = this.squaredDistance_tnqrzu_k$(y, E, z), H = 0, F = h(y, E), X = Ji(F); H < F;) {
+                for (var P = c * c, Y = this.squaredDistance_tnqrzu_k$(x, E, N), H = 0, F = h(x, E), X = Ji(F); H < F;) {
                     var K = H;
                     X[K] = Y[K] > P, H = H + 1 | 0;
                 }
-                var ee = X, U = this.squaredDistance_tnqrzu_k$(y, E, ee), Z = !1, ne = 0;
+                var ee = X, U = this.squaredDistance_tnqrzu_k$(x, E, ee), Z = !1, ne = 0;
                 if (ne < a)
                     do {
                         var re = ne;
                         ne = ne + 1 | 0;
-                        var he = h(re + m | 0, y) + m | 0, se = 0;
+                        var he = h(re + y | 0, x) + y | 0, se = 0;
                         if (se < t)
                             do {
                                 var fe = se;
@@ -7253,35 +7260,35 @@
                     } while (ne < a);
                 return Z;
             }, l(fs).squaredDistance_tnqrzu_k$ = function (t, a, _) {
-                var u = new Int32Array(h(t, a)), k = 0;
+                var c = new Int32Array(h(t, a)), k = 0;
                 if (k < t)
                     do {
-                        var m = k;
+                        var y = k;
                         k = k + 1 | 0;
-                        var y = -1, E = 0;
+                        var x = -1, E = 0;
                         if (E < a)
                             do {
-                                var z = E;
+                                var N = E;
                                 E = E + 1 | 0;
-                                var R = h(z, t) + m | 0;
-                                _[R] && (y = z), u[R] = y < 0 ? 536870911 : z - y | 0;
+                                var R = h(N, t) + y | 0;
+                                _[R] && (x = N), c[R] = x < 0 ? 536870911 : N - x | 0;
                             } while (E < a);
-                        y = -1;
+                        x = -1;
                         var T = a - 1 | 0;
                         if (0 <= T)
                             do {
                                 var S = T;
                                 T = T + -1 | 0;
-                                var O = h(S, t) + m | 0;
-                                _[O] && (y = S), y >= 0 && (y - S | 0) < u[O] && (u[O] = y - S | 0);
+                                var O = h(S, t) + y | 0;
+                                _[O] && (x = S), x >= 0 && (x - S | 0) < c[O] && (c[O] = x - S | 0);
                             } while (0 <= T);
                         var C = 0;
                         if (C < a)
                             do {
                                 var L = C;
                                 C = C + 1 | 0;
-                                var P = h(L, t) + m | 0, Y = u[P];
-                                u[P] = Y >= 536870911 ? 536870911 : h(Y, Y);
+                                var P = h(L, t) + y | 0, Y = c[P];
+                                c[P] = Y >= 536870911 ? 536870911 : h(Y, Y);
                             } while (C < a);
                     } while (k < t);
                 var H = new Int32Array(t), F = new Int32Array(t), X = new Float64Array(t + 1 | 0), K = 0;
@@ -7293,7 +7300,7 @@
                         if (Z < t)
                             do {
                                 var ne = Z;
-                                Z = Z + 1 | 0, H[ne] = u[U + ne | 0];
+                                Z = Z + 1 | 0, H[ne] = c[U + ne | 0];
                             } while (Z < t);
                         var re = -1, he = 0;
                         if (he < t)
@@ -7322,82 +7329,82 @@
                                 for (ke = ke + 1 | 0; X[ue + 1 | 0] < ge;)
                                     ue = ue + 1 | 0;
                                 var we = ge - F[ue] | 0, Ae = U + ge | 0, $e = h(we, we) + H[F[ue]] | 0, be = Math.max(0, $e);
-                                u[Ae] = Zi(be, 536870911);
+                                c[Ae] = Zi(be, 536870911);
                             } while (ke < t);
                     } while (K < a);
-                return u;
+                return c;
             };
             var p_;
             function Us() { return p_ == null && new fs, p_; }
-            var xh, yh, Ks, bh, w_;
+            var yh, xh, Ks, bh, w_;
             function S1() { return [Ha(), zh(), Nh(), jh(), Rh()]; }
-            function O1() { return m_ == null && (m_ = xo(S1())), m_; }
+            function O1() { return m_ == null && (m_ = yo(S1())), m_; }
             var Ih;
             function Js() {
                 if (Ih)
                     return $;
-                Ih = !0, xh = new vs("GRADED_POISSON", 0), yh = new vs("ADAPTIVE_QUADTREE", 1), Ks = new vs("SIMPLE_TRIANGLES", 2), bh = new vs("TRIANGLE_FRACTAL", 3), w_ = new vs("CONTOUR_PAVING", 4);
+                Ih = !0, yh = new vs("GRADED_POISSON", 0), xh = new vs("ADAPTIVE_QUADTREE", 1), Ks = new vs("SIMPLE_TRIANGLES", 2), bh = new vs("TRIANGLE_FRACTAL", 3), w_ = new vs("CONTOUR_PAVING", 4);
             }
             var m_;
             function vs(t, a) { wi.call(this, t, a); }
-            var No, Ra, x_;
-            function q1() { return [Zs(), y_(), Ch()]; }
-            function T1() { return jo == null && (jo = xo(q1())), jo; }
+            var No, Ra, y_;
+            function q1() { return [Zs(), x_(), Ch()]; }
+            function T1() { return jo == null && (jo = yo(q1())), jo; }
             var Eh;
             function bi() {
                 if (Eh)
                     return $;
-                Eh = !0, No = new Ro("SINGLE", 0), Ra = new Ro("DOUBLE", 1), x_ = new Ro("TRIPLE", 2);
+                Eh = !0, No = new Ro("SINGLE", 0), Ra = new Ro("DOUBLE", 1), y_ = new Ro("TRIPLE", 2);
             }
             var jo;
             function Ro(t, a) { wi.call(this, t, a); }
             function Qr() { }
-            function Ii(t, a, _) { t = t === N ? 2 : t, a = a === N ? 1 : a, _ = _ === N ? .45 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.jitter_1 = _; }
+            function Ii(t, a, _) { t = t === z ? 2 : t, a = a === z ? 1 : a, _ = _ === z ? .45 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.jitter_1 = _; }
             l(Ii).toString = function () { return "PoissonFillParameters(edgeRatio=" + this.edgeRatio_1 + ", gradation=" + this.gradation_1 + ", jitter=" + this.jitter_1 + ")"; }, l(Ii).hashCode = function () { var t = Na(this.edgeRatio_1); return t = h(t, 31) + Na(this.gradation_1) | 0, t = h(t, 31) + Na(this.jitter_1) | 0, t; }, l(Ii).equals = function (t) { return this === t ? !0 : !(!(t instanceof Ii) || !le(this.edgeRatio_1, t.edgeRatio_1) || !le(this.gradation_1, t.gradation_1) || !le(this.jitter_1, t.jitter_1)); };
             function Ah() { }
-            function sn(t, a, _) { t = t === N ? 2 : t, a = a === N ? 1 : a, _ = _ === N ? 0 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.angle_1 = _; }
+            function sn(t, a, _) { t = t === z ? 2 : t, a = a === z ? 1 : a, _ = _ === z ? 0 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.angle_1 = _; }
             l(sn).toString = function () { return "LatticeFillParameters(edgeRatio=" + this.edgeRatio_1 + ", gradation=" + this.gradation_1 + ", angle=" + this.angle_1 + ")"; }, l(sn).hashCode = function () { var t = Na(this.edgeRatio_1); return t = h(t, 31) + Na(this.gradation_1) | 0, t = h(t, 31) + Na(this.angle_1) | 0, t; }, l(sn).equals = function (t) { return this === t ? !0 : !(!(t instanceof sn) || !le(this.edgeRatio_1, t.edgeRatio_1) || !le(this.gradation_1, t.gradation_1) || !le(this.angle_1, t.angle_1)); };
             function Mh() { }
-            function Tn(t, a, _) { t = t === N ? 2 : t, a = a === N ? 1 : a, _ = _ === N ? 12 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.maxRows_1 = _; }
+            function Tn(t, a, _) { t = t === z ? 2 : t, a = a === z ? 1 : a, _ = _ === z ? 12 : _, this.edgeRatio_1 = t, this.gradation_1 = a, this.maxRows_1 = _; }
             l(Tn).toString = function () { return "PavingFillParameters(edgeRatio=" + this.edgeRatio_1 + ", gradation=" + this.gradation_1 + ", maxRows=" + this.maxRows_1 + ")"; }, l(Tn).hashCode = function () { var t = Na(this.edgeRatio_1); return t = h(t, 31) + Na(this.gradation_1) | 0, t = h(t, 31) + this.maxRows_1 | 0, t; }, l(Tn).equals = function (t) { return this === t ? !0 : !(!(t instanceof Tn) || !le(this.edgeRatio_1, t.edgeRatio_1) || !le(this.gradation_1, t.gradation_1) || this.maxRows_1 !== t.maxRows_1); };
             function ba() { Fn = this, this.edgeRatio_1 = Qi(1, 4), this.gradation_1 = Qi(.25, 4), this.jitter_1 = Qi(0, 1), this.angle_1 = Qi(0, 90), this.maxRows_1 = rh(0, 24); }
             var Fn;
             function ai() { return Fn == null && new ba, Fn; }
             function Ca() { }
-            function ga(t, a, _, u) { t = t === N ? new Ii : t, a = a === N ? new sn : a, _ = _ === N ? new sn(N, 2) : _, u = u === N ? new Tn : u, this.poisson_1 = t, this.quadtree_1 = a, this.fractal_1 = _, this.paving_1 = u; }
+            function ga(t, a, _, c) { t = t === z ? new Ii : t, a = a === z ? new sn : a, _ = _ === z ? new sn(z, 2) : _, c = c === z ? new Tn : c, this.poisson_1 = t, this.quadtree_1 = a, this.fractal_1 = _, this.paving_1 = c; }
             l(ga).toString = function () { return "MeshFillParameters(poisson=" + this.poisson_1.toString() + ", quadtree=" + this.quadtree_1.toString() + ", fractal=" + this.fractal_1.toString() + ", paving=" + this.paving_1.toString() + ")"; }, l(ga).hashCode = function () { var t = this.poisson_1.hashCode(); return t = h(t, 31) + this.quadtree_1.hashCode() | 0, t = h(t, 31) + this.fractal_1.hashCode() | 0, t = h(t, 31) + this.paving_1.hashCode() | 0, t; }, l(ga).equals = function (t) { return this === t ? !0 : !(!(t instanceof ga) || !this.poisson_1.equals(t.poisson_1) || !this.quadtree_1.equals(t.quadtree_1) || !this.fractal_1.equals(t.fractal_1) || !this.paving_1.equals(t.paving_1)); };
-            function Ha() { return Js(), xh; }
-            function zh() { return Js(), yh; }
+            function Ha() { return Js(), yh; }
+            function zh() { return Js(), xh; }
             function Nh() { return Js(), Ks; }
             function jh() { return Js(), bh; }
             function Rh() { return Js(), w_; }
             function Zs() { return bi(), No; }
-            function y_() { return bi(), Ra; }
-            function Ch() { return bi(), x_; }
-            function F1(t, a, _, u) {
-                var k = a.length, m = a.slice(), y = _.slice(), E = 0;
+            function x_() { return bi(), Ra; }
+            function Ch() { return bi(), y_; }
+            function F1(t, a, _, c) {
+                var k = a.length, y = a.slice(), x = _.slice(), E = 0;
                 if (E < k)
                     e: do {
-                        var z = E;
-                        if (E = E + 1 | 0, !u[z])
+                        var N = E;
+                        if (E = E + 1 | 0, !c[N])
                             continue e;
-                        var R = ((z - 1 | 0) + k | 0) % k | 0, T = (z + 1 | 0) % k | 0, S = a[R] + a[z] * 2 + a[T], O = _[R] + _[z] * 2 + _[T], C = o(S, O);
-                        C > 1e-9 && (m[z] = S / C, y[z] = O / C);
+                        var R = ((N - 1 | 0) + k | 0) % k | 0, T = (N + 1 | 0) % k | 0, S = a[R] + a[N] * 2 + a[T], O = _[R] + _[N] * 2 + _[T], C = o(S, O);
+                        C > 1e-9 && (y[N] = S / C, x[N] = O / C);
                     } while (E < k);
-                var L = m.length, P = m;
+                var L = y.length, P = y;
                 th(P, a, 0, 0, L);
-                var Y = y.length, H = y;
+                var Y = x.length, H = x;
                 th(H, _, 0, 0, Y);
             }
-            function Ei(t, a, _, u) {
-                for (var k = jn(a), m = { _v: 0 }, y = D(ce(a, 10)), E = a.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                    for (var z = E.next_20eer_k$(), R = 0, T = z.get_size_woubt6_k$(), S = new Int32Array(T); R < T;) {
+            function Ei(t, a, _, c) {
+                for (var k = jn(a), y = { _v: 0 }, x = D(ce(a, 10)), E = a.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
+                    for (var N = E.next_20eer_k$(), R = 0, T = N.get_size_woubt6_k$(), S = new Int32Array(T); R < T;) {
                         var O = R;
-                        S[O] = m._v + O | 0, R = R + 1 | 0;
+                        S[O] = y._v + O | 0, R = R + 1 | 0;
                     }
-                    m._v = m._v + z.get_size_woubt6_k$() | 0, y.add_utx5q5_k$(S);
+                    y._v = y._v + N.get_size_woubt6_k$() | 0, x.add_utx5q5_k$(S);
                 }
-                var C = y, L = new Int32Array(k.get_size_woubt6_k$()), P = 0, Y = a.get_size_woubt6_k$() - 1 | 0;
+                var C = x, L = new Int32Array(k.get_size_woubt6_k$()), P = 0, Y = a.get_size_woubt6_k$() - 1 | 0;
                 if (P <= Y)
                     do {
                         var H = P;
@@ -7410,7 +7417,7 @@
                             } while (F <= X);
                     } while (P <= Y);
                 for (var ee = po(), U = t.stripTriangles_rmzodi_k$(C, _).iterator_jk1svi_k$(); U.hasNext_bitz1p_k$();) {
-                    var Z = U.next_20eer_k$(), ne = k.get_c1px32_k$(Z.a_1), re = k.get_c1px32_k$(Z.b_1), he = k.get_c1px32_k$(Z.c_1), se = Et(ne, re), fe = Et(re, he), ue = Et(he, ne), ke = Math.max(fe, ue), ge = Math.max(se, ke), we = ht(ne, re, he), Ae = ge * u;
+                    var Z = U.next_20eer_k$(), ne = k.get_c1px32_k$(Z.a_1), re = k.get_c1px32_k$(Z.b_1), he = k.get_c1px32_k$(Z.c_1), se = Et(ne, re), fe = Et(re, he), ue = Et(he, ne), ke = Math.max(fe, ue), ge = Math.max(se, ke), we = ht(ne, re, he), Ae = ge * c;
                     if (we <= Math.max(1e-8, Ae)) {
                         var $e = L[Z.a_1];
                         ee.add_utx5q5_k$($e);
@@ -7423,44 +7430,44 @@
                 return ee;
             }
             function Sh(t, a) {
-                for (var _ = Ji(t), u = a.iterator_jk1svi_k$(); u.hasNext_bitz1p_k$();) {
-                    var k = u.next_20eer_k$(), m = -3;
-                    if (m <= 3)
+                for (var _ = Ji(t), c = a.iterator_jk1svi_k$(); c.hasNext_bitz1p_k$();) {
+                    var k = c.next_20eer_k$(), y = -3;
+                    if (y <= 3)
                         do {
-                            var y = m;
-                            m = m + 1 | 0, _[(((k + y | 0) % t | 0) + t | 0) % t | 0] = !0;
-                        } while (m <= 3);
+                            var x = y;
+                            y = y + 1 | 0, _[(((k + x | 0) % t | 0) + t | 0) % t | 0] = !0;
+                        } while (y <= 3);
                 }
                 return _;
             }
             function Xt() { this.THICKNESS_SHARE_1 = .45, this.WIDTH_SLOPE_1 = .4, this.FOLD_ITERATIONS_1 = 16, this.FOLD_REACH_1 = 3, this.FOLD_SHRINK_1 = .75, this.SLIVER_RATIO_1 = .2, this.FOLD_RATIO_1 = 1e-4, this.MIN_OUTWARD_1 = 2, this.MIN_OUTWARD_SHARE_1 = .3, this.NARROW_SCALE_1 = .35, this.NARROW_FRACTION_1 = .3; }
             l(Xt).interleave_sjs30i_k$ = function (t) {
-                var a = Ie(t), _ = ae(), u = a.first_1, k = a.last_1;
-                if (u <= k)
+                var a = Ie(t), _ = ae(), c = a.first_1, k = a.last_1;
+                if (c <= k)
                     do {
-                        var m = u;
-                        u = u + 1 | 0;
-                        var y = m, E = jt([t.get_c1px32_k$(y), Ur(Rt(t.get_c1px32_k$(y), t.get_c1px32_k$((y + 1 | 0) % t.get_size_woubt6_k$() | 0), .5))]);
+                        var y = c;
+                        c = c + 1 | 0;
+                        var x = y, E = jt([t.get_c1px32_k$(x), Ur(Rt(t.get_c1px32_k$(x), t.get_c1px32_k$((x + 1 | 0) % t.get_size_woubt6_k$() | 0), .5))]);
                         Wr(_, E);
-                    } while (m !== k);
+                    } while (y !== k);
                 return _;
             }, l(Xt).orientInterleaved_y4fxqo_k$ = function (t, a) {
                 if (Pn(t) > 0 === a) {
-                    for (var _ = D(ce(t, 10)), u = t.iterator_jk1svi_k$(); u.hasNext_bitz1p_k$();) {
-                        var k = u.next_20eer_k$(), m = Ur(k);
-                        _.add_utx5q5_k$(m);
+                    for (var _ = D(ce(t, 10)), c = t.iterator_jk1svi_k$(); c.hasNext_bitz1p_k$();) {
+                        var k = c.next_20eer_k$(), y = Ur(k);
+                        _.add_utx5q5_k$(y);
                     }
                     return _;
                 }
-                for (var y = t_(t), E = yo(Ki(y, 1), Nn(y)), z = D(ce(E, 10)), R = E.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
+                for (var x = t_(t), E = xo(Ki(x, 1), Nn(x)), N = D(ce(E, 10)), R = E.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
                     var T = R.next_20eer_k$(), S = Ur(T);
-                    z.add_utx5q5_k$(S);
+                    N.add_utx5q5_k$(S);
                 }
-                return z;
+                return N;
             }, l(Xt).stations_q0n09y_k$ = function (t) {
-                for (var a = ae(), _ = 0, u = t.iterator_jk1svi_k$(); u.hasNext_bitz1p_k$();) {
-                    var k = u.next_20eer_k$(), m = _;
-                    _ = m + 1 | 0, (Ue(m) % 2 | 0) === 0 && a.add_utx5q5_k$(k);
+                for (var a = ae(), _ = 0, c = t.iterator_jk1svi_k$(); c.hasNext_bitz1p_k$();) {
+                    var k = c.next_20eer_k$(), y = _;
+                    _ = y + 1 | 0, (Ue(y) % 2 | 0) === 0 && a.add_utx5q5_k$(k);
                 }
                 return a;
             }, l(Xt).rowOffsets_c7y14t_k$ = function (t, a) {
@@ -7497,32 +7504,32 @@
                         break;
                 }
                 return a;
-            }, l(Xt).build_hz8kn9_k$ = function (t, a, _, u) {
+            }, l(Xt).build_hz8kn9_k$ = function (t, a, _, c) {
                 var k;
                 if (a.equals(Zs()) || _ <= .001)
                     k = !0;
                 else {
-                    var m;
+                    var y;
                     e: {
-                        var y;
-                        if (We(t, ur) ? y = t.isEmpty_y1axqb_k$() : y = !1, y) {
-                            m = !1;
+                        var x;
+                        if (We(t, ur) ? x = t.isEmpty_y1axqb_k$() : x = !1, x) {
+                            y = !1;
                             break e;
                         }
                         for (var E = t.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                            var z = E.next_20eer_k$();
-                            if (z.get_size_woubt6_k$() < 6 || (z.get_size_woubt6_k$() % 2 | 0) !== 0) {
-                                m = !0;
+                            var N = E.next_20eer_k$();
+                            if (N.get_size_woubt6_k$() < 6 || (N.get_size_woubt6_k$() % 2 | 0) !== 0) {
+                                y = !0;
                                 break e;
                             }
                         }
-                        m = !1;
+                        y = !1;
                     }
-                    k = m;
+                    k = y;
                 }
                 if (k)
                     return null;
-                for (var R = this.rowOffsets_c7y14t_k$(a, _), T = this.rowStaggered_et5rm9_k$(a), S = -Vi(R), O = e_(R), C = new Hn(t, _), L = u.isEmpty_y1axqb_k$() ? null : new Hn(u, _), P = ae(), Y = t.iterator_jk1svi_k$(); Y.hasNext_bitz1p_k$();) {
+                for (var R = this.rowOffsets_c7y14t_k$(a, _), T = this.rowStaggered_et5rm9_k$(a), S = -Vi(R), O = e_(R), C = new Hn(t, _), L = c.isEmpty_y1axqb_k$() ? null : new Hn(c, _), P = ae(), Y = t.iterator_jk1svi_k$(); Y.hasNext_bitz1p_k$();) {
                     for (var H = Y.next_20eer_k$(), F = H.get_size_woubt6_k$(), X = this.smoothedNormals$default_5qrp5l_k$(H), K = X.component1_7eebsc_k$(), ee = X.component2_7eebsb_k$(), U = 0, Z = new Float64Array(F); U < F;) {
                         var ne = U;
                         Z[ne] = Yr(H.get_c1px32_k$(ne), H.get_c1px32_k$((ne + 1 | 0) % F | 0)), U = U + 1 | 0;
@@ -7569,8 +7576,8 @@
                                     sr[lr] = Math.max(pr, Mr);
                                 } while (tr < F);
                             for (var wr = 0, mr = new Float64Array(F); wr < F;) {
-                                var kr = wr, xr = (he[kr] - sr[kr]) / O, yr = Math.min(1, xr);
-                                mr[kr] = _t(yr, 0) * $e[kr], wr = wr + 1 | 0;
+                                var kr = wr, yr = (he[kr] - sr[kr]) / O, xr = Math.min(1, yr);
+                                mr[kr] = _t(xr, 0) * $e[kr], wr = wr + 1 | 0;
                             }
                             be = mr, this.minSmooth_pw27yc_k$(be, re, .4 / O);
                             var Cr = ah(R), zr = D(ce(Cr, 10)), Nr = Cr.first_1, ar = Cr.last_1;
@@ -7602,12 +7609,12 @@
                                 while (ut < 2);
                             var kt;
                             if ((Te % 2 | 0) === 1 ? kt = !Xr.isEmpty_y1axqb_k$() : kt = !1, kt) {
-                                var Ct = Sh(F, Xr), yt = 0;
-                                if (yt < F)
+                                var Ct = Sh(F, Xr), xt = 0;
+                                if (xt < F)
                                     do {
-                                        var ct = yt;
-                                        yt = yt + 1 | 0, Ct[ct] && ($e[ct] = $e[ct] * .75);
-                                    } while (yt < F);
+                                        var ct = xt;
+                                        xt = xt + 1 | 0, Ct[ct] && ($e[ct] = $e[ct] * .75);
+                                    } while (xt < F);
                             }
                         } while (Me <= 16);
                     var bt = me;
@@ -7636,48 +7643,48 @@
                     } while (gt <= fa);
                 return P;
             }, l(Xt).stripTriangles_rmzodi_k$ = function (t, a) {
-                var _ = ae(), u = 0, k = $n(t);
-                if (u < k)
+                var _ = ae(), c = 0, k = $n(t);
+                if (c < k)
                     do {
-                        var m = u;
-                        u = u + 1 | 0;
-                        for (var y = t.get_c1px32_k$(m + 1 | 0).length, E = 0, z = new Int32Array(y); E < y;) {
+                        var y = c;
+                        c = c + 1 | 0;
+                        for (var x = t.get_c1px32_k$(y + 1 | 0).length, E = 0, N = new Int32Array(x); E < x;) {
                             var R = E;
-                            z[R] = a[m] ? ((R - 1 | 0) + y | 0) % y | 0 : R, E = E + 1 | 0;
+                            N[R] = a[y] ? ((R - 1 | 0) + x | 0) % x | 0 : R, E = E + 1 | 0;
                         }
-                        var T = z, S = this.zipRows_5apa29_k$(t.get_c1px32_k$(m), t.get_c1px32_k$(m + 1 | 0), T);
+                        var T = N, S = this.zipRows_5apa29_k$(t.get_c1px32_k$(y), t.get_c1px32_k$(y + 1 | 0), T);
                         Wr(_, S);
-                    } while (u < k);
+                    } while (c < k);
                 return _;
             }, l(Xt).zipRows_5apa29_k$ = function (t, a, _) {
-                var u = t.length, k = a.length, m = ae(), y = 0;
-                if (y < k)
+                var c = t.length, k = a.length, y = ae(), x = 0;
+                if (x < k)
                     do {
-                        var E = y;
-                        y = y + 1 | 0;
-                        var z = _[E], R = (((_[(E + 1 | 0) % k | 0] - z | 0) % u | 0) + u | 0) % u | 0;
-                        R === 0 && (R = u);
-                        var T = z + ((R + 1 | 0) / 2 | 0) | 0, S = z, O = z + R | 0;
+                        var E = x;
+                        x = x + 1 | 0;
+                        var N = _[E], R = (((_[(E + 1 | 0) % k | 0] - N | 0) % c | 0) + c | 0) % c | 0;
+                        R === 0 && (R = c);
+                        var T = N + ((R + 1 | 0) / 2 | 0) | 0, S = N, O = N + R | 0;
                         if (S < O)
                             do {
                                 var C = S;
                                 S = S + 1 | 0;
-                                var L = C < T ? a[E] : a[(E + 1 | 0) % k | 0], P = new ft(t[C % u | 0], t[(C + 1 | 0) % u | 0], L);
-                                m.add_utx5q5_k$(P);
+                                var L = C < T ? a[E] : a[(E + 1 | 0) % k | 0], P = new ft(t[C % c | 0], t[(C + 1 | 0) % c | 0], L);
+                                y.add_utx5q5_k$(P);
                             } while (S < O);
-                        var Y = new ft(t[T % u | 0], a[(E + 1 | 0) % k | 0], a[E]);
-                        m.add_utx5q5_k$(Y);
-                    } while (y < k);
-                return m;
+                        var Y = new ft(t[T % c | 0], a[(E + 1 | 0) % k | 0], a[E]);
+                        y.add_utx5q5_k$(Y);
+                    } while (x < k);
+                return y;
             }, l(Xt).smoothedNormals_3j97ky_k$ = function (t, a) {
-                var _ = t.get_size_woubt6_k$(), u = { _v: new Float64Array(_) }, k = { _v: new Float64Array(_) }, m = 0;
-                if (m < _)
+                var _ = t.get_size_woubt6_k$(), c = { _v: new Float64Array(_) }, k = { _v: new Float64Array(_) }, y = 0;
+                if (y < _)
                     do {
-                        var y = m;
-                        m = m + 1 | 0;
-                        var E = t.get_c1px32_k$(((y - 1 | 0) + _ | 0) % _ | 0), z = t.get_c1px32_k$((y + 1 | 0) % _ | 0), R = z.x_1 - E.x_1, T = z.y_1 - E.y_1, S = o(R, T), O = _t(S, 1e-8);
-                        u._v[y] = (z.x_1 - E.x_1) / O, k._v[y] = (z.y_1 - E.y_1) / O;
-                    } while (m < _);
+                        var x = y;
+                        y = y + 1 | 0;
+                        var E = t.get_c1px32_k$(((x - 1 | 0) + _ | 0) % _ | 0), N = t.get_c1px32_k$((x + 1 | 0) % _ | 0), R = N.x_1 - E.x_1, T = N.y_1 - E.y_1, S = o(R, T), O = _t(S, 1e-8);
+                        c._v[x] = (N.x_1 - E.x_1) / O, k._v[x] = (N.y_1 - E.y_1) / O;
+                    } while (y < _);
                 var C = 0;
                 if (C < a)
                     do {
@@ -7687,10 +7694,10 @@
                             do {
                                 var H = Y;
                                 Y = Y + 1 | 0;
-                                var F = ((H - 1 | 0) + _ | 0) % _ | 0, X = (H + 1 | 0) % _ | 0, K = u._v[F] + u._v[H] * 2 + u._v[X], ee = k._v[F] + k._v[H] * 2 + k._v[X], U = o(K, ee);
-                                U < 1e-9 ? (L[H] = u._v[H], P[H] = k._v[H]) : (L[H] = K / U, P[H] = ee / U);
+                                var F = ((H - 1 | 0) + _ | 0) % _ | 0, X = (H + 1 | 0) % _ | 0, K = c._v[F] + c._v[H] * 2 + c._v[X], ee = k._v[F] + k._v[H] * 2 + k._v[X], U = o(K, ee);
+                                U < 1e-9 ? (L[H] = c._v[H], P[H] = k._v[H]) : (L[H] = K / U, P[H] = ee / U);
                             } while (Y < _);
-                        u._v = L, k._v = P;
+                        c._v = L, k._v = P;
                     } while (C < a);
                 for (var Z = 0, ne = new Float64Array(_); Z < _;) {
                     var re = Z;
@@ -7698,50 +7705,50 @@
                 }
                 for (var he = 0, se = new Float64Array(_); he < _;) {
                     var fe = he;
-                    se[fe] = u._v[fe], he = he + 1 | 0;
+                    se[fe] = c._v[fe], he = he + 1 | 0;
                 }
-                return xe(ne, se);
-            }, l(Xt).smoothedNormals$default_5qrp5l_k$ = function (t, a, _) { return a = a === N ? 2 : a, _ === N ? this.smoothedNormals_3j97ky_k$(t, a) : _.smoothedNormals_3j97ky_k$.call(this, t, a); }, l(Xt).minSmooth_pw27yc_k$ = function (t, a, _) {
-                var u = t.length, k = 0;
+                return ye(ne, se);
+            }, l(Xt).smoothedNormals$default_5qrp5l_k$ = function (t, a, _) { return a = a === z ? 2 : a, _ === z ? this.smoothedNormals_3j97ky_k$(t, a) : _.smoothedNormals_3j97ky_k$.call(this, t, a); }, l(Xt).minSmooth_pw27yc_k$ = function (t, a, _) {
+                var c = t.length, k = 0;
                 if (k < 2)
                     do {
                         k = k + 1 | 0;
-                        var m = 1;
-                        if (m <= u)
+                        var y = 1;
+                        if (y <= c)
                             do {
-                                var y = m;
-                                m = m + 1 | 0;
-                                var E = y % u | 0, z = y - 1 | 0, R = t[E], T = t[z] + _ * a[z];
+                                var x = y;
+                                y = y + 1 | 0;
+                                var E = x % c | 0, N = x - 1 | 0, R = t[E], T = t[N] + _ * a[N];
                                 t[E] = Math.min(R, T);
-                            } while (y !== u);
-                        var S = u - 1 | 0;
+                            } while (x !== c);
+                        var S = c - 1 | 0;
                         if (0 <= S)
                             do {
                                 var O = S;
                                 S = S + -1 | 0;
-                                var C = (O + 1 | 0) % u | 0, L = t[O], P = t[C] + _ * a[O];
+                                var C = (O + 1 | 0) % c | 0, L = t[O], P = t[C] + _ * a[O];
                                 t[O] = Math.min(L, P);
                             } while (0 <= S);
                     } while (k < 2);
             }, l(Xt).maxSmooth_lfr7y_k$ = function (t, a, _) {
-                var u = t.length, k = 0;
+                var c = t.length, k = 0;
                 if (k < 2)
                     do {
                         k = k + 1 | 0;
-                        var m = 1;
-                        if (m <= u)
+                        var y = 1;
+                        if (y <= c)
                             do {
-                                var y = m;
-                                m = m + 1 | 0;
-                                var E = y % u | 0, z = y - 1 | 0, R = t[E], T = t[z] - _ * a[z];
+                                var x = y;
+                                y = y + 1 | 0;
+                                var E = x % c | 0, N = x - 1 | 0, R = t[E], T = t[N] - _ * a[N];
                                 t[E] = Math.max(R, T);
-                            } while (y !== u);
-                        var S = u - 1 | 0;
+                            } while (x !== c);
+                        var S = c - 1 | 0;
                         if (0 <= S)
                             do {
                                 var O = S;
                                 S = S + -1 | 0;
-                                var C = (O + 1 | 0) % u | 0, L = t[O], P = t[C] - _ * a[O];
+                                var C = (O + 1 | 0) % c | 0, L = t[O], P = t[C] - _ * a[O];
                                 t[O] = Math.max(L, P);
                             } while (0 <= S);
                     } while (k < 2);
@@ -7753,28 +7760,28 @@
             l(ft).toString = function () { return "Triangle(a=" + this.a_1 + ", b=" + this.b_1 + ", c=" + this.c_1 + ")"; }, l(ft).hashCode = function () { var t = this.a_1; return t = h(t, 31) + this.b_1 | 0, t = h(t, 31) + this.c_1 | 0, t; }, l(ft).equals = function (t) { return this === t ? !0 : !(!(t instanceof ft) || this.a_1 !== t.a_1 || this.b_1 !== t.b_1 || this.c_1 !== t.c_1); };
             function Ln(t, a) { this.low_1 = t, this.high_1 = a; }
             l(Ln).toString = function () { return "Edge(low=" + this.low_1 + ", high=" + this.high_1 + ")"; }, l(Ln).hashCode = function () { var t = this.low_1; return t = h(t, 31) + this.high_1 | 0, t; }, l(Ln).equals = function (t) { return this === t ? !0 : !(!(t instanceof Ln) || this.low_1 !== t.low_1 || this.high_1 !== t.high_1); };
-            function xn(t, a) { this.points_1 = t, this.triangles_1 = a; }
-            l(xn).toString = function () { return "LocalMesh(points=" + x(this.points_1) + ", triangles=" + x(this.triangles_1) + ")"; }, l(xn).hashCode = function () { var t = W(this.points_1); return t = h(t, 31) + W(this.triangles_1) | 0, t; }, l(xn).equals = function (t) { return this === t ? !0 : !(!(t instanceof xn) || !le(this.points_1, t.points_1) || !le(this.triangles_1, t.triangles_1)); };
+            function yn(t, a) { this.points_1 = t, this.triangles_1 = a; }
+            l(yn).toString = function () { return "LocalMesh(points=" + m(this.points_1) + ", triangles=" + m(this.triangles_1) + ")"; }, l(yn).hashCode = function () { var t = W(this.points_1); return t = h(t, 31) + W(this.triangles_1) | 0, t; }, l(yn).equals = function (t) { return this === t ? !0 : !(!(t instanceof yn) || !le(this.points_1, t.points_1) || !le(this.triangles_1, t.triangles_1)); };
             function Ur(t) { return new Fr(t.x_1, t.y_1); }
             function Co(t, a) {
-                for (var _ = Pn(t) > 0 === a ? t : t_(t), u = D(ce(_, 10)), k = _.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
-                    var m = k.next_20eer_k$(), y = Ur(m);
-                    u.add_utx5q5_k$(y);
+                for (var _ = Pn(t) > 0 === a ? t : t_(t), c = D(ce(_, 10)), k = _.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
+                    var y = k.next_20eer_k$(), x = Ur(y);
+                    c.add_utx5q5_k$(x);
                 }
-                return u;
+                return c;
             }
             function Ai(t, a) {
                 var _;
                 if (zi(t, Nn(a))) {
-                    var u = Ki(a, 1), k;
+                    var c = Ki(a, 1), k;
                     e: {
-                        var m;
-                        if (We(u, ur) ? m = u.isEmpty_y1axqb_k$() : m = !1, m) {
+                        var y;
+                        if (We(c, ur) ? y = c.isEmpty_y1axqb_k$() : y = !1, y) {
                             k = !0;
                             break e;
                         }
-                        for (var y = u.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
-                            var E = y.next_20eer_k$();
+                        for (var x = c.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();) {
+                            var E = x.next_20eer_k$();
                             if (zi(t, E)) {
                                 k = !1;
                                 break e;
@@ -7791,19 +7798,19 @@
             function So(t, a) {
                 if (t.isEmpty_y1axqb_k$() || a.isEmpty_y1axqb_k$())
                     return !1;
-                var _ = new Mi(a), u = Ie(t), k;
+                var _ = new Mi(a), c = Ie(t), k;
                 e: {
-                    var m;
-                    if (We(u, ur) ? m = u.isEmpty_y1axqb_k$() : m = !1, m) {
+                    var y;
+                    if (We(c, ur) ? y = c.isEmpty_y1axqb_k$() : y = !1, y) {
                         k = !1;
                         break e;
                     }
-                    var y = u.first_1, E = u.last_1;
-                    if (y <= E)
+                    var x = c.first_1, E = c.last_1;
+                    if (x <= E)
                         do {
-                            var z = y;
-                            y = y + 1 | 0;
-                            var R = z, T = t.get_c1px32_k$(R), S = t.get_c1px32_k$((R + 1 | 0) % t.get_size_woubt6_k$() | 0), O = T.x_1, C = S.x_1, L = Math.min(O, C), P = T.y_1, Y = S.y_1, H = Math.min(P, Y), F = T.x_1, X = S.x_1, K = Math.max(F, X), ee = T.y_1, U = S.y_1, Z = Math.max(ee, U), ne;
+                            var N = x;
+                            x = x + 1 | 0;
+                            var R = N, T = t.get_c1px32_k$(R), S = t.get_c1px32_k$((R + 1 | 0) % t.get_size_woubt6_k$() | 0), O = T.x_1, C = S.x_1, L = Math.min(O, C), P = T.y_1, Y = S.y_1, H = Math.min(P, Y), F = T.x_1, X = S.x_1, K = Math.max(F, X), ee = T.y_1, U = S.y_1, Z = Math.max(ee, U), ne;
                             r: {
                                 var re = _.columnOf_s8nawp_k$(L - 1e-5), he = _.columnOf_s8nawp_k$(K + 1e-5), se = _.rowOf_3xk8eb_k$(H - 1e-5), fe = _.rowOf_3xk8eb_k$(Z + 1e-5), ue = se;
                                 if (ue <= fe)
@@ -7832,37 +7839,37 @@
                                 k = !0;
                                 break e;
                             }
-                        } while (z !== E);
+                        } while (N !== E);
                     k = !1;
                 }
                 return k;
             }
-            function us(t, a) { var _ = (a - t.minX_1) / t.cell_1, u = Math.floor(_); return ye(Or(u), 0, t.columns_1 - 1 | 0); }
-            function cs(t, a) { var _ = (a - t.minY_1) / t.cell_1, u = Math.floor(_); return ye(Or(u), 0, t.rows_1 - 1 | 0); }
+            function us(t, a) { var _ = (a - t.minX_1) / t.cell_1, c = Math.floor(_); return xe(Or(c), 0, t.columns_1 - 1 | 0); }
+            function cs(t, a) { var _ = (a - t.minY_1) / t.cell_1, c = Math.floor(_); return xe(Or(c), 0, t.rows_1 - 1 | 0); }
             function b_() { this.SLACK_1 = 1e-5; }
             function Mi(t) {
                 this.loop_1 = t;
-                var a = 1 / 0, _ = 1 / 0, u = -1 / 0, k = -1 / 0, m = 0, y = 0, E = this.loop_1.get_size_woubt6_k$() - 1 | 0;
-                if (y <= E)
+                var a = 1 / 0, _ = 1 / 0, c = -1 / 0, k = -1 / 0, y = 0, x = 0, E = this.loop_1.get_size_woubt6_k$() - 1 | 0;
+                if (x <= E)
                     do {
-                        var z = y;
-                        y = y + 1 | 0;
-                        var R = this.loop_1.get_c1px32_k$(z), T = a, S = R.x_1;
+                        var N = x;
+                        x = x + 1 | 0;
+                        var R = this.loop_1.get_c1px32_k$(N), T = a, S = R.x_1;
                         a = Math.min(T, S);
                         var O = _, C = R.y_1;
                         _ = Math.min(O, C);
-                        var L = u, P = R.x_1;
-                        u = Math.max(L, P);
+                        var L = c, P = R.x_1;
+                        c = Math.max(L, P);
                         var Y = k, H = R.y_1;
-                        k = Math.max(Y, H), m = m + Yr(R, this.loop_1.get_c1px32_k$((z + 1 | 0) % this.loop_1.get_size_woubt6_k$() | 0));
-                    } while (y <= E);
+                        k = Math.max(Y, H), y = y + Yr(R, this.loop_1.get_c1px32_k$((N + 1 | 0) % this.loop_1.get_size_woubt6_k$() | 0));
+                    } while (x <= E);
                 this.minX_1 = a - 1e-5, this.minY_1 = _ - 1e-5;
-                var F = u - a, X = k - _, K = Math.max(F, X) + 1e-5 * 2, ee = this, U = m / Ge(this.loop_1.get_size_woubt6_k$(), 1) * 2, Z = K / 64, ne = Math.max(U, Z);
+                var F = c - a, X = k - _, K = Math.max(F, X) + 1e-5 * 2, ee = this, U = y / Ge(this.loop_1.get_size_woubt6_k$(), 1) * 2, Z = K / 64, ne = Math.max(U, Z);
                 ee.cell_1 = _t(ne, .001);
-                var re = this, he = (u + 1e-5 - this.minX_1) / this.cell_1, se = Math.floor(he);
-                re.columns_1 = ye(Or(se) + 1 | 0, 1, 65);
+                var re = this, he = (c + 1e-5 - this.minX_1) / this.cell_1, se = Math.floor(he);
+                re.columns_1 = xe(Or(se) + 1 | 0, 1, 65);
                 var fe = this, ue = (k + 1e-5 - this.minY_1) / this.cell_1, ke = Math.floor(ue);
-                fe.rows_1 = ye(Or(ke) + 1 | 0, 1, 65);
+                fe.rows_1 = xe(Or(ke) + 1 | 0, 1, 65);
                 var ge = new Int32Array(h(this.columns_1, this.rows_1)), we = 0, Ae = this.loop_1.get_size_woubt6_k$() - 1 | 0;
                 if (we <= Ae)
                     do {
@@ -7892,7 +7899,7 @@
                     do {
                         var wr = ir;
                         ir = ir + 1 | 0;
-                        var mr = this.loop_1.get_c1px32_k$(wr), kr = this.loop_1.get_c1px32_k$((wr + 1 | 0) % this.loop_1.get_size_woubt6_k$() | 0), xr = mr.x_1, yr = kr.x_1, Cr = Math.min(xr, yr), zr = us(this, Cr - 1e-5), Nr = mr.x_1, ar = kr.x_1, Pr = Math.max(Nr, ar), jr = us(this, Pr + 1e-5), Lr = mr.y_1, br = kr.y_1, nt = Math.min(Lr, br), gr = cs(this, nt - 1e-5), et = mr.y_1, Er = kr.y_1, Rr = Math.max(et, Er), it = cs(this, Rr + 1e-5), Kr = gr;
+                        var mr = this.loop_1.get_c1px32_k$(wr), kr = this.loop_1.get_c1px32_k$((wr + 1 | 0) % this.loop_1.get_size_woubt6_k$() | 0), yr = mr.x_1, xr = kr.x_1, Cr = Math.min(yr, xr), zr = us(this, Cr - 1e-5), Nr = mr.x_1, ar = kr.x_1, Pr = Math.max(Nr, ar), jr = us(this, Pr + 1e-5), Lr = mr.y_1, br = kr.y_1, nt = Math.min(Lr, br), gr = cs(this, nt - 1e-5), et = mr.y_1, Er = kr.y_1, Rr = Math.max(et, Er), it = cs(this, Rr + 1e-5), Kr = gr;
                         if (Kr <= it)
                             do {
                                 var Jr = Kr;
@@ -7917,20 +7924,20 @@
                 else {
                     var _;
                     e: {
-                        var u;
-                        if (We(t, ur) ? u = t.isEmpty_y1axqb_k$() : u = !1, u) {
+                        var c;
+                        if (We(t, ur) ? c = t.isEmpty_y1axqb_k$() : c = !1, c) {
                             _ = !1;
                             break e;
                         }
                         for (var k = t.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
-                            var m = k.next_20eer_k$(), y, E;
-                            if (m.get_size_woubt6_k$() < 3)
+                            var y = k.next_20eer_k$(), x, E;
+                            if (y.get_size_woubt6_k$() < 3)
                                 E = !0;
                             else {
-                                var z = Pn(m);
-                                E = Math.abs(z) < 1e-6;
+                                var N = Pn(y);
+                                E = Math.abs(N) < 1e-6;
                             }
-                            if (E ? y = !0 : y = E_(m), y) {
+                            if (E ? x = !0 : x = E_(y), x) {
                                 _ = !0;
                                 break e;
                             }
@@ -7957,22 +7964,22 @@
                 return !0;
             }
             function zi(t, a) {
-                for (var _ = !1, u = Fs(a), k = a.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
-                    var m = k.next_20eer_k$();
-                    if (m.y_1 > t.y_1 != u.y_1 > t.y_1) {
-                        var y = (u.x_1 - m.x_1) * (t.y_1 - m.y_1) / (u.y_1 - m.y_1) + m.x_1;
-                        t.x_1 < y && (_ = !_);
+                for (var _ = !1, c = Fs(a), k = a.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
+                    var y = k.next_20eer_k$();
+                    if (y.y_1 > t.y_1 != c.y_1 > t.y_1) {
+                        var x = (c.x_1 - y.x_1) * (t.y_1 - y.y_1) / (c.y_1 - y.y_1) + y.x_1;
+                        t.x_1 < x && (_ = !_);
                     }
-                    u = m;
+                    c = y;
                 }
                 return _;
             }
-            function I_(t, a, _, u) { var k = ht(a, _, t), m = ht(_, u, t), y = ht(u, a, t), E = k < -1e-8 || m < -1e-8 || y < -1e-8, z = k > 1e-8 || m > 1e-8 || y > 1e-8; return !(E && z); }
+            function I_(t, a, _, c) { var k = ht(a, _, t), y = ht(_, c, t), x = ht(c, a, t), E = k < -1e-8 || y < -1e-8 || x < -1e-8, N = k > 1e-8 || y > 1e-8 || x > 1e-8; return !(E && N); }
             function ii(t, a, _) {
-                var u = _t(Yr(a, _), 1e-8), k = ht(a, _, t);
-                if (Math.abs(k) / u > 1e-7)
+                var c = _t(Yr(a, _), 1e-8), k = ht(a, _, t);
+                if (Math.abs(k) / c > 1e-7)
                     return !1;
-                var m, y, E, z = a.x_1, R = _.x_1, T = Math.min(z, R);
+                var y, x, E, N = a.x_1, R = _.x_1, T = Math.min(N, R);
                 if (t.x_1 >= T - 1e-7) {
                     var S = a.x_1, O = _.x_1, C = Math.max(S, O);
                     E = t.x_1 <= C + 1e-7;
@@ -7981,39 +7988,39 @@
                     E = !1;
                 if (E) {
                     var L = a.y_1, P = _.y_1, Y = Math.min(L, P);
-                    y = t.y_1 >= Y - 1e-7;
+                    x = t.y_1 >= Y - 1e-7;
+                }
+                else
+                    x = !1;
+                if (x) {
+                    var H = a.y_1, F = _.y_1, X = Math.max(H, F);
+                    y = t.y_1 <= X + 1e-7;
                 }
                 else
                     y = !1;
-                if (y) {
-                    var H = a.y_1, F = _.y_1, X = Math.max(H, F);
-                    m = t.y_1 <= X + 1e-7;
-                }
-                else
-                    m = !1;
-                return m;
+                return y;
             }
-            function Oo(t, a, _) { var u = _.x_1 - a.x_1, k = _.y_1 - a.y_1, m = u * u + k * k, y; m <= 1e-8 ? y = 0 : y = ((t.x_1 - a.x_1) * u + (t.y_1 - a.y_1) * k) / m; var E = da(y, 0, 1), z = a.x_1 + u * E - t.x_1, R = a.y_1 + k * E - t.y_1; return z * z + R * R; }
+            function Oo(t, a, _) { var c = _.x_1 - a.x_1, k = _.y_1 - a.y_1, y = c * c + k * k, x; y <= 1e-8 ? x = 0 : x = ((t.x_1 - a.x_1) * c + (t.y_1 - a.y_1) * k) / y; var E = da(x, 0, 1), N = a.x_1 + c * E - t.x_1, R = a.y_1 + k * E - t.y_1; return N * N + R * R; }
             function si(t, a) {
-                var _ = 1 / 0, u = 0, k = a.get_size_woubt6_k$() - 1 | 0;
-                if (u <= k)
+                var _ = 1 / 0, c = 0, k = a.get_size_woubt6_k$() - 1 | 0;
+                if (c <= k)
                     do {
-                        var m = u;
-                        u = u + 1 | 0;
-                        var y = _, E = Oo(t, a.get_c1px32_k$(m), a.get_c1px32_k$((m + 1 | 0) % a.get_size_woubt6_k$() | 0));
-                        _ = Math.min(y, E);
-                    } while (u <= k);
+                        var y = c;
+                        c = c + 1 | 0;
+                        var x = _, E = Oo(t, a.get_c1px32_k$(y), a.get_c1px32_k$((y + 1 | 0) % a.get_size_woubt6_k$() | 0));
+                        _ = Math.min(x, E);
+                    } while (c <= k);
                 return _;
             }
             function E_(t) {
                 if (t.get_size_woubt6_k$() < 4)
                     return !1;
-                var a = new Mi(t), _ = 0, u = t.get_size_woubt6_k$() - 1 | 0;
-                if (_ <= u)
+                var a = new Mi(t), _ = 0, c = t.get_size_woubt6_k$() - 1 | 0;
+                if (_ <= c)
                     do {
                         var k = _;
                         _ = _ + 1 | 0;
-                        var m = (k + 1 | 0) % t.get_size_woubt6_k$() | 0, y = t.get_c1px32_k$(k), E = t.get_c1px32_k$(m), z = y.x_1, R = E.x_1, T = Math.min(z, R), S = y.y_1, O = E.y_1, C = Math.min(S, O), L = y.x_1, P = E.x_1, Y = Math.max(L, P), H = y.y_1, F = E.y_1, X = Math.max(H, F), K;
+                        var y = (k + 1 | 0) % t.get_size_woubt6_k$() | 0, x = t.get_c1px32_k$(k), E = t.get_c1px32_k$(y), N = x.x_1, R = E.x_1, T = Math.min(N, R), S = x.y_1, O = E.y_1, C = Math.min(S, O), L = x.x_1, P = E.x_1, Y = Math.max(L, P), H = x.y_1, F = E.y_1, X = Math.max(H, F), K;
                         e: {
                             var ee = a.columnOf_s8nawp_k$(T - 1e-5), U = a.columnOf_s8nawp_k$(Y + 1e-5), Z = a.rowOf_3xk8eb_k$(C - 1e-5), ne = a.rowOf_3xk8eb_k$(X + 1e-5), re = Z;
                             if (re <= ne)
@@ -8035,7 +8042,7 @@
                                                         break r;
                                                     }
                                                     var $e = (we + 1 | 0) % t.get_size_woubt6_k$() | 0;
-                                                    if (m === we || $e === k) {
+                                                    if (y === we || $e === k) {
                                                         Ae = !1;
                                                         break r;
                                                     }
@@ -8043,7 +8050,7 @@
                                                         Ae = !1;
                                                         break r;
                                                     }
-                                                    Ae = ha(t.get_c1px32_k$(k), t.get_c1px32_k$(m), t.get_c1px32_k$(we), t.get_c1px32_k$($e));
+                                                    Ae = ha(t.get_c1px32_k$(k), t.get_c1px32_k$(y), t.get_c1px32_k$(we), t.get_c1px32_k$($e));
                                                 }
                                                 if (Ae) {
                                                     K = !0;
@@ -8056,61 +8063,61 @@
                         }
                         if (K)
                             return !0;
-                    } while (_ <= u);
+                    } while (_ <= c);
                 return !1;
             }
-            function ha(t, a, _, u) { var k = ht(t, a, _), m = ht(t, a, u), y = ht(_, u, t), E = ht(_, u, a); return k * m < -1e-8 && y * E < -1e-8; }
-            function yn(t, a, _, u, k) {
-                var m = k.x_1 - u.x_1, y = k.y_1 - u.y_1, E = a * y - _ * m;
+            function ha(t, a, _, c) { var k = ht(t, a, _), y = ht(t, a, c), x = ht(_, c, t), E = ht(_, c, a); return k * y < -1e-8 && x * E < -1e-8; }
+            function xn(t, a, _, c, k) {
+                var y = k.x_1 - c.x_1, x = k.y_1 - c.y_1, E = a * x - _ * y;
                 if (Math.abs(E) < 1e-12)
                     return 1 / 0;
-                var z = u.x_1 - t.x_1, R = u.y_1 - t.y_1, T = (z * y - R * m) / E, S = (z * _ - R * a) / E;
+                var N = c.x_1 - t.x_1, R = c.y_1 - t.y_1, T = (N * x - R * y) / E, S = (N * _ - R * a) / E;
                 return T > 1e-6 && S >= -1e-9 && S <= 1 + 1e-9 ? T : 1 / 0;
             }
             function Rt(t, a, _) { return new Fr(t.x_1 + (a.x_1 - t.x_1) * _, t.y_1 + (a.y_1 - t.y_1) * _); }
             function Pn(t) {
-                var a = 0, _ = 0, u = t.get_size_woubt6_k$() - 1 | 0;
-                if (_ <= u)
+                var a = 0, _ = 0, c = t.get_size_woubt6_k$() - 1 | 0;
+                if (_ <= c)
                     do {
                         var k = _;
                         _ = _ + 1 | 0;
-                        var m = (k + 1 | 0) % t.get_size_woubt6_k$() | 0;
-                        a = a + (t.get_c1px32_k$(k).x_1 * t.get_c1px32_k$(m).y_1 - t.get_c1px32_k$(m).x_1 * t.get_c1px32_k$(k).y_1);
-                    } while (_ <= u);
+                        var y = (k + 1 | 0) % t.get_size_woubt6_k$() | 0;
+                        a = a + (t.get_c1px32_k$(k).x_1 * t.get_c1px32_k$(y).y_1 - t.get_c1px32_k$(y).x_1 * t.get_c1px32_k$(k).y_1);
+                    } while (_ <= c);
                 return a;
             }
             function Pt(t) { return jt([ta(t.a_1, t.b_1), ta(t.b_1, t.c_1), ta(t.c_1, t.a_1)]); }
             function Dn(t, a) { return t.a_1 !== a.low_1 && t.a_1 !== a.high_1 ? t.a_1 : t.b_1 !== a.low_1 && t.b_1 !== a.high_1 ? t.b_1 : t.c_1; }
-            function ta(t, a) { var _ = Math.min(t, a), u = Math.max(t, a); return new Ln(_, u); }
-            function Yr(t, a) { var _ = t.x_1 - a.x_1, u = t.y_1 - a.y_1; return o(_, u); }
-            function Et(t, a) { var _ = t.x_1 - a.x_1, u = t.y_1 - a.y_1; return _ * _ + u * u; }
+            function ta(t, a) { var _ = Math.min(t, a), c = Math.max(t, a); return new Ln(_, c); }
+            function Yr(t, a) { var _ = t.x_1 - a.x_1, c = t.y_1 - a.y_1; return o(_, c); }
+            function Et(t, a) { var _ = t.x_1 - a.x_1, c = t.y_1 - a.y_1; return _ * _ + c * c; }
             function ht(t, a, _) { return (a.x_1 - t.x_1) * (_.y_1 - t.y_1) - (a.y_1 - t.y_1) * (_.x_1 - t.x_1); }
-            function A_(t, a, _) { var u = Yr(t, a), k = Yr(a, _), m = Yr(_, t), y = z_(k, u, m), E = z_(m, u, k), z = z_(u, k, m), R = Math.min(E, z); return Math.min(y, R); }
-            function Ni(t, a) { var _ = (a - t.minX_1) / t.cell_1, u = Math.floor(_); return ye(Or(u), 0, t.columns_1 - 1 | 0); }
-            function Qs(t, a) { var _ = (a - t.minY_1) / t.cell_1, u = Math.floor(_); return ye(Or(u), 0, t.rows_1 - 1 | 0); }
-            function M_(t, a, _, u, k, m) {
-                var y = t.starts_1.get_c1px32_k$(m), E = t.ends_1.get_c1px32_k$(m);
-                if (Oo(a, y, E) < 1e-10)
+            function A_(t, a, _) { var c = Yr(t, a), k = Yr(a, _), y = Yr(_, t), x = z_(k, c, y), E = z_(y, c, k), N = z_(c, k, y), R = Math.min(E, N); return Math.min(x, R); }
+            function Ni(t, a) { var _ = (a - t.minX_1) / t.cell_1, c = Math.floor(_); return xe(Or(c), 0, t.columns_1 - 1 | 0); }
+            function Qs(t, a) { var _ = (a - t.minY_1) / t.cell_1, c = Math.floor(_); return xe(Or(c), 0, t.rows_1 - 1 | 0); }
+            function M_(t, a, _, c, k, y) {
+                var x = t.starts_1.get_c1px32_k$(y), E = t.ends_1.get_c1px32_k$(y);
+                if (Oo(a, x, E) < 1e-10)
                     return $;
-                var z = _._v, R = yn(a, u, k, y, E);
-                _._v = Math.min(z, R);
+                var N = _._v, R = xn(a, c, k, x, E);
+                _._v = Math.min(N, R);
             }
             function Hn(t, a) {
                 var _ = this;
                 _.starts_1 = ae();
-                var u = this;
-                u.ends_1 = ae();
+                var c = this;
+                c.ends_1 = ae();
                 for (var k = t.iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
-                    var m = k.next_20eer_k$(), y = 0, E = m.get_size_woubt6_k$() - 1 | 0;
-                    if (y <= E)
+                    var y = k.next_20eer_k$(), x = 0, E = y.get_size_woubt6_k$() - 1 | 0;
+                    if (x <= E)
                         do {
-                            var z = y;
-                            y = y + 1 | 0;
-                            var R = this.starts_1, T = m.get_c1px32_k$(z);
+                            var N = x;
+                            x = x + 1 | 0;
+                            var R = this.starts_1, T = y.get_c1px32_k$(N);
                             R.add_utx5q5_k$(T);
-                            var S = this.ends_1, O = m.get_c1px32_k$((z + 1 | 0) % m.get_size_woubt6_k$() | 0);
+                            var S = this.ends_1, O = y.get_c1px32_k$((N + 1 | 0) % y.get_size_woubt6_k$() | 0);
                             S.add_utx5q5_k$(O);
-                        } while (y <= E);
+                        } while (x <= E);
                 }
                 var C = jn(t), L = this, P;
                 e: {
@@ -8181,7 +8188,7 @@
                     do {
                         var pr = tr;
                         tr = tr + 1 | 0;
-                        var fr = this.starts_1.get_c1px32_k$(pr), dr = this.ends_1.get_c1px32_k$(pr), ir = fr.x_1, Mr = dr.x_1, wr = Math.min(ir, Mr), mr = Ni(this, wr), kr = fr.x_1, xr = dr.x_1, yr = Math.max(kr, xr), Cr = Ni(this, yr), zr = fr.y_1, Nr = dr.y_1, ar = Math.min(zr, Nr), Pr = Qs(this, ar), jr = fr.y_1, Lr = dr.y_1, br = Math.max(jr, Lr), nt = Qs(this, br), gr = Pr;
+                        var fr = this.starts_1.get_c1px32_k$(pr), dr = this.ends_1.get_c1px32_k$(pr), ir = fr.x_1, Mr = dr.x_1, wr = Math.min(ir, Mr), mr = Ni(this, wr), kr = fr.x_1, yr = dr.x_1, xr = Math.max(kr, yr), Cr = Ni(this, xr), zr = fr.y_1, Nr = dr.y_1, ar = Math.min(zr, Nr), Pr = Qs(this, ar), jr = fr.y_1, Lr = dr.y_1, br = Math.max(jr, Lr), nt = Qs(this, br), gr = Pr;
                         if (gr <= nt)
                             do {
                                 var et = gr;
@@ -8203,7 +8210,7 @@
             l(Hn).distance_enor6e_k$ = function (t) {
                 if (this.starts_1.isEmpty_y1axqb_k$())
                     return 1 / 0;
-                var a = Ni(this, t.x_1), _ = Qs(this, t.y_1), u = this.minX_1 - t.x_1, k = t.x_1 - (this.minX_1 + this.columns_1 * this.cell_1), m = Math.max(u, k), y = this.minY_1 - t.y_1, E = t.y_1 - (this.minY_1 + this.rows_1 * this.cell_1), z = Math.max(y, E), R = Math.max(m, z), T = _t(R, 0), S = 1 / 0, O = this.columns_1, C = this.rows_1, L = Math.max(O, C), P = 0;
+                var a = Ni(this, t.x_1), _ = Qs(this, t.y_1), c = this.minX_1 - t.x_1, k = t.x_1 - (this.minX_1 + this.columns_1 * this.cell_1), y = Math.max(c, k), x = this.minY_1 - t.y_1, E = t.y_1 - (this.minY_1 + this.rows_1 * this.cell_1), N = Math.max(x, E), R = Math.max(y, N), T = _t(R, 0), S = 1 / 0, O = this.columns_1, C = this.rows_1, L = Math.max(O, C), P = 0;
                 if (P <= L)
                     e: do {
                         var Y = P;
@@ -8237,25 +8244,25 @@
                     } while (Y !== L);
                 var ke = S;
                 return Math.sqrt(ke);
-            }, l(Hn).rayDistance_wtp2i6_k$ = function (t, a, _, u) {
+            }, l(Hn).rayDistance_wtp2i6_k$ = function (t, a, _, c) {
                 var k = { _v: 1 / 0 };
-                if (!Io(u)) {
-                    var m = 0, y = this.starts_1.get_size_woubt6_k$() - 1 | 0;
-                    if (m <= y)
+                if (!Io(c)) {
+                    var y = 0, x = this.starts_1.get_size_woubt6_k$() - 1 | 0;
+                    if (y <= x)
                         do {
-                            var E = m;
-                            m = m + 1 | 0, M_(this, t, k, a, _, E);
-                        } while (m <= y);
+                            var E = y;
+                            y = y + 1 | 0, M_(this, t, k, a, _, E);
+                        } while (y <= x);
                     return k._v;
                 }
-                if (this.starts_1.isEmpty_y1axqb_k$() || t.x_1 + u < this.minX_1 || t.y_1 + u < this.minY_1 || t.x_1 - u > this.minX_1 + this.columns_1 * this.cell_1 || t.y_1 - u > this.minY_1 + this.rows_1 * this.cell_1)
+                if (this.starts_1.isEmpty_y1axqb_k$() || t.x_1 + c < this.minX_1 || t.y_1 + c < this.minY_1 || t.x_1 - c > this.minX_1 + this.columns_1 * this.cell_1 || t.y_1 - c > this.minY_1 + this.rows_1 * this.cell_1)
                     return k._v;
-                var z = Ni(this, t.x_1 - u), R = Ni(this, t.x_1 + u), T = Qs(this, t.y_1 - u), S = Qs(this, t.y_1 + u), O = T;
+                var N = Ni(this, t.x_1 - c), R = Ni(this, t.x_1 + c), T = Qs(this, t.y_1 - c), S = Qs(this, t.y_1 + c), O = T;
                 if (O <= S)
                     do {
                         var C = O;
                         O = O + 1 | 0;
-                        var L = z;
+                        var L = N;
                         if (L <= R)
                             do {
                                 var P = L;
@@ -8271,8 +8278,8 @@
             function z_(t, a, _) {
                 if (a <= 1e-8 || _ <= 1e-8)
                     return 0;
-                var u = da((a * a + _ * _ - t * t) / (2 * a * _), -1, 1);
-                return Math.acos(u);
+                var c = da((a * a + _ * _ - t * t) / (2 * a * _), -1, 1);
+                return Math.acos(c);
             }
             var Ya, N_, j_, R_;
             function C_() {
@@ -8282,61 +8289,61 @@
             }
             function ds(t, a) { wi.call(this, t, a); }
             function oi(t, a, _) { this.loops_1 = t, this.candidates_1 = a, this.spacing_1 = _; }
-            function ks(t, a, _, u) { this.points_1 = t, this.triangles_1 = a, this.regions_1 = _, this.interior_1 = u; }
-            function S_(t, a, _, u) { _ = _ === N ? 0 : _, u = u === N ? 24 : u, this.edgeRatio_1 = t, this.gradation_1 = a, this.angle_1 = _, this.maxRows_1 = u; }
-            function gs(t, a, _, u, k) { this.loops_1 = t, this.fine_1 = a, this.first_1 = _, this.coarse_1 = u, this.gradation_1 = k, this.index_1 = new Hn(this.loops_1, this.fine_1); }
+            function ks(t, a, _, c) { this.points_1 = t, this.triangles_1 = a, this.regions_1 = _, this.interior_1 = c; }
+            function S_(t, a, _, c) { _ = _ === z ? 0 : _, c = c === z ? 24 : c, this.edgeRatio_1 = t, this.gradation_1 = a, this.angle_1 = _, this.maxRows_1 = c; }
+            function gs(t, a, _, c, k) { this.loops_1 = t, this.fine_1 = a, this.first_1 = _, this.coarse_1 = c, this.gradation_1 = k, this.index_1 = new Hn(this.loops_1, this.fine_1); }
             l(gs).distance_enor6e_k$ = function (t) { return this.index_1.distance_enor6e_k$(t); }, l(gs).inside_xxxi33_k$ = function (t) { return Ai(t, this.loops_1); }, l(gs).target_nopobv_k$ = function (t) { return da(this.first_1 + this.gradation_1 * t, this.first_1, this.coarse_1); };
-            function ji(t, a, _, u) {
-                for (var k = ae(), m = a.iterator_jk1svi_k$(); m.hasNext_bitz1p_k$();) {
-                    var y = m.next_20eer_k$(), E = Ie(y), z = D(ce(E, 10)), R = E.first_1, T = E.last_1;
+            function ji(t, a, _, c) {
+                for (var k = ae(), y = a.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
+                    var x = y.next_20eer_k$(), E = Ie(x), N = D(ce(E, 10)), R = E.first_1, T = E.last_1;
                     if (R <= T)
                         do {
                             var S = R;
                             R = R + 1 | 0;
-                            var O = S, C = Yr(y.get_c1px32_k$(O), y.get_c1px32_k$((O + 1 | 0) % y.get_size_woubt6_k$() | 0));
-                            z.add_utx5q5_k$(C);
+                            var O = S, C = Yr(x.get_c1px32_k$(O), x.get_c1px32_k$((O + 1 | 0) % x.get_size_woubt6_k$() | 0));
+                            N.add_utx5q5_k$(C);
                         } while (S !== T);
-                    var L = z;
+                    var L = N;
                     Wr(k, L);
                 }
                 var P = f(k), Y = _t(P.get_c1px32_k$(P.get_size_woubt6_k$() / 2 | 0), 2), H = Math.max(_, Y);
-                return new gs(a, Y, da(Y * u.edgeRatio_1, Y, H), H, u.gradation_1);
+                return new gs(a, Y, da(Y * c.edgeRatio_1, Y, H), H, c.gradation_1);
             }
-            function bn(t, a, _, u, k) {
-                var m = ji(t, _, u, k), y;
+            function bn(t, a, _, c, k) {
+                var y = ji(t, _, c, k), x;
                 switch (a.ordinal_1) {
                     case 0:
-                        y = Ri(t, m, $s(t, m));
+                        x = Ri(t, y, $s(t, y));
                         break;
                     case 1:
-                        y = Ri(t, m, Oh(t, m));
+                        x = Ri(t, y, Oh(t, y));
                         break;
                     case 2:
-                        y = q_(t, m, k);
+                        x = q_(t, y, k);
                         break;
                     default:
                         Br();
                         break;
                 }
-                return y;
+                return x;
             }
-            function In(t, a, _, u) { this.a_1 = t, this.b_1 = a, this.c_1 = _, this.size_1 = u; }
+            function In(t, a, _, c) { this.a_1 = t, this.b_1 = a, this.c_1 = _, this.size_1 = c; }
             function Ea(t, a, _) { return pi(Yt(qr(a), 32), Jn(qr(_), new Q(-1, 0))); }
             function Xa(t, a) { return J(nh(a, 32)); }
             function Ba(t, a) { return J(a); }
             function O_(t, a) {
-                var _ = jn(a), u = _.iterator_jk1svi_k$();
-                if (!u.hasNext_bitz1p_k$())
+                var _ = jn(a), c = _.iterator_jk1svi_k$();
+                if (!c.hasNext_bitz1p_k$())
                     throw lt();
-                for (var k = u.next_20eer_k$().x_1; u.hasNext_bitz1p_k$();) {
-                    var m = u.next_20eer_k$().x_1, y = k;
-                    k = Math.min(y, m);
+                for (var k = c.next_20eer_k$().x_1; c.hasNext_bitz1p_k$();) {
+                    var y = c.next_20eer_k$().x_1, x = k;
+                    k = Math.min(x, y);
                 }
-                var E = k, z = _.iterator_jk1svi_k$();
-                if (!z.hasNext_bitz1p_k$())
+                var E = k, N = _.iterator_jk1svi_k$();
+                if (!N.hasNext_bitz1p_k$())
                     throw lt();
-                for (var R = z.next_20eer_k$().y_1; z.hasNext_bitz1p_k$();) {
-                    var T = z.next_20eer_k$().y_1, S = R;
+                for (var R = N.next_20eer_k$().y_1; N.hasNext_bitz1p_k$();) {
+                    var T = N.next_20eer_k$().y_1, S = R;
                     R = Math.min(S, T);
                 }
                 var O = R, C = _.iterator_jk1svi_k$();
@@ -8356,10 +8363,10 @@
                 var U = X;
                 return new Float64Array([E, O, H, U]);
             }
-            function Vs(t, a, _, u, k, m, y) {
-                if (m <= y * 1.0001)
+            function Vs(t, a, _, c, k, y, x) {
+                if (y <= x * 1.0001)
                     return !1;
-                var E = new Fr((_.x_1 + u.x_1 + k.x_1) / 3, (_.y_1 + u.y_1 + k.y_1) / 3), z = Yr(E, _), R = Yr(E, u), T = Yr(E, k), S = Math.max(R, T), O = Math.max(z, S), C = a.distance_enor6e_k$(E), L = a.inside_xxxi33_k$(E);
+                var E = new Fr((_.x_1 + c.x_1 + k.x_1) / 3, (_.y_1 + c.y_1 + k.y_1) / 3), N = Yr(E, _), R = Yr(E, c), T = Yr(E, k), S = Math.max(R, T), O = Math.max(N, S), C = a.distance_enor6e_k$(E), L = a.inside_xxxi33_k$(E);
                 if (!L && C > O)
                     return !1;
                 var P;
@@ -8370,14 +8377,14 @@
                 else
                     P = 0;
                 var H = P;
-                return m > a.target_nopobv_k$(H) * 1.0001;
+                return y > a.target_nopobv_k$(H) * 1.0001;
             }
             function _i(t, a, _) { this.apex_1 = t, this.left_1 = a, this.right_1 = _, this.leaf_1 = !0; }
             function hi(t, a) { this.low_1 = t, this.high_1 = a; }
             l(hi).toString = function () { return "LatticeEdge(low=" + this.low_1.toString() + ", high=" + this.high_1.toString() + ")"; }, l(hi).hashCode = function () { var t = this.low_1.hashCode(); return t = h(t, 31) + this.high_1.hashCode() | 0, t; }, l(hi).equals = function (t) { return this === t ? !0 : !(!(t instanceof hi) || !ve(this.low_1, t.low_1) || !ve(this.high_1, t.high_1)); };
             function Yn(t, a, _) { return Qn(a, _) < 0 ? new hi(a, _) : new hi(_, a); }
             function $s(t, a) {
-                var _ = O_(t, a.loops_1), u = _[0], k = _[1], m = _[2], y = _[3], E = a.coarse_1 / a.first_1, z = Math.log(E), R = z / Math.log(2), T = Math.floor(R), S = Or(T), O = Math.max(0, S), C = Zi(O, 10), L = 1 << (C + 1 | 0), P = a.coarse_1 / L, Y = (m - u) / a.coarse_1, H = Math.ceil(Y), F = Or(H), X = Math.max(1, F), K = (y - k) / a.coarse_1, ee = Math.ceil(K), U = Or(ee), Z = Math.max(1, U), ne = u - (X * a.coarse_1 - (m - u)) * .5, re = k - (Z * a.coarse_1 - (y - k)) * .5, he = Th(ne, P, re), se = wn(), fe = ae(), ue = a_(), ke = 0;
+                var _ = O_(t, a.loops_1), c = _[0], k = _[1], y = _[2], x = _[3], E = a.coarse_1 / a.first_1, N = Math.log(E), R = N / Math.log(2), T = Math.floor(R), S = Or(T), O = Math.max(0, S), C = Zi(O, 10), L = 1 << (C + 1 | 0), P = a.coarse_1 / L, Y = (y - c) / a.coarse_1, H = Math.ceil(Y), F = Or(H), X = Math.max(1, F), K = (x - k) / a.coarse_1, ee = Math.ceil(K), U = Or(ee), Z = Math.max(1, U), ne = c - (X * a.coarse_1 - (y - c)) * .5, re = k - (Z * a.coarse_1 - (x - k)) * .5, he = Th(ne, P, re), se = wn(), fe = ae(), ue = a_(), ke = 0;
                 if (ke < Z)
                     do {
                         var ge = ke;
@@ -8409,11 +8416,11 @@
                     qe.add_utx5q5_k$(Ye);
                 }
                 var _r = qe;
-                return xe(_r, he);
+                return ye(_r, he);
             }
-            function li(t, a, _, u) { this.a_1 = t, this.b_1 = a, this.c_1 = _, this.size_1 = u; }
+            function li(t, a, _, c) { this.a_1 = t, this.b_1 = a, this.c_1 = _, this.size_1 = c; }
             function Oh(t, a) {
-                var _ = O_(t, a.loops_1), u = a.coarse_1 / a.first_1, k = Math.log(u), m = Math.log(2), y = Or(ih(k / m)), E = Math.max(0, y), z = Zi(E, 10), R = 1 << z, T = a.coarse_1 / R, S = a.coarse_1 * .8660254037844386, O = (_[3] - _[1]) / S, C = Math.ceil(O), L = Or(C), P = Math.max(1, L), Y = _[1] - (P * S - (_[3] - _[1])) * .5, H = _[0], F = D1(H, T, Y), X = Ps(), K = po(), ee = a_(), U = _[2] - _[0], Z = -1;
+                var _ = O_(t, a.loops_1), c = a.coarse_1 / a.first_1, k = Math.log(c), y = Math.log(2), x = Or(ih(k / y)), E = Math.max(0, x), N = Zi(E, 10), R = 1 << N, T = a.coarse_1 / R, S = a.coarse_1 * .8660254037844386, O = (_[3] - _[1]) / S, C = Math.ceil(O), L = Or(C), P = Math.max(1, L), Y = _[1] - (P * S - (_[3] - _[1])) * .5, H = _[0], F = D1(H, T, Y), X = Ps(), K = po(), ee = a_(), U = _[2] - _[0], Z = -1;
                 if (Z <= P)
                     do {
                         var ne = Z;
@@ -8496,9 +8503,9 @@
                             Ye.add_utx5q5_k$(wr);
                             break;
                         case 1:
-                            var mr = lr.indexOf_si1fv9_k$(!0), kr = Ve.get_c1px32_k$(mr), xr = Ve.get_c1px32_k$((mr + 1 | 0) % 3 | 0), yr = Ve.get_c1px32_k$((mr + 2 | 0) % 3 | 0), Cr = vi(kr, xr), zr = new In(kr, Cr, yr, rr * .5);
+                            var mr = lr.indexOf_si1fv9_k$(!0), kr = Ve.get_c1px32_k$(mr), yr = Ve.get_c1px32_k$((mr + 1 | 0) % 3 | 0), xr = Ve.get_c1px32_k$((mr + 2 | 0) % 3 | 0), Cr = vi(kr, yr), zr = new In(kr, Cr, xr, rr * .5);
                             Ye.add_utx5q5_k$(zr);
-                            var Nr = new In(Cr, xr, yr, rr * .5);
+                            var Nr = new In(Cr, yr, xr, rr * .5);
                             Ye.add_utx5q5_k$(Nr);
                             break;
                         default:
@@ -8511,15 +8518,15 @@
                             break;
                     }
                 }
-                return xe(Ye, F);
+                return ye(Ye, F);
             }
             function Ri(t, a, _) {
-                var u = _.component1_7eebsc_k$(), k = _.component2_7eebsb_k$(), m = wn(), y = wn(), E = wn(), z = ae(), R = ae(), T = u.iterator_jk1svi_k$();
+                var c = _.component1_7eebsc_k$(), k = _.component2_7eebsb_k$(), y = wn(), x = wn(), E = wn(), N = ae(), R = ae(), T = c.iterator_jk1svi_k$();
                 e: for (; T.hasNext_bitz1p_k$();) {
                     var S = T.next_20eer_k$(), O = .6 * S.size_1;
-                    if (F_(y, m, k, a, S.a_1) < O || F_(y, m, k, a, S.b_1) < O || F_(y, m, k, a, S.c_1) < O)
+                    if (F_(x, y, k, a, S.a_1) < O || F_(x, y, k, a, S.b_1) < O || F_(x, y, k, a, S.c_1) < O)
                         continue e;
-                    var C = Wa(m, k, S.a_1), L = Wa(m, k, S.b_1), P = Wa(m, k, S.c_1), Y = jt([Rt(C, L, .5), Rt(L, P, .5), Rt(P, C, .5), new Fr((C.x_1 + L.x_1 + P.x_1) / 3, (C.y_1 + L.y_1 + P.y_1) / 3)]), H;
+                    var C = Wa(y, k, S.a_1), L = Wa(y, k, S.b_1), P = Wa(y, k, S.c_1), Y = jt([Rt(C, L, .5), Rt(L, P, .5), Rt(P, C, .5), new Fr((C.x_1 + L.x_1 + P.x_1) / 3, (C.y_1 + L.y_1 + P.y_1) / 3)]), H;
                     r: {
                         var F;
                         if (We(Y, ur) ? F = Y.isEmpty_y1axqb_k$() : F = !1, F) {
@@ -8540,9 +8547,9 @@
                     for (var ee = jt([S.a_1, S.b_1, S.c_1]), U = D(ce(ee, 10)), Z = ee.iterator_jk1svi_k$(); Z.hasNext_bitz1p_k$();) {
                         var ne = Z.next_20eer_k$(), re = E.get_wei43m_k$(ne), he;
                         if (re == null) {
-                            var se = Wa(m, k, ne);
-                            z.add_utx5q5_k$(se);
-                            var fe = $n(z);
+                            var se = Wa(y, k, ne);
+                            N.add_utx5q5_k$(se);
+                            var fe = $n(N);
                             E.put_4fpzoq_k$(ne, fe), he = fe;
                         }
                         else
@@ -8564,9 +8571,9 @@
                 }
                 var nr = me, Le = L1(t, R);
                 if (Le.isEmpty_y1axqb_k$())
-                    return new ks(Ae, te(), Dr(new oi(nr, te(), a.fine_1)), z);
+                    return new ks(Ae, te(), Dr(new oi(nr, te(), a.fine_1)), N);
                 for (var qe = wn(), ze = pn(Ae), He = D(ce(Le, 10)), Ye = Le.iterator_jk1svi_k$(); Ye.hasNext_bitz1p_k$();) {
-                    var _r = Ye.next_20eer_k$(), er = new ft(Ga(qe, ze, z, _r[0]), Ga(qe, ze, z, _r[1]), Ga(qe, ze, z, _r[2]));
+                    var _r = Ye.next_20eer_k$(), er = new ft(Ga(qe, ze, N, _r[0]), Ga(qe, ze, N, _r[1]), Ga(qe, ze, N, _r[2]));
                     He.add_utx5q5_k$(er);
                 }
                 for (var rr = He, Ve = D(ce(rr, 10)), Xe = rr.iterator_jk1svi_k$(); Xe.hasNext_bitz1p_k$();) {
@@ -8585,31 +8592,31 @@
                 lr = tr;
                 for (var pr = lr, fr = D(ce(pr, 10)), dr = pr.iterator_jk1svi_k$(); dr.hasNext_bitz1p_k$();) {
                     for (var ir = dr.next_20eer_k$(), Mr = Vr, wr = D(ce(ir, 10)), mr = ir.iterator_jk1svi_k$(); mr.hasNext_bitz1p_k$();) {
-                        for (var kr = mr.next_20eer_k$(), xr = D(kr.length), yr = 0, Cr = kr.length; yr < Cr;) {
-                            var zr = kr[yr];
-                            yr = yr + 1 | 0;
+                        for (var kr = mr.next_20eer_k$(), yr = D(kr.length), xr = 0, Cr = kr.length; xr < Cr;) {
+                            var zr = kr[xr];
+                            xr = xr + 1 | 0;
                             var Nr = ze.get_c1px32_k$(zr);
-                            xr.add_utx5q5_k$(Nr);
+                            yr.add_utx5q5_k$(Nr);
                         }
-                        wr.add_utx5q5_k$(xr);
+                        wr.add_utx5q5_k$(yr);
                     }
                     var ar = new oi(ir, Mr.hexLattice_4y830_k$(wr, a.first_1, 1), a.first_1);
                     fr.add_utx5q5_k$(ar);
                 }
-                return new ks(ze, rr, fr, z);
+                return new ks(ze, rr, fr, N);
             }
             function L1(t, a) {
-                var _ = a, u = 0;
-                if (u < 64)
+                var _ = a, c = 0;
+                if (c < 64)
                     do {
-                        u = u + 1 | 0;
-                        for (var k = Ps(), m = _.iterator_jk1svi_k$(); m.hasNext_bitz1p_k$();) {
-                            var y = m.next_20eer_k$(), E = 0;
+                        c = c + 1 | 0;
+                        for (var k = Ps(), y = _.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
+                            var x = y.next_20eer_k$(), E = 0;
                             if (E <= 2)
                                 do {
-                                    var z = E;
+                                    var N = E;
                                     E = E + 1 | 0;
-                                    var R = qo(Vr, y[z], y[(z + 1 | 0) % 3 | 0]);
+                                    var R = qo(Vr, x[N], x[(N + 1 | 0) % 3 | 0]);
                                     k.add_utx5q5_k$(R);
                                 } while (E <= 2);
                         }
@@ -8665,19 +8672,19 @@
                         if (Me.get_size_woubt6_k$() === _.get_size_woubt6_k$())
                             return _;
                         _ = Me;
-                    } while (u < 64);
+                    } while (c < 64);
                 return _;
             }
             function qo(t, a, _) { return pi(Yt(qr(a), 32), Jn(qr(_), new Q(-1, 0))); }
-            function qh(t, a, _, u, k) {
-                for (var m = wn(), y = _.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();)
-                    for (var E = y.next_20eer_k$(), z = new Int32Array([E.a_1, E.b_1, E.c_1]), R = 0, T = z.length; R < T;) {
-                        var S = z[R];
+            function qh(t, a, _, c, k) {
+                for (var y = wn(), x = _.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();)
+                    for (var E = x.next_20eer_k$(), N = new Int32Array([E.a_1, E.b_1, E.c_1]), R = 0, T = N.length; R < T;) {
+                        var S = N[R];
                         R = R + 1 | 0;
-                        var O = m.get_wei43m_k$(S), C;
+                        var O = y.get_wei43m_k$(S), C;
                         if (O == null) {
                             var L = ae();
-                            m.put_4fpzoq_k$(S, L), C = L;
+                            y.put_4fpzoq_k$(S, L), C = L;
                         }
                         else
                             C = O;
@@ -8687,7 +8694,7 @@
                 if (P < 2)
                     do {
                         P = P + 1 | 0;
-                        for (var Y = u.iterator_jk1svi_k$(); Y.hasNext_bitz1p_k$();) {
+                        for (var Y = c.iterator_jk1svi_k$(); Y.hasNext_bitz1p_k$();) {
                             var H = Y.next_20eer_k$(), F = 0, X = H.length;
                             e: for (; F < X;) {
                                 var K = F, ee = H[F];
@@ -8695,7 +8702,7 @@
                                 var U = a.get_c1px32_k$(ee), Z = k.distance_enor6e_k$(U), ne = .8660254037844386 * .5 * (Yr(U, a.get_c1px32_k$(H[(K + 1 | 0) % H.length | 0])) + Yr(U, a.get_c1px32_k$(H[((K - 1 | 0) + H.length | 0) % H.length | 0]))), re = k.distance_enor6e_k$(new Fr(U.x_1 + .5, U.y_1)) - k.distance_enor6e_k$(new Fr(U.x_1 - .5, U.y_1)), he = k.distance_enor6e_k$(new Fr(U.x_1, U.y_1 + .5)) - k.distance_enor6e_k$(new Fr(U.x_1, U.y_1 - .5)), se = o(re, he);
                                 if (se < 1e-6)
                                     continue e;
-                                var fe = tn(m, ee).iterator_jk1svi_k$();
+                                var fe = tn(y, ee).iterator_jk1svi_k$();
                                 if (!fe.hasNext_bitz1p_k$())
                                     throw lt();
                                 for (var ue = fe.next_20eer_k$(), ke = jt([ue.a_1, ue.b_1, ue.c_1]), ge = ae(), we = ke.iterator_jk1svi_k$(); we.hasNext_bitz1p_k$();) {
@@ -8732,7 +8739,7 @@
                                         if (Math.abs(hr) < .25)
                                             break r;
                                         var tr = Ur(new Fr(U.x_1 + re / se * Be, U.y_1 + he / se * Be));
-                                        if (L_(k, m, a, ee, tr, ne)) {
+                                        if (L_(k, y, a, ee, tr, ne)) {
                                             a.set_82063s_k$(ee, tr);
                                             break r;
                                         }
@@ -8743,28 +8750,28 @@
                     } while (P < 2);
             }
             function eo(t, a) {
-                for (var _ = Ps(), u = a.iterator_jk1svi_k$(); u.hasNext_bitz1p_k$();) {
-                    var k = u.next_20eer_k$(), m = 0;
-                    if (m <= 2)
+                for (var _ = Ps(), c = a.iterator_jk1svi_k$(); c.hasNext_bitz1p_k$();) {
+                    var k = c.next_20eer_k$(), y = 0;
+                    if (y <= 2)
                         do {
-                            var y = m;
-                            m = m + 1 | 0;
-                            var E = qo(t, k[y], k[(y + 1 | 0) % 3 | 0]);
+                            var x = y;
+                            y = y + 1 | 0;
+                            var E = qo(t, k[x], k[(x + 1 | 0) % 3 | 0]);
                             _.add_utx5q5_k$(E);
-                        } while (m <= 2);
+                        } while (y <= 2);
                 }
-                for (var z = wn(), R = a.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
+                for (var N = wn(), R = a.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
                     var T = R.next_20eer_k$(), S = 0;
                     if (S <= 2)
                         do {
                             var O = S;
                             S = S + 1 | 0;
                             var C = T[O], L = T[(O + 1 | 0) % 3 | 0];
-                            if (!_.contains_aljjnj_k$(qo(t, L, C)) && z.put_4fpzoq_k$(C, L) != null)
+                            if (!_.contains_aljjnj_k$(qo(t, L, C)) && N.put_4fpzoq_k$(C, L) != null)
                                 return null;
                         } while (S <= 2);
                 }
-                var P = ae(), Y = Ps(), H = z.get_keys_wop4xp_k$().iterator_jk1svi_k$();
+                var P = ae(), Y = Ps(), H = N.get_keys_wop4xp_k$().iterator_jk1svi_k$();
                 e: for (; H.hasNext_bitz1p_k$();) {
                     var F = H.next_20eer_k$();
                     if (Y.contains_aljjnj_k$(F))
@@ -8774,7 +8781,7 @@
                         Y.add_utx5q5_k$(ee);
                         var U = K;
                         X.add_utx5q5_k$(U);
-                        var Z = z.get_wei43m_k$(K), ne;
+                        var Z = N.get_wei43m_k$(K), ne;
                         if (Z == null)
                             return null;
                         ne = Z, K = ne;
@@ -8786,17 +8793,17 @@
                 }
                 return P;
             }
-            function on(t, a, _, u) {
-                for (var k = Ar(_, u), m = D(ce(k, 10)), y = k.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
-                    for (var E = y.next_20eer_k$(), z = D(E.length), R = 0, T = E.length; R < T;) {
+            function on(t, a, _, c) {
+                for (var k = Ar(_, c), y = D(ce(k, 10)), x = k.iterator_jk1svi_k$(); x.hasNext_bitz1p_k$();) {
+                    for (var E = x.next_20eer_k$(), N = D(E.length), R = 0, T = E.length; R < T;) {
                         var S = E[R];
                         R = R + 1 | 0;
                         var O = a.get_c1px32_k$(S);
-                        z.add_utx5q5_k$(O);
+                        N.add_utx5q5_k$(O);
                     }
-                    m.add_utx5q5_k$(z);
+                    y.add_utx5q5_k$(N);
                 }
-                for (var C = m, L = D(ce(C, 10)), P = C.iterator_jk1svi_k$(); P.hasNext_bitz1p_k$();) {
+                for (var C = y, L = D(ce(C, 10)), P = C.iterator_jk1svi_k$(); P.hasNext_bitz1p_k$();) {
                     var Y = P.next_20eer_k$(), H = Pn(Y);
                     L.add_utx5q5_k$(H);
                 }
@@ -8892,8 +8899,8 @@
                             ir = ir + 1 | 0, U[wr] === lr && dr.add_utx5q5_k$(wr);
                         } while (wr !== Mr);
                     for (var mr = D(ce(dr, 10)), kr = dr.iterator_jk1svi_k$(); kr.hasNext_bitz1p_k$();) {
-                        var xr = kr.next_20eer_k$(), yr = Si(F, k, xr, !1);
-                        mr.add_utx5q5_k$(yr);
+                        var yr = kr.next_20eer_k$(), xr = Si(F, k, yr, !1);
+                        mr.add_utx5q5_k$(xr);
                     }
                     var Cr = Ar(pr, mr);
                     hr.add_utx5q5_k$(Cr);
@@ -8901,16 +8908,16 @@
                 return hr;
             }
             function q_(t, a, _) {
-                for (var u = pn(jn(a.loops_1)), k = { _v: 0 }, m = a.loops_1, y = D(ce(m, 10)), E = m.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                    for (var z = E.next_20eer_k$(), R = 0, T = z.get_size_woubt6_k$(), S = new Int32Array(T); R < T;) {
+                for (var c = pn(jn(a.loops_1)), k = { _v: 0 }, y = a.loops_1, x = D(ce(y, 10)), E = y.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
+                    for (var N = E.next_20eer_k$(), R = 0, T = N.get_size_woubt6_k$(), S = new Int32Array(T); R < T;) {
                         var O = R;
                         S[O] = k._v + O | 0, R = R + 1 | 0;
                     }
-                    k._v = k._v + z.get_size_woubt6_k$() | 0, y.add_utx5q5_k$(S);
+                    k._v = k._v + N.get_size_woubt6_k$() | 0, x.add_utx5q5_k$(S);
                 }
-                for (var C = pn(y), L = new Float64Array(C.get_size_woubt6_k$()), P = 0, Y = C.get_size_woubt6_k$(), H = Ji(Y); P < Y;)
+                for (var C = pn(x), L = new Float64Array(C.get_size_woubt6_k$()), P = 0, Y = C.get_size_woubt6_k$(), H = Ji(Y); P < Y;)
                     H[P] = !0, P = P + 1 | 0;
-                var F = H, X = ae(), K = ye(_.maxRows_1, 0, 24), ee = 0;
+                var F = H, X = ae(), K = xe(_.maxRows_1, 0, 24), ee = 0;
                 if (ee < K)
                     do {
                         ee = ee + 1 | 0;
@@ -8934,17 +8941,17 @@
                                     var fe = he;
                                     if (he = he + 1 | 0, !F[fe])
                                         continue r;
-                                    var ue = C.get_c1px32_k$(fe), ke = ro(Vr, a, u, C, fe, L[fe]);
+                                    var ue = C.get_c1px32_k$(fe), ke = ro(Vr, a, c, C, fe, L[fe]);
                                     if (ke == null) {
                                         F[fe] = !1;
                                         continue r;
                                     }
                                     for (var ge = ke.component1_7eebsc_k$(), we = ke.component2_7eebsb_k$(), Ae = ke.component3_7eebsa_k$(), $e = 0, be = ge.get_size_woubt6_k$(), me = new Int32Array(be); $e < be;) {
                                         var Re = $e;
-                                        me[Re] = u.get_size_woubt6_k$() + Re | 0, $e = $e + 1 | 0;
+                                        me[Re] = c.get_size_woubt6_k$() + Re | 0, $e = $e + 1 | 0;
                                     }
                                     var Oe = me;
-                                    Wr(u, ge);
+                                    Wr(c, ge);
                                     var Me = Ia.zipRows_5apa29_k$(ue, Oe, we);
                                     Wr(X, Me), C.set_82063s_k$(fe, Oe), L[fe] = L[fe] + Ae;
                                 } while (he <= se);
@@ -8954,7 +8961,7 @@
                     for (var Se = Ne.next_20eer_k$(), nr = D(Se.length), Le = 0, qe = Se.length; Le < qe;) {
                         var ze = Se[Le];
                         Le = Le + 1 | 0;
-                        var He = u.get_c1px32_k$(ze);
+                        var He = c.get_c1px32_k$(ze);
                         nr.add_utx5q5_k$(He);
                     }
                     Te.add_utx5q5_k$(nr);
@@ -8966,23 +8973,23 @@
                     var rr = er.next_20eer_k$(), Ve = _r;
                     _r = Ve + rr.get_size_woubt6_k$() | 0;
                 }
-                var Xe = _r, Je = Ki(u, Xe), Fe = ji(t, Ye, a.coarse_1, _), Be = Ri(t, Fe, Oh(t, Fe));
+                var Xe = _r, Je = Ki(c, Xe), Fe = ji(t, Ye, a.coarse_1, _), Be = Ri(t, Fe, Oh(t, Fe));
                 if (Be == null) {
                     var sr = t.hexLattice$default_75mfjf_k$(Ye, Fe.coarse_1);
-                    return new ks(u, X, Dr(new oi(sh(C), sr, Fe.first_1)), Ar(Je, sr));
+                    return new ks(c, X, Dr(new oi(sh(C), sr, Fe.first_1)), Ar(Je, sr));
                 }
                 for (var hr = ae(), tr = C.iterator_jk1svi_k$(); tr.hasNext_bitz1p_k$();) {
                     var lr = tr.next_20eer_k$(), pr = Z_(lr);
                     Wr(hr, pr);
                 }
-                var fr = hr, dr = u.get_size_woubt6_k$() - fr.get_size_woubt6_k$() | 0, ir = Ki(Be.points_1, fr.get_size_woubt6_k$());
-                Wr(u, ir);
+                var fr = hr, dr = c.get_size_woubt6_k$() - fr.get_size_woubt6_k$() | 0, ir = Ki(Be.points_1, fr.get_size_woubt6_k$());
+                Wr(c, ir);
                 for (var Mr = Be.triangles_1, wr = D(ce(Mr, 10)), mr = Mr.iterator_jk1svi_k$(); mr.hasNext_bitz1p_k$();) {
-                    var kr = mr.next_20eer_k$(), xr = new ft(no(fr, dr, kr.a_1), no(fr, dr, kr.b_1), no(fr, dr, kr.c_1));
-                    wr.add_utx5q5_k$(xr);
+                    var kr = mr.next_20eer_k$(), yr = new ft(no(fr, dr, kr.a_1), no(fr, dr, kr.b_1), no(fr, dr, kr.c_1));
+                    wr.add_utx5q5_k$(yr);
                 }
                 Wr(X, wr);
-                for (var yr = Be.regions_1, Cr = D(ce(yr, 10)), zr = yr.iterator_jk1svi_k$(); zr.hasNext_bitz1p_k$();) {
+                for (var xr = Be.regions_1, Cr = D(ce(xr, 10)), zr = xr.iterator_jk1svi_k$(); zr.hasNext_bitz1p_k$();) {
                     for (var Nr = zr.next_20eer_k$(), ar = Nr.loops_1, Pr = D(ce(ar, 10)), jr = ar.iterator_jk1svi_k$(); jr.hasNext_bitz1p_k$();) {
                         for (var Lr = jr.next_20eer_k$(), br = 0, nt = Lr.length, gr = new Int32Array(nt); br < nt;) {
                             var et = br;
@@ -8994,14 +9001,14 @@
                     Cr.add_utx5q5_k$(Er);
                 }
                 var Rr = Cr;
-                return new ks(u, X, Rr, Ar(Je, Be.interior_1));
+                return new ks(c, X, Rr, Ar(Je, Be.interior_1));
             }
             function _n(t, a, _) { this.positions_1 = t, this.anchors_1 = a, this.step_1 = _; }
-            l(_n).component1_7eebsc_k$ = function () { return this.positions_1; }, l(_n).component2_7eebsb_k$ = function () { return this.anchors_1; }, l(_n).component3_7eebsa_k$ = function () { return this.step_1; }, l(_n).toString = function () { return "RowStep(positions=" + x(this.positions_1) + ", anchors=" + x(this.anchors_1) + ", step=" + this.step_1 + ")"; }, l(_n).hashCode = function () { var t = W(this.positions_1); return t = h(t, 31) + W(this.anchors_1) | 0, t = h(t, 31) + Na(this.step_1) | 0, t; }, l(_n).equals = function (t) { return this === t ? !0 : !(!(t instanceof _n) || !le(this.positions_1, t.positions_1) || !le(this.anchors_1, t.anchors_1) || !le(this.step_1, t.step_1)); };
-            function ro(t, a, _, u, k, m) {
-                for (var y = u.get_c1px32_k$(k), E = D(y.length), z = 0, R = y.length; z < R;) {
-                    var T = y[z];
-                    z = z + 1 | 0;
+            l(_n).component1_7eebsc_k$ = function () { return this.positions_1; }, l(_n).component2_7eebsb_k$ = function () { return this.anchors_1; }, l(_n).component3_7eebsa_k$ = function () { return this.step_1; }, l(_n).toString = function () { return "RowStep(positions=" + m(this.positions_1) + ", anchors=" + m(this.anchors_1) + ", step=" + this.step_1 + ")"; }, l(_n).hashCode = function () { var t = W(this.positions_1); return t = h(t, 31) + W(this.anchors_1) | 0, t = h(t, 31) + Na(this.step_1) | 0, t; }, l(_n).equals = function (t) { return this === t ? !0 : !(!(t instanceof _n) || !le(this.positions_1, t.positions_1) || !le(this.anchors_1, t.anchors_1) || !le(this.step_1, t.step_1)); };
+            function ro(t, a, _, c, k, y) {
+                for (var x = c.get_c1px32_k$(k), E = D(x.length), N = 0, R = x.length; N < R;) {
+                    var T = x[N];
+                    N = N + 1 | 0;
                     var S = _.get_c1px32_k$(T);
                     E.add_utx5q5_k$(S);
                 }
@@ -9012,7 +9019,7 @@
                     var Y = L;
                     P[Y] = Yr(O.get_c1px32_k$(Y), O.get_c1px32_k$((Y + 1 | 0) % C | 0)), L = L + 1 | 0;
                 }
-                var H = P, F = n_(H), X = a.target_nopobv_k$(m), K = C >= 12 && X >= F * 1.41 && F * 2 <= a.coarse_1 * 1.41;
+                var H = P, F = n_(H), X = a.target_nopobv_k$(y), K = C >= 12 && X >= F * 1.41 && F * 2 <= a.coarse_1 * 1.41;
                 if (!K && X >= a.coarse_1 * .95)
                     return null;
                 var ee = K ? 2 * .8660254037844386 : .8660254037844386, U = Ia, Z = 2 * ee * ee, ne = Math.ceil(Z), re = Or(ne), he = Math.max(2, re), se = U.smoothedNormals_3j97ky_k$(O, he), fe = se.component1_7eebsc_k$(), ue = se.component2_7eebsb_k$(), ke, ge, we, Ae;
@@ -9032,7 +9039,7 @@
                     for (var Le = ke, qe = D(Le.length), ze = 0, He = Le.length; ze < He;) {
                         var Ye = Le[ze];
                         ze = ze + 1 | 0;
-                        var _r = xe(fe[Ye], ue[Ye]);
+                        var _r = ye(fe[Ye], ue[Ye]);
                         qe.add_utx5q5_k$(_r);
                     }
                     we = qe;
@@ -9062,17 +9069,17 @@
                         do {
                             var ir = dr;
                             dr = dr + 1 | 0;
-                            var Mr = fe[ir] + fe[(ir + 1 | 0) % C | 0], wr = ue[ir] + ue[(ir + 1 | 0) % C | 0], mr = o(Mr, wr), kr = _t(mr, 1e-9), xr = xe(Mr / kr, wr / kr);
-                            fr.add_utx5q5_k$(xr);
+                            var Mr = fe[ir] + fe[(ir + 1 | 0) % C | 0], wr = ue[ir] + ue[(ir + 1 | 0) % C | 0], mr = o(Mr, wr), kr = _t(mr, 1e-9), yr = ye(Mr / kr, wr / kr);
+                            fr.add_utx5q5_k$(yr);
                         } while (dr < C);
                     we = fr;
-                    for (var yr = 0, Cr = new Float64Array(C); yr < C;) {
-                        var zr = yr;
-                        Cr[zr] = .8660254037844386 * (H[zr] + F) * .5, yr = yr + 1 | 0;
+                    for (var xr = 0, Cr = new Float64Array(C); xr < C;) {
+                        var zr = xr;
+                        Cr[zr] = .8660254037844386 * (H[zr] + F) * .5, xr = xr + 1 | 0;
                     }
                     Ae = Cr;
                 }
-                for (var Nr = D(ce(u, 10)), ar = u.iterator_jk1svi_k$(); ar.hasNext_bitz1p_k$();) {
+                for (var Nr = D(ce(c, 10)), ar = c.iterator_jk1svi_k$(); ar.hasNext_bitz1p_k$();) {
                     for (var Pr = ar.next_20eer_k$(), jr = D(Pr.length), Lr = 0, br = Pr.length; Lr < br;) {
                         var nt = Pr[Lr];
                         Lr = Lr + 1 | 0;
@@ -9091,14 +9098,14 @@
                 }
                 var Ct = ut;
                 Ia.minSmooth_pw27yc_k$(Xr, Ct, .4);
-                var yt = K_(0, Er), ct;
+                var xt = K_(0, Er), ct;
                 e: {
                     var bt;
-                    if (We(yt, ur) ? bt = yt.isEmpty_y1axqb_k$() : bt = !1, bt) {
+                    if (We(xt, ur) ? bt = xt.isEmpty_y1axqb_k$() : bt = !1, bt) {
                         ct = !1;
                         break e;
                     }
-                    var wt = yt.first_1, St = yt.last_1;
+                    var wt = xt.first_1, St = xt.last_1;
                     if (wt <= St)
                         do {
                             var mt = wt;
@@ -9130,15 +9137,15 @@
                 }
                 if (Mt)
                     return null;
-                for (var Wt = u.iterator_jk1svi_k$(), Ht = 0; Wt.hasNext_bitz1p_k$();) {
+                for (var Wt = c.iterator_jk1svi_k$(), Ht = 0; Wt.hasNext_bitz1p_k$();) {
                     var aa = Ht;
                     Ht = Ht + 1 | 0;
                     var $a = Wt.next_20eer_k$(), pa;
                     if (aa !== k) {
                         for (var Ka = D($a.length), Oa = 0, wa = $a.length; Oa < wa;) {
-                            var xt = $a[Oa];
+                            var yt = $a[Oa];
                             Oa = Oa + 1 | 0;
-                            var Vt = _.get_c1px32_k$(xt);
+                            var Vt = _.get_c1px32_k$(yt);
                             Ka.add_utx5q5_k$(Vt);
                         }
                         pa = So(Dt, Ka);
@@ -9163,111 +9170,111 @@
                 }
                 return new _n(Dt, ke, n_(Xr));
             }
-            function fi(t, a, _) { var u = Math.cos(_), k = Math.sin(_), m = a.x_1 - t.x_1, y = a.y_1 - t.y_1; return new Fr(t.x_1 + m * u - y * k, t.y_1 + m * k + y * u); }
+            function fi(t, a, _) { var c = Math.cos(_), k = Math.sin(_), y = a.x_1 - t.x_1, x = a.y_1 - t.y_1; return new Fr(t.x_1 + y * c - x * k, t.y_1 + y * k + x * c); }
             function pt(t, a, _) { return Ur(fi(a, _, t.angle_1)); }
-            function Th(t, a, _) { return function (u) { return new Fr(t + Xa(Vr, u) * a, _ + Ba(Vr, u) * a); }; }
-            function ps(t, a, _, u) {
-                t.add_utx5q5_k$(u), a.add_utx5q5_k$(u);
-                for (var k = jt([Yn(Vr, u.apex_1, u.left_1), Yn(Vr, u.apex_1, u.right_1), Yn(Vr, u.left_1, u.right_1)]).iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
-                    var m = k.next_20eer_k$(), y = _.get_wei43m_k$(m), E;
-                    if (y == null) {
-                        var z = ae();
-                        _.put_4fpzoq_k$(m, z), E = z;
+            function Th(t, a, _) { return function (c) { return new Fr(t + Xa(Vr, c) * a, _ + Ba(Vr, c) * a); }; }
+            function ps(t, a, _, c) {
+                t.add_utx5q5_k$(c), a.add_utx5q5_k$(c);
+                for (var k = jt([Yn(Vr, c.apex_1, c.left_1), Yn(Vr, c.apex_1, c.right_1), Yn(Vr, c.left_1, c.right_1)]).iterator_jk1svi_k$(); k.hasNext_bitz1p_k$();) {
+                    var y = k.next_20eer_k$(), x = _.get_wei43m_k$(y), E;
+                    if (x == null) {
+                        var N = ae();
+                        _.put_4fpzoq_k$(y, N), E = N;
                     }
                     else
-                        E = y;
-                    E.add_utx5q5_k$(u);
+                        E = x;
+                    E.add_utx5q5_k$(c);
                 }
             }
             function T_(t, a) {
                 a.leaf_1 = !1;
                 for (var _ = jt([Yn(Vr, a.apex_1, a.left_1), Yn(Vr, a.apex_1, a.right_1), Yn(Vr, a.left_1, a.right_1)]).iterator_jk1svi_k$(); _.hasNext_bitz1p_k$();) {
-                    var u = _.next_20eer_k$(), k = t.get_wei43m_k$(u);
+                    var c = _.next_20eer_k$(), k = t.get_wei43m_k$(c);
                     k?.remove_cedx0m_k$(a);
                 }
             }
             function P1(t) { return ((Xa(Vr, t.left_1) + Xa(Vr, t.right_1) | 0) % 2 | 0) === 0 && ((Ba(Vr, t.left_1) + Ba(Vr, t.right_1) | 0) % 2 | 0) === 0; }
             function Fh(t, a) {
-                var _ = t.get_wei43m_k$(Yn(Vr, a.left_1, a.right_1)), u;
+                var _ = t.get_wei43m_k$(Yn(Vr, a.left_1, a.right_1)), c;
                 if (_ == null)
-                    u = null;
+                    c = null;
                 else {
                     var k;
                     e: {
-                        for (var m = _.iterator_jk1svi_k$(); m.hasNext_bitz1p_k$();) {
-                            var y = m.next_20eer_k$();
-                            if (y !== a && y.leaf_1) {
-                                k = y;
+                        for (var y = _.iterator_jk1svi_k$(); y.hasNext_bitz1p_k$();) {
+                            var x = y.next_20eer_k$();
+                            if (x !== a && x.leaf_1) {
+                                k = x;
                                 break e;
                             }
                         }
                         k = null;
                     }
-                    u = k;
+                    c = k;
                 }
-                return u;
+                return c;
             }
             function Ci(t, a) { return Yn(Vr, t.left_1, t.right_1).equals(Yn(Vr, a.left_1, a.right_1)); }
-            function Lh(t, a, _, u) { var k = Ea(Vr, (Xa(Vr, u.left_1) + Xa(Vr, u.right_1) | 0) / 2 | 0, (Ba(Vr, u.left_1) + Ba(Vr, u.right_1) | 0) / 2 | 0); T_(t, u), ps(a, _, t, new _i(k, u.left_1, u.apex_1)), ps(a, _, t, new _i(k, u.apex_1, u.right_1)); }
-            function to(t, a, _, u, k) {
-                if (k = k === N ? 0 : k, !u.leaf_1)
+            function Lh(t, a, _, c) { var k = Ea(Vr, (Xa(Vr, c.left_1) + Xa(Vr, c.right_1) | 0) / 2 | 0, (Ba(Vr, c.left_1) + Ba(Vr, c.right_1) | 0) / 2 | 0); T_(t, c), ps(a, _, t, new _i(k, c.left_1, c.apex_1)), ps(a, _, t, new _i(k, c.apex_1, c.right_1)); }
+            function to(t, a, _, c, k) {
+                if (k = k === z ? 0 : k, !c.leaf_1)
                     return !0;
-                if (!P1(u) || k > 64 || t.get_size_woubt6_k$() > 24e3)
+                if (!P1(c) || k > 64 || t.get_size_woubt6_k$() > 24e3)
                     return !1;
-                var m = Fh(a, u);
-                return m != null && !Ci(u, m) && (!to(t, a, _, m, k + 1 | 0) || (m = Fh(a, u), m != null && !Ci(u, m))) ? !1 : (Lh(a, t, _, u), m != null && Lh(a, t, _, m), !0);
+                var y = Fh(a, c);
+                return y != null && !Ci(c, y) && (!to(t, a, _, y, k + 1 | 0) || (y = Fh(a, c), y != null && !Ci(c, y))) ? !1 : (Lh(a, t, _, c), y != null && Lh(a, t, _, y), !0);
             }
-            function D1(t, a, _) { return function (u) { var k = Xa(Vr, u), m = Ba(Vr, u); return new Fr(t + (k + m * .5) * a, _ + m * .8660254037844386 * a); }; }
-            function ws(t, a, _, u) { t.add_utx5q5_k$(u), a.add_utx5q5_k$(u); var k = u.a_1; _.add_utx5q5_k$(k); var m = u.b_1; _.add_utx5q5_k$(m); var y = u.c_1; _.add_utx5q5_k$(y); }
+            function D1(t, a, _) { return function (c) { var k = Xa(Vr, c), y = Ba(Vr, c); return new Fr(t + (k + y * .5) * a, _ + y * .8660254037844386 * a); }; }
+            function ws(t, a, _, c) { t.add_utx5q5_k$(c), a.add_utx5q5_k$(c); var k = c.a_1; _.add_utx5q5_k$(k); var y = c.b_1; _.add_utx5q5_k$(y); var x = c.c_1; _.add_utx5q5_k$(x); }
             function vi(t, a) { return Ea(Vr, (Xa(Vr, t) + Xa(Vr, a) | 0) / 2 | 0, (Ba(Vr, t) + Ba(Vr, a) | 0) / 2 | 0); }
-            function Ph(t, a, _, u) { t.remove_cedx0m_k$(u); var k = vi(u.a_1, u.b_1), m = vi(u.b_1, u.c_1), y = vi(u.c_1, u.a_1), E = u.size_1 / 2 | 0; ws(t, a, _, new li(u.a_1, k, y, E)), ws(t, a, _, new li(k, u.b_1, m, E)), ws(t, a, _, new li(y, m, u.c_1, E)), ws(t, a, _, new li(m, y, k, E)); }
-            function Dh(t) { return jt([xe(t.a_1, t.b_1), xe(t.b_1, t.c_1), xe(t.c_1, t.a_1)]); }
+            function Ph(t, a, _, c) { t.remove_cedx0m_k$(c); var k = vi(c.a_1, c.b_1), y = vi(c.b_1, c.c_1), x = vi(c.c_1, c.a_1), E = c.size_1 / 2 | 0; ws(t, a, _, new li(c.a_1, k, x, E)), ws(t, a, _, new li(k, c.b_1, y, E)), ws(t, a, _, new li(x, y, c.c_1, E)), ws(t, a, _, new li(y, x, k, E)); }
+            function Dh(t) { return jt([ye(t.a_1, t.b_1), ye(t.b_1, t.c_1), ye(t.c_1, t.a_1)]); }
             function Wa(t, a, _) {
-                var u = t.get_wei43m_k$(_), k;
-                if (u == null) {
-                    var m = Ur(a(_));
-                    t.put_4fpzoq_k$(_, m), k = m;
+                var c = t.get_wei43m_k$(_), k;
+                if (c == null) {
+                    var y = Ur(a(_));
+                    t.put_4fpzoq_k$(_, y), k = y;
                 }
                 else
-                    k = u;
+                    k = c;
                 return k;
             }
             function ms(t, a) { return t.inside_xxxi33_k$(a) ? t.distance_enor6e_k$(a) : -1; }
-            function F_(t, a, _, u, k) {
-                var m = t.get_wei43m_k$(k), y;
-                if (m == null) {
-                    var E = ms(u, Wa(a, _, k));
-                    t.put_4fpzoq_k$(k, E), y = E;
+            function F_(t, a, _, c, k) {
+                var y = t.get_wei43m_k$(k), x;
+                if (y == null) {
+                    var E = ms(c, Wa(a, _, k));
+                    t.put_4fpzoq_k$(k, E), x = E;
                 }
                 else
-                    y = m;
+                    x = y;
+                return x;
+            }
+            function Ga(t, a, _, c) {
+                var k = t.get_wei43m_k$(c), y;
+                if (k == null) {
+                    var x = _.get_c1px32_k$(c);
+                    a.add_utx5q5_k$(x);
+                    var E = $n(a);
+                    t.put_4fpzoq_k$(c, E), y = E;
+                }
+                else
+                    y = k;
                 return y;
             }
-            function Ga(t, a, _, u) {
-                var k = t.get_wei43m_k$(u), m;
-                if (k == null) {
-                    var y = _.get_c1px32_k$(u);
-                    a.add_utx5q5_k$(y);
-                    var E = $n(a);
-                    t.put_4fpzoq_k$(u, E), m = E;
-                }
-                else
-                    m = k;
-                return m;
-            }
-            function Hh(t, a, _, u) { return new _h(a.a_1 === _ ? u : t.get_c1px32_k$(a.a_1), a.b_1 === _ ? u : t.get_c1px32_k$(a.b_1), a.c_1 === _ ? u : t.get_c1px32_k$(a.c_1)); }
-            function L_(t, a, _, u, k, m) {
-                if (!t.inside_xxxi33_k$(k) || t.distance_enor6e_k$(k) < .5 * m)
+            function Hh(t, a, _, c) { return new _h(a.a_1 === _ ? c : t.get_c1px32_k$(a.a_1), a.b_1 === _ ? c : t.get_c1px32_k$(a.b_1), a.c_1 === _ ? c : t.get_c1px32_k$(a.c_1)); }
+            function L_(t, a, _, c, k, y) {
+                if (!t.inside_xxxi33_k$(k) || t.distance_enor6e_k$(k) < .5 * y)
                     return !1;
-                var y = tn(a, u), E;
+                var x = tn(a, c), E;
                 e: {
-                    var z;
-                    if (We(y, ur) ? z = y.isEmpty_y1axqb_k$() : z = !1, z) {
+                    var N;
+                    if (We(x, ur) ? N = x.isEmpty_y1axqb_k$() : N = !1, N) {
                         E = !0;
                         break e;
                     }
-                    for (var R = y.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
-                        var T = R.next_20eer_k$(), S = Hh(_, T, u, k), O = S.component1_7eebsc_k$(), C = S.component2_7eebsb_k$(), L = S.component3_7eebsa_k$(), P = Hh(_, T, u, _.get_c1px32_k$(u)), Y = P.component1_7eebsc_k$(), H = P.component2_7eebsb_k$(), F = P.component3_7eebsa_k$(), X;
+                    for (var R = x.iterator_jk1svi_k$(); R.hasNext_bitz1p_k$();) {
+                        var T = R.next_20eer_k$(), S = Hh(_, T, c, k), O = S.component1_7eebsc_k$(), C = S.component2_7eebsb_k$(), L = S.component3_7eebsa_k$(), P = Hh(_, T, c, _.get_c1px32_k$(c)), Y = P.component1_7eebsc_k$(), H = P.component2_7eebsb_k$(), F = P.component3_7eebsa_k$(), X;
                         if (ht(O, C, L) > 1e-8) {
                             var K = A_(O, C, L), ee = A_(Y, H, F);
                             X = K >= Math.min(.35, ee);
@@ -9283,35 +9290,35 @@
                 }
                 return E;
             }
-            function Si(t, a, _, u) { return t.get_c1px32_k$(_) > 0 === u ? a.get_c1px32_k$(_) : hh(a.get_c1px32_k$(_)); }
+            function Si(t, a, _, c) { return t.get_c1px32_k$(_) > 0 === c ? a.get_c1px32_k$(_) : hh(a.get_c1px32_k$(_)); }
             function ao(t, a, _) { return _ === 0 || _ >= t.get_size_woubt6_k$() && a.get_c1px32_k$(_) < 0; }
             function no(t, a, _) { return _ < t.get_size_woubt6_k$() ? t.get_c1px32_k$(_) : _ + a | 0; }
             function H1() { return C_(), Ya; }
             function io() { return C_(), N_; }
             function Oi() { return C_(), j_; }
             function so() { this.CLEARANCE_1 = .6, this.RIM_REACH_1 = .4, this.RIM_PASSES_1 = 2, this.RIM_MIN_ANGLE_1 = .35, this.GAP_CLEARANCE_1 = 1, this.SQRT3_2__1 = .8660254037844386, this.SQRT2__1 = 1.4142135623730951, this.MAX_CORE_TRIANGLES_1 = 24e3, this.MAX_ROWS_1 = 24; }
-            l(so).layout_wrt6m0_k$ = function (t, a, _, u) {
+            l(so).layout_wrt6m0_k$ = function (t, a, _, c) {
                 var k;
                 if (a.isEmpty_y1axqb_k$())
                     k = !0;
                 else {
-                    var m;
+                    var y;
                     e: {
-                        var y;
-                        if (We(a, ur) ? y = a.isEmpty_y1axqb_k$() : y = !1, y) {
-                            m = !1;
+                        var x;
+                        if (We(a, ur) ? x = a.isEmpty_y1axqb_k$() : x = !1, x) {
+                            y = !1;
                             break e;
                         }
                         for (var E = a.iterator_jk1svi_k$(); E.hasNext_bitz1p_k$();) {
-                            var z = E.next_20eer_k$();
-                            if (z.get_size_woubt6_k$() < 3) {
-                                m = !0;
+                            var N = E.next_20eer_k$();
+                            if (N.get_size_woubt6_k$() < 3) {
+                                y = !0;
                                 break e;
                             }
                         }
-                        m = !1;
+                        y = !1;
                     }
-                    k = m;
+                    k = y;
                 }
                 if (k)
                     return null;
@@ -9319,11 +9326,11 @@
                 if (t.equals(Oi()))
                     R = !0;
                 else {
-                    var T = u.angle_1;
+                    var T = c.angle_1;
                     R = Math.abs(T) < 1e-9;
                 }
                 if (R)
-                    return bn(this, t, a, _, u);
+                    return bn(this, t, a, _, c);
                 var S = jn(a), O = S.iterator_jk1svi_k$();
                 if (!O.hasNext_bitz1p_k$())
                     throw lt();
@@ -9354,62 +9361,62 @@
                 }
                 for (var ge = fe, we = new Fr(ee, (he + ge) * .5), Ae = D(ce(a, 10)), $e = a.iterator_jk1svi_k$(); $e.hasNext_bitz1p_k$();) {
                     for (var be = $e.next_20eer_k$(), me = D(ce(be, 10)), Re = be.iterator_jk1svi_k$(); Re.hasNext_bitz1p_k$();) {
-                        var Oe = Re.next_20eer_k$(), Me = fi(we, Oe, -u.angle_1);
+                        var Oe = Re.next_20eer_k$(), Me = fi(we, Oe, -c.angle_1);
                         me.add_utx5q5_k$(Me);
                     }
                     Ae.add_utx5q5_k$(me);
                 }
-                var Te = bn(this, t, Ae, _, u), Ne;
+                var Te = bn(this, t, Ae, _, c), Ne;
                 if (Te == null)
                     return null;
                 Ne = Te;
                 for (var Se = Ne, nr = S.get_size_woubt6_k$(), Le = Ki(Se.points_1, nr), qe = D(ce(Le, 10)), ze = Le.iterator_jk1svi_k$(); ze.hasNext_bitz1p_k$();) {
-                    var He = ze.next_20eer_k$(), Ye = pt(u, we, He);
+                    var He = ze.next_20eer_k$(), Ye = pt(c, we, He);
                     qe.add_utx5q5_k$(Ye);
                 }
                 for (var _r = Ar(S, qe), er = Se.regions_1, rr = D(ce(er, 10)), Ve = er.iterator_jk1svi_k$(); Ve.hasNext_bitz1p_k$();) {
                     for (var Xe = Ve.next_20eer_k$(), Je = Xe.candidates_1, Fe = D(ce(Je, 10)), Be = Je.iterator_jk1svi_k$(); Be.hasNext_bitz1p_k$();) {
-                        var sr = Be.next_20eer_k$(), hr = pt(u, we, sr);
+                        var sr = Be.next_20eer_k$(), hr = pt(c, we, sr);
                         Fe.add_utx5q5_k$(hr);
                     }
                     var tr = new oi(Xe.loops_1, Fe, Xe.spacing_1);
                     rr.add_utx5q5_k$(tr);
                 }
                 for (var lr = rr, pr = Se.interior_1, fr = D(ce(pr, 10)), dr = pr.iterator_jk1svi_k$(); dr.hasNext_bitz1p_k$();) {
-                    var ir = dr.next_20eer_k$(), Mr = pt(u, we, ir);
+                    var ir = dr.next_20eer_k$(), Mr = pt(c, we, ir);
                     fr.add_utx5q5_k$(Mr);
                 }
                 return new ks(_r, Se.triangles_1, lr, fr);
             }, l(so).hexLattice_4y830_k$ = function (t, a, _) {
                 if (a <= 0)
                     return te();
-                var u = O_(this, t), k = new Hn(t, a), m = a * .8660254037844386, y = ae(), E = (u[3] - u[1]) / m, z = Math.floor(E), R = Or(z), T = u[1] + (u[3] - u[1] - R * m) * .5, S = 0;
+                var c = O_(this, t), k = new Hn(t, a), y = a * .8660254037844386, x = ae(), E = (c[3] - c[1]) / y, N = Math.floor(E), R = Or(N), T = c[1] + (c[3] - c[1] - R * y) * .5, S = 0;
                 if (S <= R)
                     do {
                         var O = S;
                         S = S + 1 | 0;
-                        for (var C = T + O * m, L = u[0] + ((O % 2 | 0) === 0 ? 0 : a * .5); L <= u[2];) {
+                        for (var C = T + O * y, L = c[0] + ((O % 2 | 0) === 0 ? 0 : a * .5); L <= c[2];) {
                             var P = new Fr(L, C);
-                            Ai(P, t) && k.distance_enor6e_k$(P) >= _ * a && y.add_utx5q5_k$(P), L = L + a;
+                            Ai(P, t) && k.distance_enor6e_k$(P) >= _ * a && x.add_utx5q5_k$(P), L = L + a;
                         }
                     } while (O !== R);
-                return y;
-            }, l(so).hexLattice$default_75mfjf_k$ = function (t, a, _, u) { return _ = _ === N ? .6 : _, u === N ? this.hexLattice_4y830_k$(t, a, _) : u.hexLattice_4y830_k$.call(this, t, a, _); };
+                return x;
+            }, l(so).hexLattice$default_75mfjf_k$ = function (t, a, _, c) { return _ = _ === z ? .6 : _, c === z ? this.hexLattice_4y830_k$(t, a, _) : c.hexLattice_4y830_k$.call(this, t, a, _); };
             var Vr;
             function Yh(t, a, _) { this.opaqueBounds_1 = t, this.opaquePixelCount_1 = a, this.contours_1 = _; }
             function Bt(t, a) { this.points_1 = t, this.isHole_1 = a; }
-            function qi(t, a, _, u, k) {
-                if (u = u === N ? 1 : u, k = k === N ? 1 : k, t <= 0 || a <= 0)
+            function qi(t, a, _, c, k) {
+                if (c = c === z ? 1 : c, k = k === z ? 1 : k, t <= 0 || a <= 0)
                     return null;
                 if (!ve(qr(_.length), B(B(qr(t), qr(a)), new Q(4, 0)))) {
-                    var m = "rgba size " + _.length + " does not match " + t + " x " + a + " x 4";
-                    throw p(x(m));
+                    var y = "rgba size " + _.length + " does not match " + t + " x " + a + " x 4";
+                    throw p(m(y));
                 }
-                if (!(1 <= u && u <= 255)) {
-                    var y = "alphaThreshold must be in 1..255 (0 marks everything opaque, 256 nothing): " + u;
-                    throw p(x(y));
+                if (!(1 <= c && c <= 255)) {
+                    var x = "alphaThreshold must be in 1..255 (0 marks everything opaque, 256 nothing): " + c;
+                    throw p(m(x));
                 }
-                var E = Ys(k, 0), z = h(t, a), R = G((z + 63 | 0) >>> 6 | 0), T = 0, S = 2147483647, O = -1, C = 2147483647, L = -1, P = 0, Y = 0;
+                var E = Ys(k, 0), N = h(t, a), R = G((N + 63 | 0) >>> 6 | 0), T = 0, S = 2147483647, O = -1, C = 2147483647, L = -1, P = 0, Y = 0;
                 if (Y < a)
                     do {
                         var H = Y;
@@ -9420,12 +9427,12 @@
                                 var X = F;
                                 F = F + 1 | 0;
                                 var K = _[h(P, 4) + 3 | 0] & 255;
-                                K >= u && (T = T + 1 | 0, R[P >>> 6 | 0] = pi(R[P >>> 6 | 0], Yt(new Q(1, 0), P & 63)), H < S && (S = H), H > O && (O = H), X < C && (C = X), X > L && (L = X)), P = P + 1 | 0;
+                                K >= c && (T = T + 1 | 0, R[P >>> 6 | 0] = pi(R[P >>> 6 | 0], Yt(new Q(1, 0), P & 63)), H < S && (S = H), H > O && (O = H), X < C && (C = X), X > L && (L = X)), P = P + 1 | 0;
                             } while (F < t);
                     } while (Y < a);
                 if (T === 0)
                     return null;
-                var ee = new xs(C, S, (L - C | 0) + 1 | 0, (O - S | 0) + 1 | 0), U = new Sa(t, a, R), Z = la(U, ee), ne;
+                var ee = new ys(C, S, (L - C | 0) + 1 | 0, (O - S | 0) + 1 | 0), U = new Sa(t, a, R), Z = la(U, ee), ne;
                 if (E > 0) {
                     for (var re = D(ce(Z, 10)), he = Z.iterator_jk1svi_k$(); he.hasNext_bitz1p_k$();) {
                         var se = he.next_20eer_k$(), fe = Uh(se.points_1, E), ue;
@@ -9451,49 +9458,49 @@
             function Ua() { this.storage_1 = new Int32Array(32), this.size_1 = 0; }
             l(Ua).add_6jazo1_k$ = function (t, a) { (this.size_1 + 2 | 0) > this.storage_1.length && (this.storage_1 = es(this.storage_1, h(this.storage_1.length, 2))), this.storage_1[this.size_1] = t, this.storage_1[this.size_1 + 1 | 0] = a, this.size_1 = this.size_1 + 2 | 0; }, l(Ua).toArray_jjyjqa_k$ = function () { return es(this.storage_1, this.size_1); };
             function Bh(t) {
-                var a = new Q(0, 0), _ = t.length / 2 | 0, u = 0;
-                if (u < _)
+                var a = new Q(0, 0), _ = t.length / 2 | 0, c = 0;
+                if (c < _)
                     do {
-                        var k = u;
-                        u = u + 1 | 0;
-                        var m = (k + 1 | 0) === _ ? 0 : k + 1 | 0, y = qr(t[h(k, 2)]), E = qr(t[h(k, 2) + 1 | 0]), z = qr(t[h(m, 2)]), R = qr(t[h(m, 2) + 1 | 0]);
-                        a = Cn(a, ei(B(y, R), B(z, E)));
-                    } while (u < _);
+                        var k = c;
+                        c = c + 1 | 0;
+                        var y = (k + 1 | 0) === _ ? 0 : k + 1 | 0, x = qr(t[h(k, 2)]), E = qr(t[h(k, 2) + 1 | 0]), N = qr(t[h(y, 2)]), R = qr(t[h(y, 2) + 1 | 0]);
+                        a = Cn(a, ei(B(x, R), B(N, E)));
+                    } while (c < _);
                 return a;
             }
             function la(t, a) {
-                var _ = ae(), u = G((h(t.width_1, t.height_1) + 63 | 0) >>> 6 | 0), k = a.top_1, m = a.top_1 + a.height_1 | 0;
-                if (k < m)
+                var _ = ae(), c = G((h(t.width_1, t.height_1) + 63 | 0) >>> 6 | 0), k = a.top_1, y = a.top_1 + a.height_1 | 0;
+                if (k < y)
                     do {
-                        var y = k;
+                        var x = k;
                         k = k + 1 | 0;
-                        var E = a.left_1, z = a.left_1 + a.width_1 | 0;
-                        if (E < z)
+                        var E = a.left_1, N = a.left_1 + a.width_1 | 0;
+                        if (E < N)
                             e: do {
                                 var R = E;
-                                if (E = E + 1 | 0, !t.isOpaque_3y60tn_k$(R, y) || t.isOpaque_3y60tn_k$(R, y - 1 | 0))
+                                if (E = E + 1 | 0, !t.isOpaque_3y60tn_k$(R, x) || t.isOpaque_3y60tn_k$(R, x - 1 | 0))
                                     continue e;
-                                var T = h(y, t.width_1) + R | 0;
-                                if (!ve(Jn(u[T >>> 6 | 0], Yt(new Q(1, 0), T & 63)), new Q(0, 0)))
+                                var T = h(x, t.width_1) + R | 0;
+                                if (!ve(Jn(c[T >>> 6 | 0], Yt(new Q(1, 0), T & 63)), new Q(0, 0)))
                                     continue e;
-                                _.add_utx5q5_k$(Wh(t, u, R, y));
-                            } while (E < z);
-                    } while (k < m);
+                                _.add_utx5q5_k$(Wh(t, c, R, x));
+                            } while (E < N);
+                    } while (k < y);
                 return _;
             }
-            function Wh(t, a, _, u) {
-                var k = new Ua, m = _, y = u, E = 1, z = 0;
-                k.add_6jazo1_k$(m, y);
+            function Wh(t, a, _, c) {
+                var k = new Ua, y = _, x = c, E = 1, N = 0;
+                k.add_6jazo1_k$(y, x);
                 e: for (;;) {
                     if (E === 1) {
-                        var R = h(y, t.width_1) + m | 0;
+                        var R = h(x, t.width_1) + y | 0;
                         a[R >>> 6 | 0] = pi(a[R >>> 6 | 0], Yt(new Q(1, 0), R & 63));
                     }
-                    m = m + E | 0, y = y + z | 0;
-                    var T = t.isOpaque_3y60tn_k$(m + (((E + z | 0) - 1 | 0) / 2 | 0) | 0, y + (((z - E | 0) - 1 | 0) / 2 | 0) | 0), S = t.isOpaque_3y60tn_k$(m + (((E - z | 0) - 1 | 0) / 2 | 0) | 0, y + (((z + E | 0) - 1 | 0) / 2 | 0) | 0), O, C;
-                    if (T && S ? (O = z, C = -E | 0) : S ? (O = E, C = z) : (O = -z | 0, C = E), m === _ && y === u && O === 1 && C === 0)
+                    y = y + E | 0, x = x + N | 0;
+                    var T = t.isOpaque_3y60tn_k$(y + (((E + N | 0) - 1 | 0) / 2 | 0) | 0, x + (((N - E | 0) - 1 | 0) / 2 | 0) | 0), S = t.isOpaque_3y60tn_k$(y + (((E - N | 0) - 1 | 0) / 2 | 0) | 0, x + (((N + E | 0) - 1 | 0) / 2 | 0) | 0), O, C;
+                    if (T && S ? (O = N, C = -E | 0) : S ? (O = E, C = N) : (O = -N | 0, C = E), y === _ && x === c && O === 1 && C === 0)
                         break e;
-                    (O !== E || C !== z) && k.add_6jazo1_k$(m, y), E = O, z = C;
+                    (O !== E || C !== N) && k.add_6jazo1_k$(y, x), E = O, N = C;
                 }
                 var L = k.toArray_jjyjqa_k$();
                 return new Bt(L, Qn(Bh(L), new Q(0, 0)) < 0);
@@ -9505,18 +9512,18 @@
                 var _ = t.length / 2 | 0;
                 if (_ < 4)
                     return t;
-                var u = 0, k = new Q(-1, -1), m = 1;
-                if (m < _)
+                var c = 0, k = new Q(-1, -1), y = 1;
+                if (y < _)
                     do {
-                        var y = m;
-                        m = m + 1 | 0;
-                        var E = qr(t[h(y, 2)] - t[0] | 0), z = qr(t[h(y, 2) + 1 | 0] - t[1] | 0), R = Cn(B(E, E), B(z, z));
-                        Qn(R, k) > 0 && (k = R, u = y);
-                    } while (m < _);
+                        var x = y;
+                        y = y + 1 | 0;
+                        var E = qr(t[h(x, 2)] - t[0] | 0), N = qr(t[h(x, 2) + 1 | 0] - t[1] | 0), R = Cn(B(E, E), B(N, N));
+                        Qn(R, k) > 0 && (k = R, c = x);
+                    } while (y < _);
                 var T = Ji(_);
-                T[0] = !0, T[u] = !0;
+                T[0] = !0, T[c] = !0;
                 var S = a * a, O = new Ti;
-                O.push_w5xqdu_k$(0), O.push_w5xqdu_k$(u), O.push_w5xqdu_k$(u), O.push_w5xqdu_k$(_);
+                O.push_w5xqdu_k$(0), O.push_w5xqdu_k$(c), O.push_w5xqdu_k$(c), O.push_w5xqdu_k$(_);
                 e: for (; O.isNotEmpty_cjxbwk_k$();) {
                     var C = O.pop_2dsh_k$(), L = O.pop_2dsh_k$();
                     if ((C - L | 0) < 2)
@@ -9547,27 +9554,27 @@
                     } while (fe < _);
                 return he;
             }
-            function Fi(t, a, _, u, k, m) {
-                var y = qr(k - _ | 0), E = qr(m - u | 0), z = qr(t - _ | 0), R = qr(a - u | 0), T = Cn(B(y, y), B(E, E));
+            function Fi(t, a, _, c, k, y) {
+                var x = qr(k - _ | 0), E = qr(y - c | 0), N = qr(t - _ | 0), R = qr(a - c | 0), T = Cn(B(x, x), B(E, E));
                 if (ve(T, new Q(0, 0)))
-                    return Zn(Cn(B(z, z), B(R, R)));
-                var S = Cn(B(z, y), B(R, E));
+                    return Zn(Cn(B(N, N), B(R, R)));
+                var S = Cn(B(N, x), B(R, E));
                 if (Qn(S, new Q(0, 0)) <= 0)
-                    return Zn(Cn(B(z, z), B(R, R)));
+                    return Zn(Cn(B(N, N), B(R, R)));
                 if (Qn(S, T) >= 0) {
-                    var O = qr(t - k | 0), C = qr(a - m | 0);
+                    var O = qr(t - k | 0), C = qr(a - y | 0);
                     return Zn(Cn(B(O, O), B(C, C)));
                 }
-                var L = ei(B(z, E), B(R, y));
+                var L = ei(B(N, E), B(R, x));
                 return Zn(L) * Zn(L) / Zn(T);
             }
-            function xs(t, a, _, u) { this.left_1 = t, this.top_1 = a, this.width_1 = _, this.height_1 = u; }
-            l(xs).toString = function () { return "LayerBounds(left=" + this.left_1 + ", top=" + this.top_1 + ", width=" + this.width_1 + ", height=" + this.height_1 + ")"; }, l(xs).hashCode = function () { var t = this.left_1; return t = h(t, 31) + this.top_1 | 0, t = h(t, 31) + this.width_1 | 0, t = h(t, 31) + this.height_1 | 0, t; }, l(xs).equals = function (t) { return this === t ? !0 : !(!(t instanceof xs) || this.left_1 !== t.left_1 || this.top_1 !== t.top_1 || this.width_1 !== t.width_1 || this.height_1 !== t.height_1); }, lh = new ya, rt = new _s, zo = new g_, $_ = new ls, Ia = new Xt, Vr = new so;
+            function ys(t, a, _, c) { this.left_1 = t, this.top_1 = a, this.width_1 = _, this.height_1 = c; }
+            l(ys).toString = function () { return "LayerBounds(left=" + this.left_1 + ", top=" + this.top_1 + ", width=" + this.width_1 + ", height=" + this.height_1 + ")"; }, l(ys).hashCode = function () { var t = this.left_1; return t = h(t, 31) + this.top_1 | 0, t = h(t, 31) + this.width_1 | 0, t = h(t, 31) + this.height_1 | 0, t; }, l(ys).equals = function (t) { return this === t ? !0 : !(!(t instanceof ys) || this.left_1 !== t.left_1 || this.top_1 !== t.top_1 || this.width_1 !== t.width_1 || this.height_1 !== t.height_1); }, lh = new xa, rt = new _s, zo = new g_, $_ = new ls, Ia = new Xt, Vr = new so;
             function Ut(t) { t.adaptiveMeshOracle = rs; }
             return Ut(i), i;
         }), n["umamo-reference"];
     }).call({}).adaptiveMeshOracle;
-    function qv(n, i, { spacing: s = 12, edgeMode: h = 0, id: o = `mesh:${i.id}` } = {}) {
+    function Pv(n, i, { spacing: s = 12, edgeMode: h = 0, id: o = `mesh:${i.id}` } = {}) {
         if (!Number.isInteger(s) || s < 4 || s > 64)
             throw new RangeError("Automatic mesh spacing must be an integer from 4 to 64");
         if (h !== 0 && h !== 1 && h !== 2)
@@ -9577,14 +9584,14 @@
         const l = n.textures?.find(A => A.id === i.textureId);
         if (!l)
             throw new RangeError(`Missing raster texture: ${i.id}`);
-        const [d, c, $, f] = i.bounds;
-        if ($ - d !== l.width || f - c !== l.height)
+        const [d, u, $, f] = i.bounds;
+        if ($ - d !== l.width || f - u !== l.height)
             throw new RangeError(`Automatic mesh requires unscaled raster bounds: ${i.id}`);
         if (l.width * l.height > 1048576)
             throw new RangeError("Automatic mesh pixel budget");
         if (!l.rgba.some((A, M) => M % 4 === 3 && A > 0))
             throw new RangeError(`Empty raster silhouette: ${i.id}`);
-        const g = JSON.parse(Ov(l.width, l.height, Int32Array.from(l.rgba), s, h, 0)), w = g.positions.map((A, M) => A + (M % 2 === 0 ? d : c)), x = g.positions.map((A, M) => A / (M % 2 === 0 ? l.width : l.height)), p = g.indices;
+        const g = JSON.parse(Lv(l.width, l.height, Int32Array.from(l.rgba), s, h, 0)), w = g.positions.map((A, M) => A + (M % 2 === 0 ? d : u)), m = g.positions.map((A, M) => A / (M % 2 === 0 ? l.width : l.height)), p = g.indices;
         if (w.length > 131072)
             throw new RangeError("Automatic mesh vertex budget");
         if (p.length > 196608)
@@ -9593,7 +9600,7 @@
             throw new RangeError(`Empty raster silhouette: ${i.id}`);
         if (n.meshes.some(A => A.id === o))
             throw new RangeError(`Generated mesh ID collision: ${o}`);
-        return { id: o, parentId: null, textureId: l.id, uvs: new Float32Array(x), grid: { axes: [], cellCount: 1 }, forms: [new Float32Array(w)], indices: new Uint16Array(p) };
+        return { id: o, parentId: null, textureId: l.id, uvs: new Float32Array(m), grid: { axes: [], cellCount: 1 }, forms: [new Float32Array(w)], indices: new Uint16Array(p) };
     }
     function Rl(n) {
         const i = n.authoring?.generation;
@@ -9602,69 +9609,69 @@
                 return n;
             if (!i.baseline)
                 throw new RangeError("Generation baseline missing; cannot safely migrate legacy workspace");
-            const A = Rl({ ...n, meshes: n.authoring?.regeneration ? Tv(n) : n.meshes, parameters: n.parameters.filter(W => !i.baseline.parameters.some(le => le.id === W.id)), authoring: { ...n.authoring, warps: n.authoring.warps?.filter(W => !["generated-hair-front-physics", "generated-hair-back-physics"].includes(W.id)), hairPhysics: n.authoring.hairPhysics?.filter(W => !["generated-hair-front-physics", "generated-hair-back-physics"].includes(W.id)), appearanceForms: [], regeneration: void 0, generation: { ...i, generated: !1 } } }), M = i.baseline, N = (W, le) => JSON.stringify(W) === JSON.stringify(le), _e = (W, le, ye) => {
+            const A = Rl({ ...n, meshes: n.authoring?.regeneration ? Dv(n) : n.meshes, parameters: n.parameters.filter(W => !i.baseline.parameters.some(le => le.id === W.id)), authoring: { ...n.authoring, warps: n.authoring.warps?.filter(W => !["generated-hair-front-physics", "generated-hair-back-physics"].includes(W.id)), hairPhysics: n.authoring.hairPhysics?.filter(W => !["generated-hair-front-physics", "generated-hair-back-physics"].includes(W.id)), appearanceForms: [], regeneration: void 0, generation: { ...i, generated: !1 } } }), M = i.baseline, z = (W, le) => JSON.stringify(W) === JSON.stringify(le), _e = (W, le, xe) => {
                 const Ke = {};
-                for (const ce of new Set([...Object.keys(W), ...Object.keys(le), ...Object.keys(ye)])) {
-                    const Qe = (oe, xe, ae) => {
-                        if (N(xe, oe))
+                for (const ce of new Set([...Object.keys(W), ...Object.keys(le), ...Object.keys(xe)])) {
+                    const Qe = (oe, ye, ae) => {
+                        if (z(ye, oe))
                             return ae;
-                        if (xe === void 0 || ae === void 0)
-                            return xe;
-                        if (Array.isArray(oe) && Array.isArray(xe) && Array.isArray(ae) && oe.length === xe.length && oe.length === ae.length && oe.every(D => D && typeof D == "object" && !Array.isArray(D)))
-                            return ae.map((D, Ie) => Qe(oe[Ie], xe[Ie], D));
-                        if (oe && xe && ae && typeof oe == "object" && typeof xe == "object" && typeof ae == "object" && !Array.isArray(oe) && !Array.isArray(xe) && !Array.isArray(ae)) {
-                            const D = oe, Ie = xe, Ce = ae;
+                        if (ye === void 0 || ae === void 0)
+                            return ye;
+                        if (Array.isArray(oe) && Array.isArray(ye) && Array.isArray(ae) && oe.length === ye.length && oe.length === ae.length && oe.every(D => D && typeof D == "object" && !Array.isArray(D)))
+                            return ae.map((D, Ie) => Qe(oe[Ie], ye[Ie], D));
+                        if (oe && ye && ae && typeof oe == "object" && typeof ye == "object" && typeof ae == "object" && !Array.isArray(oe) && !Array.isArray(ye) && !Array.isArray(ae)) {
+                            const D = oe, Ie = ye, Ce = ae;
                             return Object.fromEntries([...new Set([...Object.keys(D), ...Object.keys(Ie), ...Object.keys(Ce)])].map(Ue => [Ue, Qe(D[Ue], Ie[Ue], Ce[Ue])]).filter(([, Ue]) => Ue !== void 0));
                         }
-                        return xe;
-                    }, Ge = Qe(W[ce], le[ce], ye[ce]);
+                        return ye;
+                    }, Ge = Qe(W[ce], le[ce], xe[ce]);
                     Ge !== void 0 && (Ke[ce] = Ge);
                 }
                 return Ke;
             }, Q = W => Object.fromEntries(W.map(le => [le.id, le])), B = structuredClone(Object.values(_e(Q(M.parameters), Q(n.parameters.filter(W => M.parameters.some(le => le.id === W.id))), Q(A.parameters.filter(W => !n.parameters.some(le => le.id === W.id) || M.parameters.some(le => le.id === W.id)))))), V = W => Object.fromEntries(W.map(le => [le.meshId, le])), J = V(M.appearance), ve = V(n.authoring.appearanceForms ?? []), G = Object.values(_e(J, ve, V(A.authoring.appearanceForms ?? []))).map(W => {
-                const le = J[W.meshId], ye = ve[W.meshId], Ke = A.authoring.appearanceForms?.find(xe => xe.meshId === W.meshId);
-                if (!le || !ye || !Ke || N(le, ye) || N(le, Ke))
+                const le = J[W.meshId], xe = ve[W.meshId], Ke = A.authoring.appearanceForms?.find(ye => ye.meshId === W.meshId);
+                if (!le || !xe || !Ke || z(le, xe) || z(le, Ke))
                     return W;
                 const ce = new Map;
-                for (const xe of [le, ye, Ke])
-                    for (const ae of xe.axes)
+                for (const ye of [le, xe, Ke])
+                    for (const ae of ye.axes)
                         ce.set(ae.parameterId, [...new Set([...ce.get(ae.parameterId) ?? [], ...ae.keys])].sort((D, Ie) => D - Ie));
-                const Qe = [...ce].filter(([xe]) => A.parameters.some(ae => ae.id === xe)).map(([xe, ae]) => ({ parameterId: xe, keys: ae })), Ge = Zt(Qe), oe = (xe, ae) => {
-                    const D = Kn(Zt(xe.axes), Object.fromEntries(xe.axes.map(Ce => [Ce.parameterId, Math.max(Ce.keys[0], Math.min(Ce.keys.at(-1), ae[Ce.parameterId] ?? n.parameters.find(Ue => Ue.id === Ce.parameterId)?.defaultValue ?? Ce.keys[0]))])));
+                const Qe = [...ce].filter(([ye]) => A.parameters.some(ae => ae.id === ye)).map(([ye, ae]) => ({ parameterId: ye, keys: ae })), Ge = Zt(Qe), oe = (ye, ae) => {
+                    const D = Kn(Zt(ye.axes), Object.fromEntries(ye.axes.map(Ce => [Ce.parameterId, Math.max(Ce.keys[0], Math.min(Ce.keys.at(-1), ae[Ce.parameterId] ?? n.parameters.find(Ue => Ue.id === Ce.parameterId)?.defaultValue ?? Ce.keys[0]))])));
                     if (!D)
                         throw new RangeError("Cannot sample regeneration channel residual");
                     const Ie = { opacity: 0, drawOrder: 0, multiply: [0, 0, 0], screen: [0, 0, 0] };
                     for (const Ce of D) {
-                        const Ue = xe.forms[Ce.linearIndex];
+                        const Ue = ye.forms[Ce.linearIndex];
                         Ie.opacity += Ue.opacity * Ce.weight, Ie.drawOrder += Ue.drawOrder * Ce.weight;
                         for (let $r = 0; $r < 3; $r++)
                             Ie.multiply[$r] += Ue.multiply[$r] * Ce.weight, Ie.screen[$r] += Ue.screen[$r] * Ce.weight;
                     }
                     return Ie;
                 };
-                return { ...Ke, axes: Qe, forms: Array.from({ length: Ge.cellCount }, (xe, ae) => {
+                return { ...Ke, axes: Qe, forms: Array.from({ length: Ge.cellCount }, (ye, ae) => {
                         const D = {};
                         let Ie = 1;
                         for (const Br of Qe)
                             D[Br.parameterId] = Br.keys[Math.floor(ae / Ie) % Br.keys.length], Ie *= Br.keys.length;
-                        const Ce = oe(le, D), Ue = oe(ye, D), $r = oe(Ke, D);
+                        const Ce = oe(le, D), Ue = oe(xe, D), $r = oe(Ke, D);
                         return { opacity: $r.opacity + Ue.opacity - Ce.opacity, drawOrder: $r.drawOrder + Ue.drawOrder - Ce.drawOrder, multiply: $r.multiply.map((Br, Dr) => Br + Ue.multiply[Dr] - Ce.multiply[Dr]), screen: $r.screen.map((Br, Dr) => Br + Ue.screen[Dr] - Ce.screen[Dr]) };
                     }) };
             });
             for (const W of [...G, ...n.authoring.appearanceForms ?? []])
                 for (const le of W.axes) {
-                    const ye = B.find(Ke => Ke.id === le.parameterId);
-                    ye && (ye.min = Math.min(ye.min, ...le.keys), ye.max = Math.max(ye.max, ...le.keys));
+                    const xe = B.find(Ke => Ke.id === le.parameterId);
+                    xe && (xe.min = Math.min(xe.min, ...le.keys), xe.max = Math.max(xe.max, ...le.keys));
                 }
             const te = n.authoring?.regeneration ? Nl({ ...n, authoring: { ...n.authoring, appearanceForms: [] } }, Uo(A)).document : A;
-            return { ...A, meshes: te.meshes, parameters: [...te.parameters.filter(W => !A.parameters.some(le => le.id === W.id) && te.meshes.some(le => le.grid.axes.some(ye => ye.parameterId === W.id))), ...n.parameters.filter(W => !M.parameters.some(le => le.id === W.id)), ...B], authoring: { ...A.authoring, regeneration: te.authoring?.regeneration, appearanceForms: G } };
+            return { ...A, meshes: te.meshes, parameters: [...te.parameters.filter(W => !A.parameters.some(le => le.id === W.id) && te.meshes.some(le => le.grid.axes.some(xe => xe.parameterId === W.id))), ...n.parameters.filter(W => !M.parameters.some(le => le.id === W.id)), ...B], authoring: { ...A.authoring, regeneration: te.authoring?.regeneration, appearanceForms: G } };
         }
         if (n.authoring) {
             const p = [...n.meshes], A = n.authoring.layers.map(M => {
                 if (M.meshId || n.authoring?.generation?.referenceLayerIds.includes(M.id) || M.kind === "group")
                     return M;
-                const N = qv({ ...n, meshes: p }, M);
-                return p.push(N), { ...M, meshId: N.id };
+                const z = Pv({ ...n, meshes: p }, M);
+                return p.push(z), { ...M, meshId: z.id };
             });
             n = { ...n, meshes: p, authoring: { ...n.authoring, layers: A } };
         }
@@ -9673,10 +9680,10 @@
             throw new RangeError("rig_generate requires authoring layers");
         const h = s.layers.filter(p => p.kind === "raster" && !s.generation?.referenceLayerIds.includes(p.id)), o = [], l = new Map;
         for (const p of h) {
-            const A = La(n, p.id), M = A.parameter.trim(), N = A.type === "PRESET" && A.role === "IRIDES" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, _e = A.type === "PRESET" && A.role === "EYEBROW" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, Q = A.type === "PRESET" && A.role === "EYEWHITE" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, B = A.type === "PRESET" && A.role === "MOUTH" && A.side === "NONE" && !M && A.switch_id === 0;
+            const A = La(n, p.id), M = A.parameter.trim(), z = A.type === "PRESET" && A.role === "IRIDES" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, _e = A.type === "PRESET" && A.role === "EYEBROW" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, Q = A.type === "PRESET" && A.role === "EYEWHITE" && (A.side === "LEFT" || A.side === "RIGHT") && !M && A.switch_id === 0, B = A.type === "PRESET" && A.role === "MOUTH" && A.side === "NONE" && !M && A.switch_id === 0;
             if (A.type === "PRESET" && ["FRONT_HAIR", "BACK_HAIR", "FACE", "FACE_DETAIL", "NECK", "TOPWEAR", "BOTTOMWEAR", "LEGWEAR", "FOOTWEAR", "HANDWEAR", "HEADWEAR", "EAR", "NOSE"].includes(A.role) && (A.side === "NONE" || A.role === "LEGWEAR" || A.role === "FOOTWEAR" || A.role === "HANDWEAR" && (A.side === "LEFT" || A.side === "RIGHT")) && !M && A.switch_id === 0)
                 continue;
-            if (!Q && !B && !_e && !N && (A.type === "PRESET" || !M || A.role !== "UNKNOWN" || A.side !== "NONE"))
+            if (!Q && !B && !_e && !z && (A.type === "PRESET" || !M || A.role !== "UNKNOWN" || A.side !== "NONE"))
                 throw new RangeError(`Unsupported rig_generate classification: ${p.id}; supported: UNKNOWN/NONE custom TOGGLE or SWITCH with parameter`);
             if (!p.meshId)
                 throw new RangeError(`Layer has no editable mesh: ${p.id}`);
@@ -9688,14 +9695,14 @@
                 if (s.appearanceForms?.some(ve => ve.meshId === J))
                     throw new RangeError(`Existing appearance edits require unsupported generation baseline: ${J}`);
             }
-            if (_e || N || Q || B) {
-                const J = B ? "ParamMouthForm" : Q ? `ParamEye${A.side === "LEFT" ? "L" : "R"}Open` : N ? "ParamEyeBallForm" : A.side === "LEFT" ? "ParamBrowLY" : "ParamBrowRY";
+            if (_e || z || Q || B) {
+                const J = B ? "ParamMouthForm" : Q ? `ParamEye${A.side === "LEFT" ? "L" : "R"}Open` : z ? "ParamEyeBallForm" : A.side === "LEFT" ? "ParamBrowLY" : "ParamBrowRY";
                 if (n.parameters.some(G => G.id === J))
                     throw new RangeError(`Existing parameter: ${J}`);
                 const ve = n.meshes.find(G => G.id === p.meshId);
                 if (ve.grid.axes.length || ve.parentId !== null)
                     throw new RangeError("Eyebrow preset requires an unrigged canvas-space mesh");
-                o.push({ meshId: p.meshId, parameterId: J, height: p.bounds[3], expression: B ? "mouth" : Q ? "blink" : void 0, bounds: p.bounds, ...N ? { pivot: Cv(n.textures?.find(G => G.id === p.textureId), p.bounds) } : {} });
+                o.push({ meshId: p.meshId, parameterId: J, height: p.bounds[3], expression: B ? "mouth" : Q ? "blink" : void 0, bounds: p.bounds, ...z ? { pivot: Tv(n.textures?.find(G => G.id === p.textureId), p.bounds) } : {} });
                 continue;
             }
             const V = l.get(M);
@@ -9705,21 +9712,21 @@
                 throw new RangeError(`Existing parameter requires unsupported generation baseline: ${M}`);
             V ? V.ids.push(A.switch_id) : l.set(M, { type: A.type, ids: [A.switch_id] });
         }
-        const d = [], c = new Map;
+        const d = [], u = new Map;
         for (const [p, A] of l) {
-            const M = A.type === "TOGGLE" ? [0, 1] : [...new Set(A.ids)].sort((N, _e) => N - _e);
+            const M = A.type === "TOGGLE" ? [0, 1] : [...new Set(A.ids)].sort((z, _e) => z - _e);
             if (M.length < 2)
                 throw new RangeError(`Switch requires at least two distinct IDs: ${p}`);
-            c.set(p, M), d.push({ id: p, name: p, min: M[0], max: M[M.length - 1], defaultValue: M[0] });
+            u.set(p, M), d.push({ id: p, name: p, min: M[0], max: M[M.length - 1], defaultValue: M[0] });
         }
         const $ = [];
         for (const p of h) {
             if (La(n, p.id).type === "PRESET")
                 continue;
-            const A = La(n, p.id), M = A.parameter.trim(), N = c.get(M);
+            const A = La(n, p.id), M = A.parameter.trim(), z = u.get(M);
             for (const _e of [p.meshId]) {
                 const Q = s.appearances?.find(B => B.meshId === _e);
-                $.push({ meshId: _e, axes: [{ parameterId: M, keys: N }], forms: N.map(B => ({ opacity: A.type === "TOGGLE" ? B : B === A.switch_id ? 1 : 0, drawOrder: Q?.drawOrder ?? 0, multiply: Q?.multiply ?? [1, 1, 1], screen: Q?.screen ?? [0, 0, 0] })) });
+                $.push({ meshId: _e, axes: [{ parameterId: M, keys: z }], forms: z.map(B => ({ opacity: A.type === "TOGGLE" ? B : B === A.switch_id ? 1 : 0, drawOrder: Q?.drawOrder ?? 0, multiply: Q?.multiply ?? [1, 1, 1], screen: Q?.screen ?? [0, 0, 0] })) });
             }
         }
         const f = pf(n, h.map(p => ({ ...p, classificationOverride: La(n, p.id) })), d), g = [...n.meshes];
@@ -9727,27 +9734,27 @@
             d.push({ id: p, min: p.endsWith("Open") ? 0 : -1, max: 1, defaultValue: p.endsWith("Open") ? 1 : 0 });
         o.some(p => p.expression === "mouth") && d.push({ id: "ParamMouthOpenY", min: 0, max: 1, defaultValue: 0 });
         for (const p of o) {
-            const A = g.findIndex(Q => Q.id === p.meshId), M = g[A], N = s.canvas.height, _e = p.expression ? xf(Array.from(M.forms[0]), p.bounds, [0, 0, s.canvas.width, N], p.expression) : p.pivot ? Rv(M.forms[0], ...p.pivot, N, N) : Sv(M.forms[0].length / 2, p.height, N);
-            g[A] = { ...M, grid: Zt(p.expression === "mouth" ? [{ parameterId: p.parameterId, keys: [-1, 0, 1] }, { parameterId: "ParamMouthOpenY", keys: [0, 1] }] : [{ parameterId: p.parameterId, keys: p.expression === "blink" ? [0, 1] : [-1, 0, 1] }]), forms: _e.map(Q => Float32Array.from(M.forms[0], (B, V) => Math.fround(B + Math.fround(Q[V] * (p.expression ? 1 : N))))) };
+            const A = g.findIndex(Q => Q.id === p.meshId), M = g[A], z = s.canvas.height, _e = p.expression ? yf(Array.from(M.forms[0]), p.bounds, [0, 0, s.canvas.width, z], p.expression) : p.pivot ? qv(M.forms[0], ...p.pivot, z, z) : Fv(M.forms[0].length / 2, p.height, z);
+            g[A] = { ...M, grid: Zt(p.expression === "mouth" ? [{ parameterId: p.parameterId, keys: [-1, 0, 1] }, { parameterId: "ParamMouthOpenY", keys: [0, 1] }] : [{ parameterId: p.parameterId, keys: p.expression === "blink" ? [0, 1] : [-1, 0, 1] }]), forms: _e.map(Q => Float32Array.from(M.forms[0], (B, V) => Math.fround(B + Math.fround(Q[V] * (p.expression ? 1 : z))))) };
         }
-        const w = { ...n, parameters: [...n.parameters, ...d], meshes: g, authoring: { ...s, ...f, appearanceForms: [...s.appearanceForms ?? [], ...$], layers: s.layers.map(p => h.includes(p) ? { ...p, classificationOverride: La(n, p.id) } : p), generation: { generated: !0, layerIds: h.map(p => p.id), pendingClassifications: {}, referenceLayerIds: [...s.generation?.referenceLayerIds ?? []], refreshLayerIds: [], baseline: { parameters: structuredClone(d.filter(p => $.some(A => A.axes.some(M => M.parameterId === p.id)) || o.some(A => A.parameterId === p.id))), appearance: structuredClone($) } } } }, x = gf(w);
-        return Nl(x, Uo(x), !0).document;
+        const w = { ...n, parameters: [...n.parameters, ...d], meshes: g, authoring: { ...s, ...f, appearanceForms: [...s.appearanceForms ?? [], ...$], layers: s.layers.map(p => h.includes(p) ? { ...p, classificationOverride: La(n, p.id) } : p), generation: { generated: !0, layerIds: h.map(p => p.id), pendingClassifications: {}, referenceLayerIds: [...s.generation?.referenceLayerIds ?? []], refreshLayerIds: [], baseline: { parameters: structuredClone(d.filter(p => $.some(A => A.axes.some(M => M.parameterId === p.id)) || o.some(A => A.parameterId === p.id))), appearance: structuredClone($) } } } }, m = gf(w);
+        return Nl(m, Uo(m), !0).document;
     }
-    function Tv(n) {
+    function Dv(n) {
         const i = n.authoring.regeneration.baseline;
         return n.meshes.map(s => {
-            const h = i.meshes.find(c => c.id === s.id);
+            const h = i.meshes.find(u => u.id === s.id);
             if (!h)
                 return s;
-            const o = Zt(h.grid), l = Kn(o, Object.fromEntries(o.axes.map(c => { const $ = i.parameters.find(f => f.id === c.parameterId); return [c.parameterId, $?.defaultValue ?? 0]; })));
+            const o = Zt(h.grid), l = Kn(o, Object.fromEntries(o.axes.map(u => { const $ = i.parameters.find(f => f.id === u.parameterId); return [u.parameterId, $?.defaultValue ?? 0]; })));
             if (!l)
                 throw new RangeError("Cannot sample generated neutral geometry");
             const d = new Float32Array(h.forms[0].length);
-            for (let c = 0; c < d.length; c++) {
+            for (let u = 0; u < d.length; u++) {
                 let $ = 0;
                 for (const f of l)
-                    $ += h.forms[f.linearIndex][c] * f.weight;
-                d[c] = $;
+                    $ += h.forms[f.linearIndex][u] * f.weight;
+                d[u] = $;
             }
             return { ...s, grid: Zt([]), forms: [d] };
         });

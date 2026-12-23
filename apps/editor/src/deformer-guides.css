@@ -1,0 +1,42 @@
+.deformer-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.deformer-guides :is(path, circle) {
+  vector-effect: non-scaling-stroke;
+}
+.deformer-guides [data-guide-id] {
+  stroke: #67d9f8;
+  stroke-width: 1.5;
+  stroke-opacity: 0.72;
+  outline: none;
+}
+.deformer-guides [data-kind='rotation'] {
+  stroke: #ffb56d;
+}
+.deformer-guides [aria-pressed='true'] {
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.deformer-guides .guide-hit {
+  stroke: transparent;
+}
+.deformer-guides:has(~ [data-warp-levels='bezier']) .guide-lattice {
+  display: none;
+}
+.deformer-guides [aria-disabled='false'] .guide-hit {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.deformer-guides [data-guide-id]:is(:hover, :focus-visible) .guide-outline {
+  stroke: #fff1ac;
+  stroke-opacity: 1;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 1px #161616);
+}

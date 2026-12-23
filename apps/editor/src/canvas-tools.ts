@@ -1,5 +1,6 @@
 import type { MessageKey } from './i18n';
 import type { useSession } from './useSession';
+import type { DeformerCreation } from '../../../packages/edit/src/native-structure';
 export interface CanvasToolOption {
     value: string;
     label: MessageKey;
@@ -15,6 +16,8 @@ export const canvasToolGroups: readonly CanvasToolGroup[] = [
             { value: 'select', label: 'Mesh selection / vertices' },
             { value: 'lasso-select', label: 'Object lasso selection' },
             { value: 'native-edit', label: 'Native deformer control points' },
+            { value: 'create-warp', label: 'Place new warp' },
+            { value: 'create-rotation', label: 'Place new rotation' },
         ],
     },
     {
@@ -56,9 +59,9 @@ export const canvasShortcutTools: Readonly<Record<string, string>> = {
     'canvas.bonePose': 'bone-fk',
     'canvas.brush': 'skin-brush',
 };
-const toolPanelPrefixes = ['brush-', 'bone-'] as const;
+const toolPanelPrefixes = ['brush-', 'bone-', 'topology-', 'create-'] as const;
 export function revealsToolPanel(tool: string): boolean {
-    return toolPanelPrefixes.some((prefix) => tool.startsWith(prefix));
+    return tool === 'skin-brush' || toolPanelPrefixes.some((prefix) => tool.startsWith(prefix));
 }
 export const canvasToolSelectorId = 'editor-canvas-tool';
 export function selectCanvasTool(interaction: ReturnType<typeof useSession>, tool: string): void {
@@ -69,6 +72,16 @@ export function selectCanvasTool(interaction: ReturnType<typeof useSession>, too
     if (revealsToolPanel(tool))
         window.dispatchEvent(new Event('editor-reveal-current-tool'));
 }
+export function placeDeformer(interaction: ReturnType<typeof useSession>, request: DeformerCreation) {
+    const { session } = interaction;
+    if (!session || session.inspect().locked)
+        return;
+    selectCanvasTool(interaction, 'create-' + request.kind);
+    const { revision, selection } = session.inspect();
+    interaction.setPlacement({ request, revision, selection: JSON.stringify(selection) });
+    window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'editor' }));
+    requestAnimationFrame(focusCanvasToolSelector);
+}
 export function exitCanvasTool(interaction: ReturnType<typeof useSession>): void {
     selectCanvasTool(interaction, 'select');
     window.dispatchEvent(new CustomEvent('editor-open-panel', { detail: 'editor' }));
@@ -76,4 +89,19 @@ export function exitCanvasTool(interaction: ReturnType<typeof useSession>): void
 }
 export function focusCanvasToolSelector(): void {
     document.getElementById(canvasToolSelectorId)?.focus();
+}
+const elementTools = ['topology-vertex', 'topology-edge', 'topology-face'];
+const editTools = ['bone-edit', 'bone-new', 'bone-extrude', 'bone-bind', 'skin-brush'];
+const poseTools = ['bone-auto', 'bone-fk', 'bone-ik'];
+export const brushTips = ['CIRCLE', 'LINE', 'RECTANGLE'];
+export function canvasVariants(tool: string) {
+    if (tool.startsWith('brush-'))
+        return brushTips;
+    if (tool === 'select' || tool === 'lasso-select' || elementTools.includes(tool))
+        return elementTools;
+    if (editTools.includes(tool))
+        return editTools;
+    if (poseTools.includes(tool))
+        return poseTools;
+    return [];
 }
