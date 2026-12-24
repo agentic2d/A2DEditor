@@ -68,7 +68,7 @@ export function executeDeformationTool(kernel: EditorKernel, session: EditorSess
             throw new RangeError('Unknown preset');
         const next = session.update(session.inspect().revision, {
             parameters: { ...preset.parameters },
-        });
+        }, 'mcp');
         return {
             state: s.head,
             revision: s.revision,

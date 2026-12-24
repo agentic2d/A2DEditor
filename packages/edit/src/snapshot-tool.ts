@@ -141,7 +141,7 @@ export function executeSnapshotTool(kernel: EditorKernel, session: EditorSession
                 if (!current.parameterLocks.includes(p.id))
                     parameters[p.id] = Math.max(p.min, Math.min(p.max, pose!.values[p.id] ?? p.defaultValue));
             }
-        revision = session.update(current.revision, { parameters }).revision;
+        revision = session.update(current.revision, { parameters }, 'mcp').revision;
         if (action === 'delete')
             store.delete(id);
         else if (action !== 'apply')

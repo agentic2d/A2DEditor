@@ -1,7 +1,11 @@
+import type { MotionConstraints } from '../../model/src/motion-constraints';
 import type { EditorDocument } from '../../model/src/document';
 import type { History } from './vertex';
 import type { EditCommand, WorkspaceSnapshot, WorkspaceChange, WorkspaceHistoryNode, } from './workspace';
 export interface EditorKernel {
+    /** A view of this workspace whose commits enforce the project's AI rules. */
+    forMcp(): EditorKernel;
+    setMotionConstraints(rules: MotionConstraints): WorkspaceSnapshot;
     inspect(): WorkspaceSnapshot;
     subscribeChanges(listener: (change: WorkspaceChange) => void): () => void;
     historyUsage(): {

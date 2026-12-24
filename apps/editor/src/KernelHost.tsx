@@ -9,6 +9,7 @@ import { SourceMeshSetup } from './SourceMeshSetup';
 import { ShortcutSettings, useShortcuts } from './ShortcutSettings';
 import { resolveShortcut, shortcutBinding } from '../../../packages/edit/src/shortcut-registry';
 import { AnimationEditor } from './AnimationEditor';
+import { MotionConstraintsPanel } from './MotionConstraintsPanel';
 import { ObjectPanels } from './ObjectPanels';
 import { EditMenu } from './EditMenu';
 import { tr } from './i18n';
@@ -90,9 +91,12 @@ function KernelHostContent({ workspace, statusHost, }: {
     }, [snapshot.revision]);
     const [fileBusy, setFileBusy] = useState(false);
     const [brushFinishing, setBrushFinishing] = useState(false);
+    const [currentMotion, setCurrentMotion] = useState('');
     return (<main className="editor-shell">
       {creation?.revision === snapshot.revision && (<ObjectCreation request={creation} kernel={workspace} doc={snapshot.document} interaction={interactionSession} close={() => setCreation(null)}/>)}
-      <DockWorkspace fileBusy={fileBusy || brushFinishing} onFileCommand={(command) => fileCommands.current?.run(command)} hasMotions={Boolean(snapshot.document.authoring?.motions?.length)} menu={<EditMenu workspace={workspace} snapshot={snapshot}/>} panels={{
+      <DockWorkspace fileBusy={fileBusy || brushFinishing} onFileCommand={(command) => fileCommands.current?.run(command)} hasMotions={Boolean(snapshot.document.authoring?.motions?.length)} menu={<EditMenu workspace={workspace} snapshot={snapshot}/>}
+        toolbar={<MotionConstraintsPanel kernel={workspace} document={snapshot.document} revision={snapshot.revision} currentMotion={currentMotion} disabled={fileBusy || brushFinishing || interaction.locked}/>}
+        panels={{
             shortcuts: <ShortcutSettings />,
             mcp: (<div ref={(element) => {
                     if (element)
@@ -124,7 +128,7 @@ function KernelHostContent({ workspace, statusHost, }: {
               </details>
             </section>),
             preview: (<section id="editor-preview" aria-label={tr('Preview area')}>
-              <McpConnection workspace={workspace} motions={snapshot.document.authoring?.motions} session={session ?? undefined} connectionHost={connectionHost}>
+              <McpConnection workspace={workspace} motions={snapshot.document.authoring?.motions} session={session ?? undefined} connectionHost={connectionHost} onMotionChange={setCurrentMotion}>
                 <ModelPreview snapshot={snapshot} parameters={interaction.parameters}/>
               </McpConnection>
             </section>),
@@ -138,7 +142,7 @@ function KernelHostContent({ workspace, statusHost, }: {
             editor: (<section id="editor-mesh" aria-label={tr('Mesh editor')}>
               <MeshEditor finishing={brushFinishing} setFinishing={setBrushFinishing} workspace={workspace} interactionSession={interactionSession} formPreview={keyformPreview} toolHost={toolHost} historyHost={historyHost} statusHost={statusHost} keyformTools={<MeshKeyforms kernel={workspace} document={snapshot.document} session={session} onPreview={setKeyformPreview}/>}/>
             </section>),
-            animation: (<AnimationEditor kernel={workspace} document={snapshot.document} interaction={interactionSession}/>),
+            animation: (<AnimationEditor kernel={workspace} document={snapshot.document} interaction={interactionSession} onMotionChange={setCurrentMotion}/>),
             expressions: (<ExpressionControls kernel={workspace} snapshot={snapshot} session={session}/>),
             tools: (<section id="editor-project-tools">
               <WorkflowGuide document={snapshot.document}/>

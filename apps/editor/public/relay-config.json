@@ -1,0 +1,5 @@
+{
+  "relay": "https://mcp.aigc-anime.workers.dev",
+  "wsEndpoint": "/rpc",
+  "forwardPrefix": "/api"
+}

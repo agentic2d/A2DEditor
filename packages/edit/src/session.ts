@@ -218,7 +218,7 @@ export class EditorSession {
             this.listeners.delete(listener);
         };
     }
-    update(expected: number, patch: Partial<Pick<SessionSnapshot, 'selection' | 'parameters' | 'parameterLocks' | 'time' | 'tool' | 'topology' | 'vertex' | 'view' | 'locked'>>): SessionSnapshot {
+    update(expected: number, patch: Partial<Pick<SessionSnapshot, 'selection' | 'parameters' | 'parameterLocks' | 'time' | 'tool' | 'topology' | 'vertex' | 'view' | 'locked'>>, origin?: 'mcp'): SessionSnapshot {
         if (this.notifying)
             throw new Error('Session mutation during notification');
         if (this.disposed)
@@ -323,7 +323,8 @@ export class EditorSession {
             }
             if (Object.keys(values).length) {
                 const current = this.kernel.inspect();
-                this.kernel.execute(current.revision, [
+                const writer = origin === 'mcp' ? this.kernel.forMcp() : this.kernel;
+                writer.execute(current.revision, [
                     {
                         type: 'motion.keys',
                         motionId: this.autoKey.motionId,

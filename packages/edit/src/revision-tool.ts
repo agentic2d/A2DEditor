@@ -127,7 +127,7 @@ export function executeRevisionTool(kernel: EditorKernel, args: unknown) {
         return { state: next.head, revision: next.revision, node: next.head, label: request.label };
     }
     if (action === 'restore') {
-        const next = kernel.restore(snapshot.revision, text(request.node));
+        const next = kernel.forMcp().restore(snapshot.revision, text(request.node));
         return { state: next.head, revision: next.revision, restored: next.head };
     }
     return {

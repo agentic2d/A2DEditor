@@ -1,3 +1,4 @@
+import { validateMotionConstraints, type MotionConstraints } from './motion-constraints';
 import { validateSkeletonCalibration, type SkeletonCalibration } from './skeleton-calibration';
 import { validateSwingAuthors, type SwingAuthorRecord } from './swing-authors';
 import { validateHairPhysics, type HairPhysics } from './hair-physics';
@@ -92,6 +93,7 @@ export interface AuthoringData {
     vertexGroups?: readonly VertexGroup[];
     expressions?: readonly Expression[];
     motions?: readonly MotionClip[];
+    motionConstraints?: MotionConstraints;
     partForms?: readonly PartForms[];
     masks?: readonly MeshMask[];
     appearanceForms?: readonly AppearanceForms[];
@@ -181,6 +183,7 @@ export function validateAuthoring(doc: EditorDocument): void {
         'partForms',
         'expressions',
         'motions',
+        'motionConstraints',
         'skeletonEnabled',
         'skeletonCalibration',
     ]);
@@ -290,6 +293,7 @@ export function validateAuthoring(doc: EditorDocument): void {
     validateMasks(doc);
     validateExpressions(doc);
     validateMotions(doc);
+    if (a.motionConstraints !== undefined) validateMotionConstraints(a.motionConstraints);
     hierarchy(a.layers);
     hierarchy(a.bones);
     const bound = new Set<string>();

@@ -82,7 +82,7 @@ export function executeSimulationTool(kernel: EditorKernel, session: EditorSessi
             throw new RangeError('Preview session unavailable');
         if (r.session_revision !== session.inspect().revision)
             throw new StateConflict();
-        const next = session.update(session.inspect().revision, { parameters, time });
+        const next = session.update(session.inspect().revision, { parameters, time }, 'mcp');
         return {
             state: s.head,
             revision: s.revision,

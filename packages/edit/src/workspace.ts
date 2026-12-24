@@ -1,3 +1,5 @@
+import { validateMotionConstraints, type MotionConstraints } from '../../model/src/motion-constraints';
+import { checkMcpMotionChanges, checkMcpReplacement } from './motion-guard';
 import { evaluateMeshSafety, GeometrySafetyError } from './geometry-safety';
 import { historyBudget } from './history-storage';
 import type { EditorKernel } from './kernel';
@@ -161,13 +163,46 @@ export class EditorWorkspace implements EditorKernel {
             redoBranches: [...node.children],
         };
     }
-    executeInput(expected: number, commands: readonly unknown[]): WorkspaceSnapshot {
+    // Keep the origin attached to the caller even when a tool awaits a worker.
+    // User edits can continue on the original workspace during those awaits.
+    forMcp(): EditorKernel {
+        const remote: EditorKernel = {
+            forMcp: () => remote,
+            setMotionConstraints: () => { throw new RangeError('动作约束只能由用户在编辑器中设置。'); },
+            inspect: () => this.inspect(),
+            subscribe: listener => this.subscribe(listener),
+            subscribeChanges: listener => this.subscribeChanges(listener),
+            historyUsage: () => this.historyUsage(),
+            journal: () => this.journal(),
+            history: () => this.history(),
+            linearHistory: () => this.linearHistory(),
+            compact: rev => this.compact(rev),
+            checkpoint: (rev, label) => this.checkpoint(rev, label),
+            executeInput: (rev, commands) => this.executeInput(rev, commands, 'mcp'),
+            execute: (rev, commands) => this.execute(rev, commands, 'mcp'),
+            commitPrepared: (rev, doc, label) => this.commitPrepared(rev, doc, label, 'mcp'),
+            undo: rev => this.undo(rev, 'mcp'),
+            redo: (rev, branch) => this.redo(rev, branch, 'mcp'),
+            restore: (rev, id) => this.restore(rev, id, 'mcp'),
+            replace: (rev, id, history, journal) => this.replace(rev, id, history, journal, 'mcp'),
+        };
+        return remote;
+    }
+    setMotionConstraints(rules: MotionConstraints): WorkspaceSnapshot {
+        const document = this.current().document;
+        validateMotionConstraints(rules, document);
+        const authoring = document.authoring ?? { canvas: { width: 512, height: 512 }, layers: [], bones: [] };
+        return this.publishPrepared(this.revision, {
+            ...document, authoring: { ...authoring, motionConstraints: copy(rules) },
+        }, '动作约束');
+    }
+    executeInput(expected: number, commands: readonly unknown[], origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         if (!Array.isArray(commands) || !commands.length || commands.length > 100)
             throw new RangeError('Batch requires 1–100 commands');
-        return this.execute(expected, commands.map(parseCommand));
+        return this.execute(expected, commands.map(parseCommand), origin);
     }
-    execute(expected: number, commands: readonly EditCommand[]): WorkspaceSnapshot {
+    execute(expected: number, commands: readonly EditCommand[], origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         if (!commands.length || commands.length > 100)
             throw new RangeError('Batch requires 1–100 commands');
@@ -177,16 +212,18 @@ export class EditorWorkspace implements EditorKernel {
         let document = this.current().document;
         for (const command of owned)
             document = applyCommand(document, command);
-        return this.publishPrepared(expected, document, owned.map((c) => c.type).join(','));
+        return this.publishPrepared(expected, document, owned.map((c) => c.type).join(','), origin);
     }
-    commitPrepared(expected: number, input: EditorDocument, label: string): WorkspaceSnapshot {
-        return this.publishPrepared(expected, copy(input), label);
+    commitPrepared(expected: number, input: EditorDocument, label: string, origin?: 'mcp'): WorkspaceSnapshot {
+        return this.publishPrepared(expected, copy(input), label, origin);
     }
-    private publishPrepared(expected: number, document: EditorDocument, label: string): WorkspaceSnapshot {
+    private publishPrepared(expected: number, document: EditorDocument, label: string, origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         if (this.nodes.size >= this.maxNodes)
             throw new RangeError('History node budget exceeded');
         validateDocument(document);
+        if (origin === 'mcp')
+            checkMcpMotionChanges(this.current().document, document);
         const violations = evaluateMeshSafety(this.current().document, document, false);
         if (violations.length)
             throw new GeometrySafetyError(violations);
@@ -197,15 +234,17 @@ export class EditorWorkspace implements EditorKernel {
         this.head = id;
         return this.publish('execute', label.split(','));
     }
-    undo(expected: number): WorkspaceSnapshot {
+    undo(expected: number, origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         const parent = this.current().parent;
         if (parent === null)
             throw new RangeError('Nothing to undo');
+        if (origin === 'mcp')
+            checkMcpMotionChanges(this.current().document, this.nodes.get(parent)!.document);
         this.head = parent;
         return this.publish('undo');
     }
-    redo(expected: number, branch?: string): WorkspaceSnapshot {
+    redo(expected: number, branch?: string, origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         const children = this.current().children;
         if (!children.length)
@@ -215,6 +254,8 @@ export class EditorWorkspace implements EditorKernel {
         const id = branch ?? children[0]!;
         if (!children.includes(id))
             throw new RangeError('Invalid redo branch');
+        if (origin === 'mcp')
+            checkMcpMotionChanges(this.current().document, this.nodes.get(id)!.document);
         this.head = id;
         return this.publish('redo');
     }
@@ -256,12 +297,14 @@ export class EditorWorkspace implements EditorKernel {
         this.head = id;
         return this.publish('checkpoint');
     }
-    restore(expected: number, nodeId: string): WorkspaceSnapshot {
+    restore(expected: number, nodeId: string, origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         if (!this.nodes.has(nodeId))
             throw new RangeError('History node is unavailable or was pruned');
         if (nodeId === this.head)
             return this.inspect();
+        if (origin === 'mcp')
+            checkMcpMotionChanges(this.current().document, this.nodes.get(nodeId)!.document);
         this.head = nodeId;
         return this.publish('restore');
     }
@@ -275,13 +318,15 @@ export class EditorWorkspace implements EditorKernel {
         }
         return copy({ past, present: this.current().document, future: [] });
     }
-    replace(expected: number, projectId: string, history: History<EditorDocument>, journal?: import('../../formats/src/workspace').Workspace['journal']): WorkspaceSnapshot {
+    replace(expected: number, projectId: string, history: History<EditorDocument>, journal?: import('../../formats/src/workspace').Workspace['journal'], origin?: 'mcp'): WorkspaceSnapshot {
         this.guard(expected);
         if (journal) {
             const staged = EditorWorkspace.restoreJournal(projectId, journal.nodes, journal.head);
             if (journal.nodes.length > this.maxNodes)
                 throw new RangeError('History node budget exceeded');
             historyBudget(journal.nodes.map((node) => node.document), this.maxHistoryBytes);
+            if (origin === 'mcp')
+                checkMcpReplacement(this.current().document, staged.current().document);
             this.nodes = staged.nodes;
             this.head = staged.head;
             this.sequence = staged.sequence;
@@ -299,6 +344,8 @@ export class EditorWorkspace implements EditorKernel {
             parent.children.push(id);
             staged.head = id;
         }
+        if (origin === 'mcp')
+            checkMcpReplacement(this.current().document, history.present);
         this.nodes = staged.nodes;
         this.head = `n${history.past.length}`;
         this.sequence = staged.sequence;

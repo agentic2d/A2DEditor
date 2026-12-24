@@ -10,8 +10,9 @@ import { connectRenderer, type RendererConnection } from './vendor/renderer.js';
 import { parseRelayConfiguration, relayConfigUrl, resolveRelayBase, type RelayConfiguration, } from './relay-discovery';
 import { createMcpHandler } from '../../../packages/edit/src/mcp';
 import type { EditorKernel, EditorSession } from '../../../packages/edit/src/index';
-export function McpConnection({ workspace, motions, session, connectionHost, children, }: {
+export function McpConnection({ workspace, motions, session, connectionHost, children, onMotionChange, }: {
     children: React.ReactNode;
+    onMotionChange?: (id: string) => void;
     connectionHost?: HTMLElement;
     workspace: EditorKernel;
     motions?: readonly {
@@ -50,6 +51,15 @@ export function McpConnection({ workspace, motions, session, connectionHost, chi
     });
     const [copyStatus, setCopyStatus] = useState('');
     const [motionId, setMotionId] = useState(() => motions?.[0]?.id ?? '');
+    const selectedMotion = motions?.find(m => m.id === motionId)?.id;
+    useEffect(() => {
+        if (selectedMotion)
+            onMotionChange?.(selectedMotion);
+    }, [selectedMotion, onMotionChange]);
+    useEffect(() => {
+        if (playState.motionId)
+            onMotionChange?.(playState.motionId);
+    }, [playState.motionId, onMotionChange]);
     const [playError, setPlayError] = useState('');
     useEffect(() => {
         const player = new SdkPlayback(workspace, canvas.current!);

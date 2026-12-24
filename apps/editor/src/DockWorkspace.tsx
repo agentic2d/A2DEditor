@@ -30,9 +30,10 @@ function closeMenu(item: HTMLElement) {
     menu.open = false;
     menu.querySelector('summary')?.focus();
 }
-export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileCommand, }: {
+export function DockWorkspace({ panels, menu, toolbar, hasMotions, fileBusy, onFileCommand, }: {
     panels: Record<string, ReactNode>;
     menu?: ReactNode;
+    toolbar?: ReactNode;
     hasMotions: boolean;
     fileBusy: boolean;
     onFileCommand: (command: FileCommand) => void;
@@ -274,6 +275,7 @@ export function DockWorkspace({ panels, menu, hasMotions, fileBusy, onFileComman
             </button>
           </div>
         </details>
+        {toolbar}
       </nav>
       <div ref={host} className="dock-workspace"/>
       {Object.entries(panels).map(([id, content]) => createPortal(<DockPanelVisible.Provider value={!!visible[id]}>

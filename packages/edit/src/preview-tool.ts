@@ -234,7 +234,7 @@ export function executePreviewTool(kernel: EditorKernel, session: EditorSession 
         const locks = snapshot.document.parameters
             .filter((p) => poseLocks.includes(p.id))
             .map((p) => p.id);
-        const next = session.update(current.revision, { parameters, parameterLocks: locks });
+        const next = session.update(current.revision, { parameters, parameterLocks: locks }, 'mcp');
         return {
             state: snapshot.head,
             session_revision: next.revision,
@@ -274,7 +274,7 @@ export function executePreviewTool(kernel: EditorKernel, session: EditorSession 
             throw new RangeError('Invalid preview value');
         parameters[id] = value;
     }
-    const next = session.update(current.revision, { parameters, parameterLocks: [...locked].sort() });
+    const next = session.update(current.revision, { parameters, parameterLocks: [...locked].sort() }, 'mcp');
     return {
         state: snapshot.head,
         revision: snapshot.revision,

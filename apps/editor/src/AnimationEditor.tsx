@@ -17,10 +17,11 @@ import type { MotionKey, MotionClip } from '../../../packages/model/src/motion';
 import { sampleMotion } from '../../../packages/eval/src/motion';
 import { EditDraft } from '../../../packages/edit/src/draft';
 import type { useSession } from './useSession';
-export function AnimationEditor({ kernel, document: doc, interaction, }: {
+export function AnimationEditor({ kernel, document: doc, interaction, onMotionChange, }: {
     kernel: EditorWorkspace;
     document: EditorDocument;
     interaction: ReturnType<typeof useSession>;
+    onMotionChange?: (id: string) => void;
 }) {
     const [id, setId] = useState(''), [track, setTrack] = useState(''), [time, setTime] = useState(0), [manualValue, setValue] = useState<number>(), [selected, setSelected] = useState<number | null>(null), [error, setError] = useState('');
     const { width: stripWidth, measure: measureStrip } = useTimelineWidth();
@@ -49,6 +50,10 @@ export function AnimationEditor({ kernel, document: doc, interaction, }: {
     const [clipboard, setClipboard] = useState<ReturnType<typeof copyMotionKeys>>([]);
     const hasMotions = Boolean(doc.authoring?.motions?.length);
     const motion = doc.authoring?.motions?.find((m) => m.id === id);
+    useEffect(() => {
+        if (motion?.id)
+            onMotionChange?.(motion.id);
+    }, [motion?.id, onMotionChange]);
     useEffect(() => {
         interaction.session?.configureAutoKey(autoKey && motion ? { motionId: motion.id, time } : null);
         return () => interaction.session?.configureAutoKey(null);

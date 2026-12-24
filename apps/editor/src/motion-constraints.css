@@ -1,0 +1,175 @@
+.editor-menubar .constraints-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding: 3px 10px;
+  border: 1px solid #51575e;
+  border-radius: 5px;
+  background: #32363b;
+  color: #e8ebee;
+}
+.editor-menubar .constraints-launcher:hover {
+  background: #424b55;
+}
+.constraints-launcher svg {
+  color: #9bcffe;
+}
+dialog.editor-dialog:has(.motion-constraints) {
+  width: min(590px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+}
+.motion-constraints {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 8px;
+  font-size: 13px;
+  color: #dedee2;
+}
+.motion-constraints label,
+.motion-constraints select {
+  margin: 0;
+  min-width: 0;
+  font-size: inherit;
+}
+.motion-constraints select,
+.motion-constraints button {
+  padding: 6px 8px;
+  height: 32px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.motion-constraints select {
+  border-color: #515256;
+  background-color: #212123;
+  color: #e8e8eb;
+  text-overflow: ellipsis;
+}
+.motion-constraints select:disabled {
+  color: #9a9a9d;
+}
+.constraints-description,
+.constraints-hint,
+.constraints-bindings label,
+.motion-constraints [role='status'] {
+  color: #bcbfc6;
+}
+.constraints-description span {
+  display: inline-block;
+  padding: 2px 8px;
+  margin-right: 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: #203e37;
+  color: #97e4c7;
+}
+.constraints-rules {
+  padding: 0 14px;
+  border: 1px solid #45464a;
+  border-radius: 8px;
+  background: #2e2f32;
+}
+.constraints-rules label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  cursor: pointer;
+}
+.constraints-rules label + label {
+  border-top: 1px solid #424346;
+}
+.constraints-rules input[role='switch'] {
+  appearance: none;
+  flex: 0 0 34px;
+  height: 20px;
+  margin: 0;
+  border: none;
+  border-radius: 10px;
+  background: #666870;
+  padding: 3px;
+  cursor: pointer;
+}
+.constraints-rules input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+}
+.constraints-rules input:checked {
+  background: #2183cb;
+}
+.constraints-rules input:checked::before {
+  transform: translateX(14px);
+}
+.constraints-bindings summary {
+  cursor: pointer;
+  color: #c7dbef;
+}
+.constraints-bindings[open] {
+  display: grid;
+  gap: 10px;
+}
+.constraints-bindings[open] > *:not(summary) {
+  margin-top: 9px;
+}
+.constraints-bindings label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.constraints-palm {
+  display: grid;
+  grid-template-columns: 0.85fr 1.05fr 1.05fr 1.05fr auto;
+  gap: 6px;
+  align-items: end;
+}
+.constraints-test {
+  display: flex;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #45464a;
+}
+.constraints-test button {
+  flex: none;
+}
+.motion-constraints [role='status']:empty {
+  display: none;
+}
+.constraints-pass,
+.constraints-fail {
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.constraints-pass {
+  color: #a1ebca;
+  background: #203e37;
+}
+.constraints-fail {
+  color: #ffd699;
+  background: #3e3326;
+  max-height: 24dvh;
+  overflow: auto;
+}
+.constraints-violation {
+  margin-top: 8px;
+}
+.constraints-violation > div + div {
+  color: #e4d8c5;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .constraints-palm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: 10px;
+    border-bottom: 1px solid #45464a;
+  }
+  .constraints-description span {
+    display: table;
+    margin-bottom: 6px;
+  }
+}

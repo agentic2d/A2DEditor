@@ -1,3 +1,4 @@
+import { MotionConstraintError } from './motion-guard';
 import { skeletonWorkflowTool, executeSkeletonWorkflow } from './skeleton-workflow-tool';
 import { snapshotTool, executeSnapshotTool } from './snapshot-tool';
 import { expressionTool, executeExpressionTool } from './expression-tool';
@@ -61,7 +62,7 @@ function revision(v: unknown): number {
 export const MCP_TOOLS = [
     {
         name: 'inspect',
-        description: 'Bounded Kotlin-style discovery: project, objects, layers, parameters, vertex_groups, history; query and offset/limit pagination. target accepts mesh:id, native:id, rotation:id, part:id. Mesh/native detail adds bounded direct-authoring discovery and form addresses. No point or weight arrays. state is history head; use returned numeric revision for workspace.execute. Other Kotlin scopes are not ported.',
+        description: 'Project and settings scopes include motionConstraints (null if unconfigured). Bounded Kotlin-style discovery: project, objects, layers, parameters, vertex_groups, history; query and offset/limit pagination. target accepts mesh:id, native:id, rotation:id, part:id. Mesh/native detail adds bounded direct-authoring discovery and form addresses. No point or weight arrays. state is history head; use returned numeric revision for workspace.execute. Other Kotlin scopes are not ported.',
         inputSchema: schema({
             scope: {
                 enum: [
@@ -109,7 +110,7 @@ export const MCP_TOOLS = [
     },
     {
         name: 'workspace.execute',
-        description: 'Atomically execute 1–100 commands. Supply revision from inspect; stale revisions fail.',
+        description: 'Atomically execute 1–100 commands. Supply revision from inspect. Read inspect.motionConstraints before editing motions. Enabled rules are enforced on the final batch. On MOTION_CONSTRAINT, adjust the indicated keys and retry the full batch.',
         inputSchema: schema({
             revision: revisionSchema,
             commands: { type: 'array', minItems: 1, maxItems: 100, items: commandSchema },
@@ -140,7 +141,8 @@ class RpcError extends Error {
         super(message);
     }
 }
-export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvider, pageCapture?: (signal: AbortSignal, revision: number) => Promise<PageImage>, session?: EditorSession, playback?: (args: Record<string, unknown>) => Promise<unknown>) {
+export function createMcpHandler(editor: EditorKernel, preview?: PreviewProvider, pageCapture?: (signal: AbortSignal, revision: number) => Promise<PageImage>, session?: EditorSession, playback?: (args: Record<string, unknown>) => Promise<unknown>) {
+    const workspace = editor.forMcp();
     const resourceTool = {
         name: 'workspace.resources',
         description: 'Get revision-bound HTTP download paths relative to the Relay forward prefix. Send the same Authorization. A2DW saves active ancestry only, not all branches.',
@@ -500,7 +502,7 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                                 }
                                 else {
                                     exact(args.patch, ['parameters', 'selection', 'time', 'tool', 'locked']);
-                                    snapshot = session.update(revision(args.sessionRevision), args.patch);
+                                    snapshot = session.update(revision(args.sessionRevision), args.patch, 'mcp');
                                 }
                                 break;
                             }
@@ -623,7 +625,7 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                                 snapshot = executePreviewTool(workspace, session, args);
                                 break;
                             case 'revision':
-                                snapshot = executeRevisionTool(workspace, args);
+                                snapshot = executeRevisionTool(editor, args);
                                 break;
                             case 'parameter':
                                 snapshot = executeParameterTool(workspace, args);
@@ -677,7 +679,9 @@ export function createMcpHandler(workspace: EditorKernel, preview?: PreviewProvi
                                 {
                                     type: 'text',
                                     text: serialize({
-                                        code: error instanceof StateConflict ? 'STATE_CONFLICT' : 'INVALID_COMMAND',
+                                        code: error instanceof StateConflict ? 'STATE_CONFLICT' :
+                                            error instanceof MotionConstraintError ? 'MOTION_CONSTRAINT' : 'INVALID_COMMAND',
+                                        ...(error instanceof MotionConstraintError ? { report: error.report } : {}),
                                         message: error instanceof Error ? error.message : 'Tool failed',
                                     }),
                                 },

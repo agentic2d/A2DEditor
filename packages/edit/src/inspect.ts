@@ -1,3 +1,4 @@
+import { getMotionConstraints } from '../../model/src/motion-constraints';
 import { scanQuality } from './quality-scan';
 import { workflowStatus } from './workflow-status';
 import { qualityReport } from './quality-report';
@@ -162,6 +163,7 @@ export function inspectWorkspace(snapshot: WorkspaceSnapshot, input: unknown, se
     if (scope === 'project')
         return {
             ...result,
+            motionConstraints: getMotionConstraints(d) ?? null,
             project: {
                 projectId: snapshot.projectId,
                 drawables: d.meshes.length,
@@ -178,6 +180,7 @@ export function inspectWorkspace(snapshot: WorkspaceSnapshot, input: unknown, se
     if (scope === 'settings')
         return {
             ...result,
+            motionConstraints: getMotionConstraints(d) ?? null,
             canvas: a?.canvas ?? { width: 512, height: 512 },
             contract: 'canvas-metadata-only',
         };
